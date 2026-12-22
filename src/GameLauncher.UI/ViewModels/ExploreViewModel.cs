@@ -18,6 +18,9 @@ public sealed partial class SortOption(GameSort sort, string resourceKey, ILocal
     public string Name => localization.Translate(resourceKey);
 
     public void RefreshName() => OnPropertyChanged(nameof(Name));
+
+    /// <summary>What a screen reader announces.</summary>
+    public override string ToString() => Name;
 }
 
 /// <summary>
@@ -58,13 +61,14 @@ public sealed partial class ExploreViewModel
     [ObservableProperty]
     private SortOption _selectedSort;
 
+    /// <summary>Hides what has no build for the device this launcher runs on.</summary>
+    [ObservableProperty]
+    private bool _onlyThisPlatform;
+
     /// <summary>
     /// Adds what is not a game to the results. Never remembered between runs: this page is for
     /// games, and somebody who once looked for a tool has not asked for it to stop being so.
     /// </summary>
-    [ObservableProperty]
-    private bool _onlyThisPlatform;
-
     [ObservableProperty]
     private bool _includeOther;
 

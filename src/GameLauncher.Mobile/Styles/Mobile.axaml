@@ -40,6 +40,11 @@
     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
   </Style>
 
+  <!-- Something that cannot be opened is still there to be read. -->
+  <Style Selector="Button.bare:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+  </Style>
+
   <!-- A filter that is on is filled, not only coloured. -->
   <Style Selector="ToggleButton.chip">
     <Setter Property="MinHeight" Value="44" />
@@ -129,9 +134,12 @@
   <Style Selector="ComboBoxItem">
     <Setter Property="MinHeight" Value="48" />
   </Style>
+  <!-- Top, because that is where the theme draws the box. -->
   <Style Selector="CheckBox">
     <Setter Property="MinHeight" Value="48" />
     <Setter Property="FontSize" Value="15" />
+    <Setter Property="VerticalContentAlignment" Value="Top" />
+    <Setter Property="Padding" Value="8,7,0,0" />
   </Style>
 
   <Style Selector="TextBlock.page">
