@@ -105,13 +105,13 @@
     <value>Il server non è raggiungibile, quindi al momento non è possibile accedere. Controlla la connessione e riprova.</value>
   </data>
   <data name="Auth.OfflineGamesAvailable" xml:space="preserve">
-    <value>I giochi già installati su questo computer si possono comunque avviare senza accedere.</value>
+    <value>I giochi già installati su questo dispositivo si possono comunque avviare senza accedere.</value>
   </data>
   <data name="Auth.ContinueOffline" xml:space="preserve">
     <value>Continua offline</value>
   </data>
   <data name="Status.OfflineNotSignedIn" xml:space="preserve">
-    <value>Offline e non connesso — questo è ciò che è installato su questo computer, non tutta la tua libreria</value>
+    <value>Offline e non connesso — questo è ciò che è installato su questo dispositivo, non tutta la tua libreria</value>
   </data>
   <data name="Status.Connecting" xml:space="preserve">
     <value>Connessione in corso…</value>
@@ -318,7 +318,7 @@
     <value>Cerca per titolo</value>
   </data>
   <data name="Explore.IdentifierPlaceholder" xml:space="preserve">
-    <value>ID o slug del gioco, per un gioco condiviso con te</value>
+    <value>ID o slug, per qualcosa condiviso con te</value>
   </data>
   <data name="Explore.OpenIdentifier" xml:space="preserve">
     <value>Apri</value>
@@ -339,7 +339,7 @@
     <value>Carico altri risultati…</value>
   </data>
   <data name="Explore.Results" xml:space="preserve">
-    <value>{0} giochi su {1}</value>
+    <value>{0} su {1}</value>
   </data>
   <data name="Explore.Sort.ReleaseDate" xml:space="preserve">
     <value>Data di uscita</value>
@@ -387,7 +387,7 @@
     <value>Versioni</value>
   </data>
   <data name="Detail.NoBuildForPlatform" xml:space="preserve">
-    <value>Non c'è ancora una build per questa macchina.</value>
+    <value>Non c'è ancora una build per questo dispositivo.</value>
   </data>
   <data name="Detail.Unreleased" xml:space="preserve">
     <value>Non annunciata</value>
@@ -429,7 +429,7 @@
     <value>Questa installazione è danneggiata. Reinstallala per ripararla.</value>
   </data>
   <data name="Detail.InstallComplete" xml:space="preserve">
-    <value>Pronto da giocare.</value>
+    <value>Pronto.</value>
   </data>
   <data name="Detail.Uninstalled" xml:space="preserve">
     <value>Disinstallato, liberati {0}.</value>
@@ -438,7 +438,7 @@
     <value>È tutto al suo posto.</value>
   </data>
   <data name="Detail.VerifyBroken" xml:space="preserve">
-    <value>{0} mancanti e {1} danneggiati. Reinstalla il gioco per riparare.</value>
+    <value>{0} mancanti e {1} danneggiati. Reinstalla per riparare.</value>
   </data>
   <data name="Download.Planning" xml:space="preserve">
     <value>Sto calcolando cosa scaricare…</value>
@@ -465,19 +465,19 @@
     <value>{0} rimanenti</value>
   </data>
   <data name="Launch.NotInstalled" xml:space="preserve">
-    <value>Quel gioco non è installato su questa macchina.</value>
+    <value>Non è installato su questo dispositivo.</value>
   </data>
   <data name="Launch.NotPlayable" xml:space="preserve">
-    <value>Questa installazione non è completa. Reinstallala prima di giocare.</value>
+    <value>Questa installazione non è completa. Reinstallala prima di avviarla.</value>
   </data>
   <data name="Launch.EntrypointMissing" xml:space="preserve">
-    <value>L'eseguibile del gioco non c'è. Reinstallalo per ripararlo.</value>
+    <value>L'eseguibile non c'è. Reinstalla per riparare.</value>
   </data>
   <data name="Launch.AlreadyRunning" xml:space="preserve">
-    <value>Quel gioco è già in esecuzione.</value>
+    <value>È già in esecuzione.</value>
   </data>
   <data name="Launch.StartFailed" xml:space="preserve">
-    <value>Impossibile avviare il gioco.</value>
+    <value>Impossibile avviarlo.</value>
   </data>
   <data name="Detail.Running" xml:space="preserve">
     <value>In esecuzione…</value>
@@ -507,10 +507,10 @@
     <value>Pubblica</value>
   </data>
   <data name="Publish.MyGames" xml:space="preserve">
-    <value>I miei giochi</value>
+    <value>I miei prodotti</value>
   </data>
   <data name="Publish.NewGame" xml:space="preserve">
-    <value>Nuovo gioco</value>
+    <value>Nuovo prodotto</value>
   </data>
   <data name="Publish.GameTitle" xml:space="preserve">
     <value>Titolo</value>
@@ -600,10 +600,10 @@
     <value>Build pubblicata: {0} caricati, {1} file che il server aveva già.</value>
   </data>
   <data name="Publish.NoGames" xml:space="preserve">
-    <value>Non hai ancora creato un gioco.</value>
+    <value>Non hai ancora creato niente.</value>
   </data>
   <data name="Publish.SelectGame" xml:space="preserve">
-    <value>Seleziona un gioco per vederne le versioni.</value>
+    <value>Seleziona un prodotto per vederne le versioni.</value>
   </data>
   <data name="Publish.SelectVersion" xml:space="preserve">
     <value>Una build appartiene a una versione: scegline una prima.</value>
@@ -641,6 +641,36 @@
   <data name="Publish.Unreadable" xml:space="preserve">
     <value>Uno dei file non può essere letto.</value>
   </data>
+  <data name="Publish.Apk" xml:space="preserve">
+    <value>Pacchetto Android (.apk)</value>
+  </data>
+  <data name="Publish.BrowseApk" xml:space="preserve">
+    <value>Scegli APK…</value>
+  </data>
+  <data name="Publish.ChooseApk" xml:space="preserve">
+    <value>Scegli l'APK da pubblicare</value>
+  </data>
+  <data name="Publish.ApkSummary" xml:space="preserve">
+    <value>{0}, versione {1} (codice {2}), {3} o successivo</value>
+  </data>
+  <data name="Publish.ApkHint" xml:space="preserve">
+    <value>Ogni versione deve avere un codice più alto e la stessa chiave di firma della precedente, altrimenti i telefoni rifiutano l'aggiornamento.</value>
+  </data>
+  <data name="Publish.ApkDebugKey" xml:space="preserve">
+    <value>Questo APK è firmato con una chiave di debug, diversa su ogni computer. Usa una chiave tua, o potresti non riuscire a pubblicare aggiornamenti.</value>
+  </data>
+  <data name="Publish.Apk.NotAnApk" xml:space="preserve">
+    <value>Questo file non è un pacchetto Android leggibile.</value>
+  </data>
+  <data name="Publish.Apk.Incomplete" xml:space="preserve">
+    <value>Questo file è solo una parte di un'applicazione divisa. Esporta un APK unico e universale.</value>
+  </data>
+  <data name="Publish.Apk.NotSigned" xml:space="preserve">
+    <value>Questo APK non è firmato. Firmalo prima di pubblicarlo: altrimenti Android non lo installa.</value>
+  </data>
+  <data name="Publish.Apk.WrongArchitecture" xml:space="preserve">
+    <value>Questo APK non supporta arm64, necessario per i telefoni attuali.</value>
+  </data>
   <data name="Settings.Title" xml:space="preserve">
     <value>Impostazioni</value>
   </data>
@@ -669,7 +699,7 @@
     <value>Build</value>
   </data>
   <data name="Publish.TabDetails" xml:space="preserve">
-    <value>Dettagli del gioco</value>
+    <value>Dettagli</value>
   </data>
   <data name="Publish.TabArtwork" xml:space="preserve">
     <value>Immagini</value>
@@ -726,7 +756,7 @@
     <value>Questo gioco non ha ancora immagini.</value>
   </data>
   <data name="Publish.OpenGamePage" xml:space="preserve">
-    <value>Apri la pagina del gioco</value>
+    <value>Apri la sua pagina</value>
   </data>
   <data name="Publish.ImageUploaded" xml:space="preserve">
     <value>{0} caricata.</value>
@@ -765,7 +795,7 @@
     <value>Interrompi</value>
   </data>
   <data name="Detail.VideoUnavailable" xml:space="preserve">
-    <value>La riproduzione video non è disponibile su questo computer.</value>
+    <value>La riproduzione video non è disponibile su questo dispositivo.</value>
   </data>
   <data name="Detail.VideoFailed" xml:space="preserve">
     <value>Non è stato possibile riprodurre il video.</value>
@@ -927,7 +957,7 @@
     <value>Tieni il mio account</value>
   </data>
   <data name="Publish.DeleteGame" xml:space="preserve">
-    <value>Cancella questo gioco</value>
+    <value>Cancella questo prodotto</value>
   </data>
   <data name="Publish.ConfirmDeleteGame" xml:space="preserve">
     <value>Cancellare "{0}"? Le sue {1} versione/i e ogni build, immagine e voce di devlog spariscono con lui, e chi ce l'ha installato non potrà più aggiornarlo né verificarlo — anche se quel che ha già su disco continua a funzionare. Per nasconderlo senza perdere nulla, rimettilo in bozza.</value>
@@ -969,7 +999,7 @@
     <value>Non è stato possibile aprire la cartella di installazione.</value>
   </data>
   <data name="Detail.UpdateBeforePlaying" xml:space="preserve">
-    <value>Aggiorna il gioco prima di avviarlo: quello che hai installato non è più la build più recente.</value>
+    <value>Aggiorna prima di avviarlo: quello che hai installato non è più la build più recente.</value>
   </data>
   <data name="Detail.ChooseInstallDirectory" xml:space="preserve">
     <value>Dove vuoi installare {0}?</value>
@@ -1009,5 +1039,161 @@
   </data>
   <data name="Error.Validation.PasswordUnchanged" xml:space="preserve">
     <value>La nuova password deve essere diversa da quella attuale.</value>
+  </data>
+  <data name="Nav.Publishers" xml:space="preserve">
+    <value>Sviluppatori</value>
+  </data>
+  <data name="Library.Open" xml:space="preserve">
+    <value>Apri</value>
+  </data>
+  <data name="Explore.IncludeOther" xml:space="preserve">
+    <value>Mostra anche Altro, non solo giochi</value>
+  </data>
+  <data name="Category.All" xml:space="preserve">
+    <value>Tutti</value>
+  </data>
+  <data name="Category.Games" xml:space="preserve">
+    <value>Giochi</value>
+  </data>
+  <data name="Category.Other" xml:space="preserve">
+    <value>Altro</value>
+  </data>
+  <data name="Publishers.SearchPlaceholder" xml:space="preserve">
+    <value>Cerca per nome</value>
+  </data>
+  <data name="Publishers.Empty" xml:space="preserve">
+    <value>Nessuno sviluppatore corrisponde alla ricerca.</value>
+  </data>
+  <data name="Publishers.GameCount" xml:space="preserve">
+    <value>Giochi: {0}</value>
+  </data>
+  <data name="Publishers.OtherCount" xml:space="preserve">
+    <value>Altro: {0}</value>
+  </data>
+  <data name="Publish.IsOther" xml:space="preserve">
+    <value>Non è un gioco</value>
+  </data>
+  <data name="Publish.IsOtherHint" xml:space="preserve">
+    <value>Uno strumento, un editor, un pacchetto: in Esplora compare solo a chi attiva il filtro Altro. Sulla tua pagina pubblica c'è sempre.</value>
+  </data>
+  <data name="Profile.Title" xml:space="preserve">
+    <value>La mia pagina pubblica</value>
+  </data>
+  <data name="Profile.Explain" xml:space="preserve">
+    <value>Quello che vede chiunque su questo server quando apre la tua pagina.</value>
+  </data>
+  <data name="Profile.Bio" xml:space="preserve">
+    <value>Breve descrizione</value>
+  </data>
+  <data name="Profile.ChoosePicture" xml:space="preserve">
+    <value>Scegli un'immagine</value>
+  </data>
+  <data name="Profile.RemovePicture" xml:space="preserve">
+    <value>Rimuovi l'immagine</value>
+  </data>
+  <data name="Profile.Saved" xml:space="preserve">
+    <value>La tua pagina pubblica è aggiornata.</value>
+  </data>
+  <data name="Profile.NotPublicYet" xml:space="preserve">
+    <value>Nessuno può ancora vedere questa pagina: compare con il tuo primo prodotto pubblico.</value>
+  </data>
+  <data name="Profile.OpenPage" xml:space="preserve">
+    <value>Vedila come gli altri</value>
+  </data>
+  <data name="Profile.Close" xml:space="preserve">
+    <value>Chiudi</value>
+  </data>
+  <data name="Error.Validation.BioTooLong" xml:space="preserve">
+    <value>La descrizione può avere al massimo {0} caratteri.</value>
+  </data>
+  <data name="Error.Validation.BioInvalid" xml:space="preserve">
+    <value>La descrizione contiene caratteri non ammessi.</value>
+  </data>
+  <data name="Install.DeviceTooOld" xml:space="preserve">
+    <value>Questo gioco richiede una versione di Android più recente di quella del telefono.</value>
+  </data>
+  <data name="Install.SignatureConflict" xml:space="preserve">
+    <value>Su questo telefono c'è già un'app con la stessa identità ma firmata da qualcun altro. Disinstallala prima: i suoi salvataggi andranno persi.</value>
+  </data>
+  <data name="Install.Downgrade" xml:space="preserve">
+    <value>Sul telefono c'è già una versione più recente di questo gioco, e Android non la sostituisce con una più vecchia.</value>
+  </data>
+  <data name="Install.WrongPackage" xml:space="preserve">
+    <value>L'app scaricata non è quella dichiarata dallo sviluppatore, quindi non è stata installata. Avvisa lo sviluppatore.</value>
+  </data>
+  <data name="Install.Incompatible" xml:space="preserve">
+    <value>Android non può eseguire questo gioco su questo telefono.</value>
+  </data>
+  <data name="Install.Blocked" xml:space="preserve">
+    <value>La protezione del telefono ha bloccato l'installazione.</value>
+  </data>
+  <data name="Install.MobileData" xml:space="preserve">
+    <value>Stai usando i dati mobili. Collegati al Wi-Fi, oppure consenti i dati mobili nelle Impostazioni.</value>
+  </data>
+  <data name="Install.Failed" xml:space="preserve">
+    <value>Android non ha potuto completare l'installazione.</value>
+  </data>
+  <data name="Detail.OtherInstallRunning" xml:space="preserve">
+    <value>È in corso l'installazione di un altro gioco. Questo potrà partire quando finisce.</value>
+  </data>
+  <data name="Detail.PermissionTitle" xml:space="preserve">
+    <value>Prima installazione</value>
+  </data>
+  <data name="Detail.PermissionExplain" xml:space="preserve">
+    <value>Android ti chiede di autorizzare questo launcher a installare app. Succede una volta sola. Alla fine di ogni download confermi l'installazione, e Android può proporti di controllare prima l'app.</value>
+  </data>
+  <data name="Detail.PermissionContinue" xml:space="preserve">
+    <value>Continua</value>
+  </data>
+  <data name="Detail.PermissionLater" xml:space="preserve">
+    <value>Non ora</value>
+  </data>
+  <data name="Detail.InstallSized" xml:space="preserve">
+    <value>Installa, {0}</value>
+  </data>
+  <data name="Detail.ConfirmInstall" xml:space="preserve">
+    <value>Conferma l'installazione quando Android lo chiede.</value>
+  </data>
+  <data name="Detail.UninstallLosesSaves" xml:space="preserve">
+    <value>Disinstallando si cancellano anche i salvataggi presenti sul telefono.</value>
+  </data>
+  <data name="Detail.About" xml:space="preserve">
+    <value>Descrizione</value>
+  </data>
+  <data name="Explore.OnlyAndroid" xml:space="preserve">
+    <value>Solo per Android</value>
+  </data>
+  <data name="Explore.NotForAndroid" xml:space="preserve">
+    <value>Solo per PC</value>
+  </data>
+  <data name="Library.OnThisPhone" xml:space="preserve">
+    <value>Su questo telefono</value>
+  </data>
+  <data name="Library.NotInstalled" xml:space="preserve">
+    <value>Da installare</value>
+  </data>
+  <data name="Notification.Channel" xml:space="preserve">
+    <value>Download</value>
+  </data>
+  <data name="Notification.Installing" xml:space="preserve">
+    <value>Installazione di {0}</value>
+  </data>
+  <data name="Notification.Confirm" xml:space="preserve">
+    <value>{0} è pronto. Tocca per installarlo.</value>
+  </data>
+  <data name="Settings.WifiOnly" xml:space="preserve">
+    <value>Scarica solo con il Wi-Fi</value>
+  </data>
+  <data name="Settings.WifiOnlyExplain" xml:space="preserve">
+    <value>Niente viene scaricato mentre usi i dati mobili.</value>
+  </data>
+  <data name="Settings.Theme.Dark" xml:space="preserve">
+    <value>Scuro</value>
+  </data>
+  <data name="Settings.Theme.Light" xml:space="preserve">
+    <value>Chiaro</value>
+  </data>
+  <data name="Settings.Theme.System" xml:space="preserve">
+    <value>Come il telefono</value>
   </data>
 </root>

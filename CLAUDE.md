@@ -38,9 +38,14 @@ src/GameLauncher.Infrastructure  Implementations: API client, download engine, S
                                  install store, token store, file system, platform paths.
                                  References Core only.
 
-src/GameLauncher.App             Avalonia UI: App.axaml, Views/, ViewModels/, Assets/,
-                                 Localization/. Composition root — the only project that
-                                 knows about both Core and Infrastructure.
+src/GameLauncher.UI              What every head shares: the player's view models and the
+                                 shell, {loc:Tr}, controls, styles, start-up. Core only.
+
+src/GameLauncher.App             The desktop: Views/, windows, dialogs, LibVLC, publishing.
+                                 Composition root.
+
+src/GameLauncher.Mobile          The phone's views and composition root, on plain .NET.
+src/GameLauncher.Android         What only Android can do. Not in the solution (D86).
 
 src/GameLauncher.Updater         Small standalone executable that replaces the installation
                                  while the launcher is closed, relaunches it, and puts the
@@ -50,11 +55,12 @@ src/GameLauncher.Updater         Small standalone executable that replaces the i
 tests/GameLauncher.Core.Tests
 tests/GameLauncher.Infrastructure.Tests
 tests/GameLauncher.App.Tests            View models, exercised as plain objects.
+tests/GameLauncher.Mobile.Tests         Every phone page, built and laid out at a phone's width.
 tests/GameLauncher.Updater.Tests        The swap against real directories, with the
                                         launcher substituted.
 ```
 
-Dependency direction is strictly `App → {Core, Infrastructure} → Core`. **Core never
+Dependency direction is strictly `App → {UI, Infrastructure} → Core`. **Core never
 references anything outward.** If a class needs `HttpClient`, Avalonia or the file system, it
 belongs in Infrastructure behind an interface declared in Core.
 
@@ -65,7 +71,7 @@ belongs in Infrastructure behind an interface declared in Core.
   generators — `[ObservableProperty]`, `[RelayCommand]`. No hand-written `INotifyPropertyChanged`.
 - ViewModels take their dependencies through the **constructor**; nothing is resolved from a
   static locator. `App.axaml.cs` builds an `IServiceProvider`
-  (`Microsoft.Extensions.DependencyInjection`) and a `ViewLocator` maps ViewModel → View.
+  (`Microsoft.Extensions.DependencyInjection`) and `DesktopViewLocator` names each ViewModel → View pair.
 - ViewModels never touch `HttpClient`, the file system, or SQLite directly — always a Core
   interface. That is what makes them unit-testable without a UI.
 
@@ -84,7 +90,7 @@ belongs in Infrastructure behind an interface declared in Core.
 | D7 | **Separate updater executable** | A process cannot overwrite its own binaries while running on Windows. The updater is launched, the launcher exits, files are swapped, the launcher restarts. | In-process self-update (impossible on Windows) |
 | D8 | **Server is the only authority** | Client-side permission checks exist purely for UX. Every rule is enforced again server-side; the client never assumes its own check is sufficient. | Trusting client-side checks |
 | D9 | **Nullable enabled, warnings as errors** | Null-reference bugs are caught at compile time across the whole solution. `AnalysisLevel=latest-recommended` is on, so CA analyzer findings also fail the build. | Nullable disabled |
-| D10 | **Avalonia 12.1.1, targeting `net9.0`** | Latest stable major at project start; 11.x will age out during this project's life. Avalonia 12 ships `net8.0` and `net10.0` asset groups, and `net9.0` resolves the `net8.0` one, so the installed .NET 9 SDK is enough. | Avalonia 11.3.x (would need a major upgrade within a year) |
+| D10 | **Avalonia 12.1.1, targeting `net9.0`** | **The framework half is superseded by D82.** Latest stable major at project start; 11.x will age out during this project's life. Avalonia 12 ships `net8.0` and `net10.0` asset groups, and `net9.0` resolves the `net8.0` one, so the installed .NET 9 SDK is enough. | Avalonia 11.3.x (would need a major upgrade within a year) |
 | D11 | **xUnit v3 built-in `Assert`, no fluent-assertion library** | FluentAssertions 8 moved to a licence that is not free for all uses, which is a poor fit for an MIT project. Built-in assertions cost one dependency less and no licence review. | FluentAssertions (licence); Shouldly / AwesomeAssertions (extra dependency for marginal gain) |
 | D12 | **LF line endings, enforced by `.gitattributes`** | The solution is built on two operating systems and `dotnet format` checks line endings; mixed endings would fail CI on some legs and not others. | Platform-default endings |
 | D13 | **SDK pinned in `global.json`, CI installs it via `global-json-file`** | `dotnet-version: '9.0.x'` let the runner pick whatever SDK it had. A newer SDK ships new CA analyzer rules, and with `TreatWarningsAsErrors` (D9) that turns any SDK release into a red build for a violation that does not exist locally and cannot be reproduced before pushing — which is exactly how CA1873 broke all seven build jobs. `rollForward: latestPatch` still takes patches; moving up a feature band is now a deliberate commit. | `9.0.x` (unreproducible CI); relaxing `TreatWarningsAsErrors` (loses the guarantee D9 exists for) |
@@ -156,6 +162,12 @@ belongs in Infrastructure behind an interface declared in Core.
 | D79 | **The sign-in screen offers a way in without signing in, and that visit is a state the shell holds rather than a session it invents** | D77 and D78 fixed the launcher for somebody who is already signed in; somebody who is not was still stopped at a form that cannot succeed, with games sitting on their disk. The offer is on the sign-in screen because that is where they are, and it is guarded by **both** halves of the only case where it means anything: the server is unreachable *and* this machine has a game on it. A door to an empty library is an invitation to look at nothing, and the offer has no business existing while the server answers, because then signing in works and is what somebody wants. What it produces is **not a session**: `MainWindowViewModel.IsOfflineGuest` is a shell state, `IsSignedIn` stays false, and so every account surface — Explore, publishing, settings that talk to a server — stays hidden, exactly as `CanNavigate` already hid them. The library it opens is the *installed* list and never the stored one, because a cached library belongs to an account and handing the last person's list to whoever opens the launcher next is not something an unreachable server excuses. Two smaller rules fall out of it: the header grows a **Sign in** button, because there is no session to sign out of and otherwise the visit has no exit; and the library card's **Details** button disappears while offline, since the game page is built from the catalog and — with nobody signed in — the error it produced was *"your session has expired"*, which is a lie about a session that never existed. | A fake or anonymous session (every `IsSignedIn` check in the shell silently becomes wrong, and the first request would carry no token anyway); offering it whatever the server is doing (a way to skip signing in, which is not what this is for); offering it with nothing installed (a button to an empty page); showing the cached library to a signed-out visitor (the previous account's game list, to whoever opens the launcher); leaving Details in place (a page that can only fail, with the wrong reason); a second, cut-down library page for the visit (two implementations of the page whose whole point is that it already works offline) |
 | D80 | **The API's address is asked for at start-up and cached, the answer is signed with the curve the release check already uses, and the registry's URL is configuration while its key is code** | A launcher ships with its backend's address baked into `launcher.config.json`, so moving the backend means cutting a release for a string — and every copy already installed is broken until somebody installs it. The registry ends that, and each half of how is forced. **The scheme is ECDSA P-256/SHA-256** and not the Ed25519 the service was first built with: D55 already refused a managed Ed25519 or a native binding across four RIDs, `ReleaseSignature` is written and tested, and reusing it means one signature algorithm in this client rather than two. The service was changed to match, which cost an afternoon and no dependency. **The URL is configuration and the key is code**, which looks inconsistent and is not: the key is what *authorizes* an answer, so it cannot live in the file a self-update overwrites (D54's reasoning, unchanged), while pointing a launcher at a hostile registry gains an attacker nothing — the answer will not verify. A URL with no key asks nothing at all, so an unmodified build of this repository is exactly as it was. **The cache holds the signed envelope, not the address**, and reading re-verifies it: that file is writable by anything running as this user, and a cache trusted on sight would be the way around the signature rather than a use of it — driven for real, a tampered file is discarded and the registry asked again. A refresh will not replace a stored claim with an **older** one, because a genuine answer from before the address moved is a replay. And **the start-up path prefers speed over freshness**: a stored claim is used as it stands with no round trip, only a machine with nothing cached waits (3 seconds, once ever), and the refresh runs behind the window — so a moved backend is picked up at the *next* start. That last one is a real cost, stated rather than hidden: the first launch after a move fails to reach the server. The alternative puts a network round trip in front of every launch to fix the rarest case, which is precisely the trade D77 and D78 spent a session taking out of everything else. | Ed25519 with BouncyCastle (a crypto dependency and a second signature scheme, both refused once already); the key in `launcher.config.json` (an update rewrites the thing that authorizes updates); the whole thing in code (a fork recompiles to point at its own registry); caching the resolved URL (a text file that redirects the launcher, with the signature bypassed); asking the registry before the window on every start (a round trip in front of every launch, for the case a restart covers); re-binding every typed client at runtime (rebuilding the HTTP graph mid-session, to save one restart) |
 | D81 | **A fork's branding is applied where Avalonia already is, and every way it can fail means "no logo"** | `BrandingConfiguration` had shipped since milestone 1, documented and deserialized and read by *nothing*, which is D33's complaint about `InstallDirectory` word for word — a setting that does nothing is worse than an absent one, and DISTRIBUTING.md §3.3 was promising it worked. Three answers were forced. **Resolution goes through `PathSafety.ResolveInside`** rather than a second containment check, so there is one implementation of "inside this directory" in the client (D58's reasoning about the updater's path rules); its refusal is a throw because it was written for paths off the network, and here it becomes a **null**, because these strings come out of a file somebody edited by hand and a typo must cost a fork its logo and never its program — the same trade D54 makes for an unrecognised channel. Two mistakes it catches are worth naming: an absolute path, which `Path.Combine` resolves to itself and is the likeliest way to write one of these wrong, and a `..` that climbs out. **Loading is in the composition root**, because a view model holding a `Bitmap` is a view model that stops being testable without a toolkit (D37), and the shell exposes it as `object` for the reason `IVideoPlayback.Player` is one. And **the executable's icon is a different thing entirely** — a compiled-in Win32 resource, `.ico` only, present at build time — so `<ApplicationIcon>` is conditional on `assets/icon.ico` and a clone without one builds as before. | Reading the config in a view model (untestable, and Core learning about images); a converter in XAML (the decision lands where nothing can press it); throwing on a bad path (a launcher that will not open because a logo was misspelled); one setting for both icons (a PNG cannot be a Win32 icon resource, and an `.ico` in the window is a worse picture) |
+| D82 | **.NET 10, which supersedes the framework half of D10** | .NET 9 left support on 2026-11-10, and `Avalonia.Android` 12.1.1 ships for `net10.0-android` only, so the phone client could not share these assemblies otherwise. Avalonia stays on 12.1.1: moving the framework and the toolkit in one step would leave two suspects for every regression. The 10.0.4xx analyzers bring CA1873, which wants a guard around every log call with a non-constant argument; it is off for the reason CA1848 is. | Staying on .NET 9 (unsupported, and no Android); multi-targeting both (two builds of every library for a framework nobody would run); guarding each log call (a dozen `if`s for a cost a desktop client cannot measure) |
+| D83 | **The publishing form reads an APK itself, and asks for Android builds by name** | The server takes an Android build's package, version code and signer as declared (its D66), so something has to read them, and typing a certificate hash is not something a person does. `ApkReader` is a few hundred lines in Core over a `Stream`, tested against packages the real Android tools made and against damaged copies of them. It never verifies the signature: the phone does that on the real file. `GET /games/{id}` now says which platforms this client can parse, because a server that sent an Android build to an older launcher would make the whole document unreadable to it. `BuildCapabilities.Platforms` is text for the same reason. | Shelling out to `aapt2` and `apksigner` (an Android SDK on every publisher's PC); a NuGet APK parser (a dependency for four fields, none maintained); fields typed by hand (a hash nobody can check); reading unknown enum names as a default (a build shown under the wrong platform) |
+| D84 | **Publisher pages: one paged list under three pages, a way back that can ask again, and nothing offered that the server did not name** | Explore's paging rules (supersede, debounce, append without clearing, read the end from the total) are what a second list gets wrong, so they moved to `PagedListViewModel` and the publishers and a publisher's products use the same ones. A game leads to its publisher and a publisher to another game, and each is one page showing whatever it was last asked, so "back" is a stack of ways to return rather than a remembered page. The section, the author's link, the profile editor and the category choice exist only where `/capabilities` names them, because an older server would ignore a category and list a tool as a game. | A copy of the paging per page (three implementations of D51); a page instance per visit (loses the event wiring and the state D70 resets); sending the category always (silently ignored by an older server) |
+| D85 | **The shared half of the UI is `GameLauncher.UI`, and publishing reaches the shell as something that may not be there** | The phone needs the player's view models and none of the dashboard, the dialogs or LibVLC. The shell was the one place that knew both, so it now takes an optional `PublisherDashboard`, and a head that registers none has no tab and no route to one. `AddLauncherInfrastructure()` is the desktop's composition of `AddPlayerInfrastructure()` with the platform's own services, which a test lists by name. Views are paired with view models explicitly: `Type.GetType` on a rewritten name cannot see another assembly and does not survive trimming. | Linking the source files into a second project (two compilations of one type); a second shell for the phone (two copies of the session and navigation rules); `if (Android)` in the shared view models (each head's difference hidden in the other's code) |
+| D86 | **The phone's launcher is two projects, and the one that needs Android holds nothing that can be tested without it** | `GameLauncher.Mobile` is plain .NET in the solution, so its pages get the test D68 exists for, and the shell they run in is resolved from the real composition. `GameLauncher.Android` implements interfaces from Core and stays out of the solution, because building the desktop should not require a workload, an SDK and a JDK; CI builds and formats it in its own job. arm64 only: every phone worth supporting is. | One Android project (views nothing can open in a test); the project in the solution (every clone needs Android Studio); a second set of view models (two copies of the rules) |
+| D87 | **Installing on Android refuses first and downloads second, and the row follows what Android says** | The server's plan carries the package, version code and signer, so everything `PackageInstaller` would refuse at the end is known at the start. An install in progress is skipped by `RecoverAsync`, which on a phone runs at every return to the launcher and so in the middle of the confirmation screen. The launcher's own signing key, like its application id, is for good, so `package-android.sh` refuses a debug key instead of warning. | Letting Android refuse after the download (minutes of data for an answer already known); a package manager query on every page (the row is the record, and recovery reconciles it); swallowing a decline as an error (declining is an answer) |
 
 ---
 
@@ -199,7 +211,7 @@ Uninstalling deletes the install directory and its row, and reports freed space.
 
 Everything — identifiers, comments, docs, commit messages — is in **English**.
 
-- **C# 13 / .NET 9**, `Nullable` enabled, `TreatWarningsAsErrors` on. Formatting is
+- **C# 14 / .NET 10**, `Nullable` enabled, `TreatWarningsAsErrors` on. Formatting is
   `.editorconfig`; CI runs `dotnet format --verify-no-changes`.
 - **Naming:** `PascalCase` types/methods/properties, `camelCase` locals, `_camelCase` private
   fields, `I`-prefixed interfaces. File name matches the type.
@@ -240,6 +252,15 @@ dotnet run --project src/GameLauncher.App
 
 ```bash
 dotnet format GameLauncher.sln --verify-no-changes
+```
+
+The Android launcher, which is outside the solution (D86):
+
+```bash
+dotnet workload install android                              # once
+dotnet build src/GameLauncher.Android                        # Debug
+dotnet format src/GameLauncher.Android --verify-no-changes   # the sln's format does not reach it
+scripts/package-android.sh                                   # the signed APK, see DISTRIBUTING.md
 ```
 
 Self-contained publish (per RID: `win-x64`, `linux-x64` — see D59):
@@ -305,12 +326,12 @@ does not exist rather than a file inside a directory. Docker closes that, and th
 that skip themselves here **run** there:
 
 ```bash
-MSYS_NO_PATHCONV=1 docker run --rm -v "$(pwd -W):/src" -w /src mcr.microsoft.com/dotnet/sdk:9.0 bash -c "dotnet test GameLauncher.sln --nologo"
+MSYS_NO_PATHCONV=1 docker run --rm -v "$(pwd -W):/src" -w /src mcr.microsoft.com/dotnet/sdk:10.0 bash -c "dotnet test GameLauncher.sln --nologo"
 ```
 
 `MSYS_NO_PATHCONV=1` is not optional: without it Git Bash rewrites `-w /src` as
 `C:/Program Files/Git/src` and Docker refuses the working directory. The first run pulls the
-SDK image; later ones are quick. **1152 assertions there against 1149 here**, and the three are
+SDK image; later ones are quick. **1251 assertions there against 1248 here**, and the three are
 the Unix file-mode ones.
 
 ### Exercising the update check against a real release
@@ -348,7 +369,7 @@ a different key and one holding none.
 
 | Fact | Consequence |
 |---|---|
-| .NET SDK 9.0.310 is installed | Local build and test work out of the box |
+| .NET SDK 10.0.405 is installed, beside 9.0.310 | Local build and test work out of the box |
 | **macOS is not a target any more** (D59, 2026-08-07) | It used to be, verified only by a green CI leg — which proved a runner compiled it and nothing else, since no macOS machine exists here. The `osx-*` RIDs and the `macos-latest` leg are gone from the workflow. The branches in `PathProvider` and `RuntimePlatform` are deliberately left, so a fork that wants it back starts from something rather than nothing; nothing in this repository claims they work |
 | **`Environment.ProcessPath` belongs on `IPathProvider`, not at the use site** | The self-update needs to know what to restart, and a caller reading it directly is a caller no test can point somewhere else — the same reason every other path is on that interface. `IPathProvider.ExecutablePath` exists for it. A test that substitutes the provider and forgets this property gets an empty string, and the failure shows up as a launcher name that does not match anything in the archive |
 | **A constant array literal passed to a method fails the build** | `Assert.Equal(new[] { "12" }, actual)` is CA1861 — "prefer static readonly fields over constant array arguments" — and with `TreatWarningsAsErrors` (D9) that is an error, in a *test*, for an assertion that reads perfectly well. It is not a rule worth arguing with: `Assert.Equal("12", Assert.Single(actual))` says the same thing and is a better assertion, because it names the count as part of what is being checked |
@@ -360,13 +381,12 @@ a different key and one holding none.
 | **`.editorconfig` naming rules are first-match-wins** | The `const` and `static readonly` PascalCase rules must stay *above* the private-field `_camelCase` rule, or every constant is reported as a violation |
 | `dotnet format` checks line endings | `.gitattributes` normalises everything to LF; a file written with CRLF fails the format gate |
 | **`Set-Content -Encoding utf8` in Windows PowerShell 5.1 writes a BOM** | `dotnet format` then fails the file with `error CHARSET`, which reads like a corrupt file rather than a byte order mark. Rewrite a source file with `[System.IO.File]::WriteAllText($path, $text, (New-Object System.Text.UTF8Encoding $false))`, which also leaves the line endings alone |
-| **The `ViewLocator` strips the literal text `ViewModel`, not the suffix** | `ViewModels.LoginViewModel` resolves to `Views.Login`. The view class is therefore `Login`, **not** `LoginView`; naming it `LoginView` compiles and silently renders "View not found" at runtime |
 | **A C# record compares a collection member by reference** | `AuthSession`, `GameDetail` and `PagedResult<T>` all carry lists, so `==` on two of them is not a content comparison. Assert field by field instead; a round-trip test that used record equality passed for the wrong reason until it did not |
 | **`Assert.SkipWhen` does not satisfy the platform analyzer** | CA1416 only understands `OperatingSystem.IsWindows()`. A Unix-only assertion needs the skip *and* a real `if`, or `TreatWarningsAsErrors` turns it into a failed build on every platform |
 | **`SHA256.HashData` does not exist in Windows PowerShell 5.1** | It runs on .NET Framework, so the static helpers added in .NET 5 are absent. Use `[System.Security.Cryptography.SHA256]::Create().ComputeHash($bytes)` when hand-driving the upload protocol against a local server |
 | **Windows PowerShell 5.1 mangles double quotes when it passes an argument to a native executable** | A commit message containing `"like this"` is split into several arguments, and `git commit` reports them as pathspecs that do not match — which reads like a staging problem rather than a quoting one. Write the message to a file and use `git commit -F <file>`; a single-quoted here-string is **not** enough |
 | **`ActivatorUtilities` refuses to choose between two public constructors** | A typed `HttpClient` registration fails at resolution with "multiple constructors accepting all given argument types", not at startup — so a DI test catches it and the app finds out when the page opens. `BlobFetcher` keeps a second constructor for its retry policy and marks the real one `[ActivatorUtilitiesConstructor]` |
-| **`Microsoft.Data.Sqlite` 10.x needs .NET 10** | The 9.0.x line is the one that matches the pinned SDK, and 9.0.18 lines up with the `Microsoft.Extensions.*` versions already in `Directory.Packages.props` |
+| **`Microsoft.Data.Sqlite` follows the framework's major** | The 10.0.x line is the one that matches the pinned SDK, and 10.0.16 lines up with the `Microsoft.Extensions.*` versions already in `Directory.Packages.props` |
 | **`Microsoft.Data.Sqlite` pools connections, so the file stays open after the store is disposed** | A temporary directory holding a test database can refuse to delete. Harmless for the suite, which ignores the failure, but do not write a test that asserts the file is gone without `SqliteConnection.ClearAllPools()` |
 | **`Order()` on strings is culture-aware** | `"data/pak"` sorts *before* `"Game.exe"` under a culture comparison and after it under an ordinal one. An assertion on a sorted list of paths must say `Order(StringComparer.Ordinal)`, or it passes or fails depending on the machine's locale |
 | **NSubstitute's last stub wins** | A test that arranges a return *before* calling a factory which stubs the same call gets the factory's answer, and the failure looks like the production code ignoring its input. Arrange after the object is built, or move the arrangement into the factory |
@@ -423,6 +443,15 @@ a different key and one holding none.
 | **`MSYS_NO_PATHCONV=1` is what makes Git Bash stop rewriting container paths** | `docker run -w /src` becomes `C:/Program Files/Git/src` and Docker refuses it; `docker compose exec api /app/launcher-api` becomes a Windows path inside the container and "no such file or directory". Both read like the container being broken. PowerShell does not do this |
 | **A public repository and a distribution branch want *opposite* assertions about the same constant** | Two tests assert `LauncherReleaseKey.PublicKeyBase64` is **empty**, which is what keeps a real key out of this repository by accident. On a branch whose whole purpose is to carry one they fail, and inverting them there is not a workaround: a launcher built with no key checks for no updates at all and looks perfectly healthy while doing it, so "the key is present and is this one" is the invariant worth having on that side |
 | **`chmod +x` does not stick on an ELF binary under MSYS** | It works on `install.sh`, because MSYS decides executability by looking at the file and a `#!` line is something it recognises; a Linux binary is not. So a tarball built on Windows carries `-rw-r--r--` on the launcher, which looks like a broken release in `tar tvzf` and is not: `install.sh` and the updater both force the bit. `scripts/package-linux.sh` says so now |
+| **`{Binding !!!Something}` on an object does not mean "is null"** | The two hints on the publishing page that used it were visible all the time. `Converter={x:Static ObjectConverters.IsNull}` is the binding that works, and only looking at the window shows the difference |
+| **An incremental `dotnet publish` of an Android project can leave the previous APK in the output** | A changed manifest attribute was in `obj/` and not in the `-Signed.apk` that got installed, so a fixed crash kept crashing. Delete `bin/` and the output first, and check with `aapt2 dump xmltree` |
+| **`Avalonia.Android` needs an AppCompat theme on its activity** | `Theme = "@style/Theme.AppCompat.NoActionBar"`; any other theme is an `IllegalStateException` in `onCreate` |
+| **Play Protect interrupts the first install of an APK it has never seen** | It recommends scanning the app, after the system's own confirmation and before the install. The result reaches the launcher only after that, and touching the phone meanwhile makes it `INSTALL_FAILED_VERIFICATION_FAILURE`. An update by the same installer asks nothing |
+| **Android 16 never calls `OnBackPressed`** | Avalonia 12.1.1 listens to it, so Back closed the launcher from every page. `MainActivity` registers an `OnBackPressedCallback` instead, which works on every version |
+| **A native view inside a `ScrollViewer` is not clipped by it** | The video drew over the bottom bar. A `NativeControlHost` belongs in a layer over the page, not in the page |
+| **Something else can own `127.0.0.1:8080` on Windows while `localhost` works** | `localhost` tried `::1` first and reached Docker; `adb reverse` uses `127.0.0.1` and reached a dead WSL port proxy, so the phone saw a server that accepts and never answers. Compare `curl` against both before suspecting the client |
+| **A list of allowed values next to an enum will miss the next value** | `ReleaseDocument` refused `android` after `ReleaseTargets` had learned it, and the launcher silently never updated. It asks `ReleaseTargets` now, and a test walks the enum |
+| **`TextBlock`s in a `Panel` as a button's content leave it nameless to a screen reader** | It is announced as `Avalonia.Controls.Panel`. Two buttons with a `Content` each, one visible at a time |
 
 ---
 
@@ -477,7 +506,7 @@ tests skip themselves where there is no Unix file mode to look at — §6 has th
 two bugs that reached `main` for want of it:
 
 ```bash
-MSYS_NO_PATHCONV=1 docker run --rm -v "$(pwd -W):/src" -w /src mcr.microsoft.com/dotnet/sdk:9.0 bash -c "dotnet test GameLauncher.sln --nologo"
+MSYS_NO_PATHCONV=1 docker run --rm -v "$(pwd -W):/src" -w /src mcr.microsoft.com/dotnet/sdk:10.0 bash -c "dotnet test GameLauncher.sln --nologo"
 ```
 
 It is worth its few minutes on anything touching paths, the file system, or the publish
@@ -1363,6 +1392,35 @@ machine and a PopOS one — will never be offered an update until one is cut. An
 **never been exercised on real Linux**: it was verified on Windows on 2026-08-07 and again this
 week, and §7's rule about verifying platform-specific things on the platform has not been met
 there. The next release should be cut for both, and watched on the Linux machine.
+
+### Android builds and publisher pages, from the dashboard — verified on 2026-12-22
+
+- ✅ An APK is read, described and published from the window (D83,
+  [Documentation/publishing.md](Documentation/publishing.md)); a real one was published to the
+  local server.
+- ✅ **Developers** section, publisher page, Explore's "other" filter, and the profile editor and
+  category choice in Publish (D84). Driven in the real window: picture, two-line description, the
+  filter, and "back" through list, publisher, game and publisher again.
+- ✅ 1196 assertions on Windows.
+- ⬜ The Android player app itself. The plan is `PIANO-ANDROID.md` beside the repositories.
+
+### The Android launcher — verified on a phone on 2026-12-22
+
+The reasoning is **D86** and **D87**, how it works is in [Documentation/android.md](Documentation/android.md).
+
+- ✅ Sign in, library, Explore, developers, settings, change of password, in-app video
+- ✅ Install, decline, update without a prompt, play, uninstall, on a Galaxy A15 with Android 16
+- ✅ A download that ends in the background becomes a notification, and asks on return
+- ✅ `scripts/package-android.sh` and the CI job that runs it with a throwaway key (the job itself
+  has not run yet: CI runs on `main`)
+- ✅ Wi-Fi only, "Only for Android", and one install at a time, whatever page is open
+- ✅ The launcher updated itself on the phone from 0.1.0 to 0.2.0, with a test key and a local
+  release. It found a bug no test had: the client could not read a release for `android`
+- ✅ **1248 green here, 1251 in the container**
+- ⬜ Not tried: the refusal on mobile data against a real connection, a very large system font,
+  any phone but that one
+- ⬜ Production: the server first, then the installers, then the APK. The owner's decision, and
+  the APK needs the owner's permanent id and keystore
 
 ### Next up
 

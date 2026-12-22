@@ -1,3 +1,5 @@
+using GameLauncher.Core.Updates;
+
 namespace GameLauncher.Core.Models;
 
 /// <summary>
@@ -9,6 +11,18 @@ public enum GameSort
     ReleaseDate,
     Title,
     Recent,
+}
+
+/// <summary>
+/// Which products a listing is asked for. <see cref="Unspecified"/> sends nothing and takes the
+/// route's own default: games only in Explore, everything everywhere else.
+/// </summary>
+public enum CategoryFilter
+{
+    Unspecified,
+    Game,
+    Other,
+    All,
 }
 
 /// <summary>What Explore is being asked for. Every field maps to one query parameter.</summary>
@@ -24,7 +38,12 @@ public sealed record GameQuery
 
     public GameSort Sort { get; init; } = GameSort.ReleaseDate;
 
+    public CategoryFilter Category { get; init; }
+
     /// <summary>1-based, because that is what the UI shows.</summary>
+    /// <summary>Only games with a build for it. Null asks for everything.</summary>
+    public GamePlatform? Platform { get; init; }
+
     public int Page { get; init; } = 1;
 
     public int PageSize { get; init; } = DefaultPageSize;
@@ -45,6 +64,21 @@ public sealed record GameQuery
         if (Sort != GameSort.ReleaseDate)
         {
             parameters.Add("sort=" + (Sort == GameSort.Title ? "title" : "recent"));
+        }
+
+        if (Category != CategoryFilter.Unspecified)
+        {
+            parameters.Add("category=" + Category switch
+            {
+                CategoryFilter.Game => "game",
+                CategoryFilter.Other => "other",
+                _ => "all",
+            });
+        }
+
+        if (Platform is { } platform)
+        {
+            parameters.Add("platform=" + ReleaseTargets.NameOf(platform));
         }
 
         if (Page > 1)

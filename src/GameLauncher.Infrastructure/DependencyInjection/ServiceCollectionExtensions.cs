@@ -1,4 +1,5 @@
 using System.Net.Http.Headers;
+using GameLauncher.Core.Android;
 using GameLauncher.Core.Api;
 using GameLauncher.Core.Authentication;
 using GameLauncher.Core.Configuration;
@@ -52,14 +53,69 @@ public static class ServiceCollectionExtensions
     /// Registers every infrastructure implementation behind its Core interface. The UI layer
     /// calls this and then knows nothing about which concrete type it received.
     /// </summary>
-    public static IServiceCollection AddLauncherInfrastructure(this IServiceCollection services)
+    public static IServiceCollection AddLauncherInfrastructure(this IServiceCollection services) =>
+        services.AddPlayerInfrastructure().AddDesktopPlatform().AddPublishing();
+
+    /// <summary>
+    /// What a desktop computer answers for itself: where files live, which platform this is, and
+    /// how a game is installed, started and replaced. Another head brings its own of each.
+    /// </summary>
+    private static IServiceCollection AddDesktopPlatform(this IServiceCollection services)
     {
         services.AddSingleton<IPathProvider>(_ => new PathProvider());
         services.AddSingleton<IRuntimePlatform>(_ => new RuntimePlatform());
         services.AddSingleton<IDiskSpaceProbe, DiskSpaceProbe>();
         services.AddSingleton<IFileBrowser, FileBrowser>();
         services.AddSingleton<ILauncherConfigurationProvider, LauncherConfigurationProvider>();
+        services.AddSingleton<ITokenStore, FileTokenStore>();
+        services.AddSingleton<IInstallationService, InstallationService>();
+        services.AddSingleton<IGameLauncher, ProcessGameLauncher>();
 
+        // Unpacking is the launcher's job rather than the updater's, so the rules that make it
+        // safe (D24, through UpdateArchiveRules) stay in one place and the helper that runs when
+        // nothing can be fixed any more stays small.
+        services.AddSingleton<IUpdateInstaller, UpdateInstaller>();
+        services.AddSingleton<IInstallConsent, InstallConsentNotNeeded>();
+
+        return services;
+    }
+
+    /// <summary>Uploading a build, artwork and a devlog. Desktop only.</summary>
+    private static IServiceCollection AddPublishing(this IServiceCollection services)
+    {
+        services.AddHttpClient<IPublishingApi, PublishingApiClient>(ConfigureClient)
+            .AddHttpMessageHandler<ReachabilityHandler>()
+            .AddHttpMessageHandler<BearerTokenHandler>();
+
+        services.AddSingleton<IApkInspector, ApkInspector>();
+        services.AddSingleton<IBuildPackager, DirectoryBuildPackager>();
+        services.AddSingleton<IBuildPublisher, BuildPublisher>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Installing, opening and updating through a phone's own installer. The head registers
+    /// <see cref="IDevicePackages"/> and <see cref="IDeviceNetwork"/>.
+    /// </summary>
+    public static IServiceCollection AddAndroidInstallation(
+        this IServiceCollection services, string ownPackageName)
+    {
+        services.AddSingleton<IApkInspector, ApkInspector>();
+        services.AddSingleton<IInstallationService, ApkInstallationService>();
+        services.AddSingleton<IGameLauncher, PackageGameLauncher>();
+        services.AddSingleton<IUpdateInstaller>(provider =>
+            ActivatorUtilities.CreateInstance<ApkUpdateInstaller>(provider, ownPackageName));
+
+        return services;
+    }
+
+    /// <summary>
+    /// Everything a player's launcher needs on any device. It leaves the platform's own services
+    /// to the caller, and <c>ServiceCollectionExtensionsTests</c> names which.
+    /// </summary>
+    public static IServiceCollection AddPlayerInfrastructure(this IServiceCollection services)
+    {
         // Where the API is, asked before any HTTP client is built. The cache and the client
         // are registered here because the configuration below depends on them.
         services.AddSingleton<IEndpointCache, FileEndpointCache>();
@@ -105,8 +161,6 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IServerReachability>(provider =>
             new ServerReachability(provider.GetRequiredService<TimeProvider>()));
         services.AddTransient<ReachabilityHandler>();
-
-        services.AddSingleton<ITokenStore, FileTokenStore>();
 
         // What the account owns, as last answered, so an offline library is the library
         // rather than the subset of it that happens to be installed here.
@@ -164,15 +218,15 @@ public static class ServiceCollectionExtensions
             .AddHttpMessageHandler<ReachabilityHandler>()
             .AddHttpMessageHandler<BearerTokenHandler>();
 
+        services.AddHttpClient<IPublisherApi, PublisherApiClient>(ConfigureClient)
+            .AddHttpMessageHandler<ReachabilityHandler>()
+            .AddHttpMessageHandler<BearerTokenHandler>();
+
         services.AddHttpClient<ILibraryApi, LibraryApiClient>(ConfigureClient)
             .AddHttpMessageHandler<ReachabilityHandler>()
             .AddHttpMessageHandler<BearerTokenHandler>();
 
         services.AddHttpClient<IDownloadApi, DownloadApiClient>(ConfigureClient)
-            .AddHttpMessageHandler<ReachabilityHandler>()
-            .AddHttpMessageHandler<BearerTokenHandler>();
-
-        services.AddHttpClient<IPublishingApi, PublishingApiClient>(ConfigureClient)
             .AddHttpMessageHandler<ReachabilityHandler>()
             .AddHttpMessageHandler<BearerTokenHandler>();
 
@@ -209,16 +263,7 @@ public static class ServiceCollectionExtensions
 
         services.AddSingleton<IUpdateChecker, UpdateChecker>();
 
-        // Unpacking is the launcher's job rather than the updater's, so the rules that make it
-        // safe (D24, through UpdateArchiveRules) stay in one place and the helper that runs when
-        // nothing can be fixed any more stays small.
-        services.AddSingleton<IUpdateInstaller, UpdateInstaller>();
-
         services.AddSingleton<ICrashReportUploader, CrashReportUploader>();
-        services.AddSingleton<IInstallationService, InstallationService>();
-        services.AddSingleton<IGameLauncher, ProcessGameLauncher>();
-        services.AddSingleton<IBuildPackager, DirectoryBuildPackager>();
-        services.AddSingleton<IBuildPublisher, BuildPublisher>();
 
         return services;
     }

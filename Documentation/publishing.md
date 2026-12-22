@@ -28,6 +28,52 @@ calls it can never make.
 
 ---
 
+## Android builds
+
+What a phone will and will not accept, before choosing a file:
+
+- **An APK, not an AAB.** An `.aab` is for the Play Store, and no phone installs one.
+- **`arm64-v8a` inside it**, which is what the launcher's phones run.
+- **The same signing key every time**, and never the debug key. Android refuses an update signed
+  by another one, and the player has to uninstall and lose their saves.
+- **A higher version code for each version.**
+
+
+Choosing Android as the platform replaces the directory, executable and arguments with one field:
+the `.apk`. Android is offered only when `/capabilities` lists it in `builds.platforms`.
+
+`ApkReader` (Core, pure, over a `Stream`) reads the package name, version code, supported Android
+versions and signing certificate, and refuses before the upload what a phone would refuse later:
+
+| Refusal | Why |
+|---|---|
+| `NotAnApk` | No readable compiled `AndroidManifest.xml` |
+| `Incomplete` | One part of a split application |
+| `NotSigned` | No v2 or v3 signature |
+| `WrongArchitecture` | Native code, and none of it `arm64-v8a` |
+
+A package signed with the Android tools' debug key is allowed and pointed out: that key differs on
+every computer, and a later build signed on another one is refused as an update.
+
+The signature is **not verified** here. The phone verifies it on the real file before installing.
+The certificate used is the v2 one where there is one: after a key rotation it still names the
+original key, which is the identity an application is updated under.
+
+The test fixtures were built with the real `aapt2` and `apksigner`. Damaged copies of them are
+thrown at the reader, since the only acceptable outcomes are an answer and an `ApkException`.
+
+## The public page and the category (D84)
+
+**My public page**, above the list of products, edits what everybody sees of the publisher: a
+picture and a short description. The limit comes from `/capabilities`, and the text is sent with
+`\n` line endings because the server refuses the carriage return a Windows text box inserts. The
+page is visible to others only with at least one public product, and the editor says so until then.
+
+A product can be marked as **not a game**. Everything about it works the same; Explore lists it only
+for somebody who turned on the filter, and the publisher's page always does.
+
+A server that does not announce these is offered neither.
+
 ## The four steps
 
 ```

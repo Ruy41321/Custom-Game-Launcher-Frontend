@@ -444,7 +444,8 @@ git clone https://github.com/Ruy41321/Custom-Game-Launcher-Frontend && cd Custom
 - **`serviceRegistry.url`** is where §1.8 lives, or `null` for a launcher that asks nobody. It
   is configuration rather than code precisely because the *key* is not: an attacker who
   redirects a launcher to their own registry gains nothing, since the answer will not verify.
-- **`theme.accentColor` is read and applied to nothing.** It has shipped since the first
+- **`theme.accentColor` colours the Android launcher; on the desktop it is read and applied to
+  nothing.** It has shipped since the first
   milestone and no code consults it; the views that use an accent take the toolkit's. It is left
   in the example because forks already have it in their files, not because setting it does
   anything. `theme.variant` — `dark`, `light`, `system` — does work.
@@ -545,6 +546,34 @@ no .NET — and contains `GameLauncher(.exe)`, `launcher.config.json`, your asse
 subdirectory **`updater/`** holding the helper that performs a self-update. If `updater/` is not
 there, the launcher will download an update and then refuse to install it, so check.
 
+### The Android launcher, if you want one
+
+It needs the android workload (`dotnet workload install android`), an Android SDK and a JDK;
+Android Studio brings the last two.
+
+**Choose the application id once, before anybody installs it.** It is `ApplicationId` in
+`src/GameLauncher.Android/GameLauncher.Android.csproj`, in the form `com.yourstudio.launcher`. To
+Android another id is another application, which nobody's copy updates to. The name comes from
+`appName`; the icon from `assets/android-icon.png`, a square PNG with a transparent background,
+if there is one.
+
+**Make a signing key, once**, and keep it as carefully as the one of Step 2, away from the server:
+
+```bash
+keytool -genkeypair -keystore launcher.keystore -alias launcher -keyalg RSA -keysize 4096 -validity 10000
+```
+
+Android accepts an update only from the key that signed the first copy. Lose it, and everybody has
+to uninstall and start again.
+
+Then, with the keystore's password in `ANDROID_KEYSTORE_PASSWORD`:
+
+```bash
+ANDROID_KEYSTORE=launcher.keystore ANDROID_KEY_ALIAS=launcher scripts/package-android.sh
+```
+
+It prints the APK's path and the certificate that signed it, and refuses a debug key.
+
 ---
 
 ## Step 5 — Hand out the first copy
@@ -628,6 +657,12 @@ Windows installer does.
 **An AppImage would not work here.** A single immutable file is precisely what a self-update
 cannot replace, and adopting one would mean giving up the updater this launcher already has.
 
+### The APK, on a phone
+
+Put the `.apk` behind an HTTPS link. Opened on the phone, Android asks once for permission to
+install from the browser, and Play Protect may offer to scan an application it has never seen.
+Say so beside the link: both screens look like a warning about you, and are not.
+
 ---
 
 ## Step 6 — Publish a game
@@ -692,7 +727,8 @@ SHA=$(openssl dgst -sha256 -r launcher-1.1.0-win-x64.zip | cut -d' ' -f1); SIZE=
 openssl dgst -sha256 -sign release-signing.key release.json | openssl base64 -A > release.json.sig
 ```
 
-`platform` is `windows` or `linux`; `arch` is `x64`. `notes` is one paragraph shown in the banner.
+`platform` is `windows` or `linux` with `arch` `x64`, or `android` with `arch` `arm64`, whose
+artifact is the APK of Step 4 as it is, not zipped. `notes` is one paragraph shown in the banner.
 
 **Check your own signature before uploading a few hundred megabytes.** It is the same check the
 server is about to make, and then every installed launcher makes again:

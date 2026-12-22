@@ -16,4 +16,8 @@ public interface IBuildPackager
         string entrypoint,
         IProgress<PackagingProgress>? progress = null,
         CancellationToken cancellationToken = default);
+
+    /// <summary>A build made of one Android package.</summary>
+    /// <exception cref="GameLauncher.Core.Android.ApkException">It cannot be published.</exception>
+    Task<BuildPackage> PackageApkAsync(string path, CancellationToken cancellationToken = default);
 }

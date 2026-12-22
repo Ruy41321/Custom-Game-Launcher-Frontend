@@ -1,0 +1,85 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:GameLauncher.UI.Localization;assembly=GameLauncher.UI"
+             xmlns:vm="clr-namespace:GameLauncher.UI.ViewModels;assembly=GameLauncher.UI"
+             xmlns:views="clr-namespace:GameLauncher.Mobile.Views"
+             x:Class="GameLauncher.Mobile.Views.Login"
+             x:DataType="vm:LoginViewModel">
+
+  <ScrollViewer>
+    <StackPanel Spacing="18" Margin="24,40,24,28" MaxWidth="480">
+
+      <Image Source="{Binding $parent[views:MobileShell].((vm:MainWindowViewModel)DataContext).Logo}"
+             MaxHeight="120" HorizontalAlignment="Center" />
+      <TextBlock Text="{Binding $parent[views:MobileShell].((vm:MainWindowViewModel)DataContext).AppName}"
+                 Classes="name" HorizontalAlignment="Center" />
+
+      <Border Classes="card" IsVisible="{Binding IsServerUnreachable}">
+        <StackPanel Spacing="6">
+          <TextBlock Text="{loc:Tr Auth.ServerUnreachable}" TextWrapping="Wrap" />
+          <Button Content="{loc:Tr Status.Retry}" Command="{Binding RetryCommand}" />
+          <StackPanel Spacing="6" IsVisible="{Binding CanContinueOffline}">
+            <TextBlock Classes="note" Text="{loc:Tr Auth.OfflineGamesAvailable}" />
+            <Button Content="{loc:Tr Auth.ContinueOffline}" Command="{Binding ContinueOfflineCommand}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <TextBlock Classes="page" Text="{loc:Tr Auth.SignIn}" IsVisible="{Binding !IsRegistering}" />
+      <TextBlock Classes="page" Text="{loc:Tr Auth.Register}" IsVisible="{Binding IsRegistering}" />
+
+      <StackPanel Spacing="6" IsVisible="{Binding IsRegistering}">
+        <TextBlock Text="{loc:Tr Auth.DisplayName}" />
+        <TextBox Text="{Binding DisplayName}" AutomationProperties.Name="{loc:Tr Auth.DisplayName}" />
+      </StackPanel>
+
+      <StackPanel Spacing="6">
+        <TextBlock Text="{loc:Tr Auth.Email}" />
+        <TextBox Text="{Binding Email}" TextInputOptions.ContentType="Email"
+                 AutomationProperties.Name="{loc:Tr Auth.Email}" />
+      </StackPanel>
+
+      <StackPanel Spacing="6">
+        <TextBlock Text="{loc:Tr Auth.Password}" />
+        <TextBox Text="{Binding Password}" PasswordChar="•" RevealPassword="{Binding ShowPassword}"
+                 TextInputOptions.ContentType="Password" AutomationProperties.Name="{loc:Tr Auth.Password}" />
+        <CheckBox Content="{loc:Tr Auth.ShowPassword}" IsChecked="{Binding ShowPassword}" />
+      </StackPanel>
+
+      <TextBlock Classes="error" Text="{Binding ErrorMessage}" IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <TextBlock Text="{Binding InfoMessage}" TextWrapping="Wrap" IsVisible="{Binding InfoMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+      <Button Classes="accent wide" Content="{loc:Tr Auth.SignIn}" Command="{Binding SubmitCommand}"
+              IsVisible="{Binding !IsRegistering}" />
+      <Button Classes="accent wide" Content="{loc:Tr Auth.Register}" Command="{Binding SubmitCommand}"
+              IsVisible="{Binding IsRegistering}" />
+      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding IsBusy}" />
+
+      <Button Classes="wide" Content="{loc:Tr Auth.ResendVerification}"
+              Command="{Binding ResendVerificationEmailCommand}" IsVisible="{Binding CanResendVerification}" />
+
+      <Button Classes="link" Content="{loc:Tr Auth.ForgotPassword}" Command="{Binding RequestPasswordResetCommand}">
+        <Button.IsVisible>
+            <MultiBinding Converter="{x:Static BoolConverters.And}">
+              <Binding Path="!IsRegistering" />
+              <Binding Path="MailAvailable" />
+            </MultiBinding>
+        </Button.IsVisible>
+      </Button>
+      <TextBlock Classes="note" Text="{loc:Tr Auth.NoMailContactAdministrator}">
+        <TextBlock.IsVisible>
+            <MultiBinding Converter="{x:Static BoolConverters.And}">
+              <Binding Path="!IsRegistering" />
+              <Binding Path="!MailAvailable" />
+            </MultiBinding>
+        </TextBlock.IsVisible>
+      </TextBlock>
+
+      <Button Classes="link" Content="{loc:Tr Auth.NoAccount}" Command="{Binding ToggleModeCommand}"
+              IsVisible="{Binding !IsRegistering}" />
+      <Button Classes="link" Content="{loc:Tr Auth.HaveAccount}" Command="{Binding ToggleModeCommand}"
+              IsVisible="{Binding IsRegistering}" />
+    </StackPanel>
+  </ScrollViewer>
+
+</UserControl>

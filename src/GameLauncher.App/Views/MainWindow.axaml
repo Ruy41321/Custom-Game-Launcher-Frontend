@@ -2,8 +2,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:loc="clr-namespace:GameLauncher.App.Localization"
-        xmlns:vm="clr-namespace:GameLauncher.App.ViewModels"
+        xmlns:loc="clr-namespace:GameLauncher.UI.Localization;assembly=GameLauncher.UI"
+        xmlns:vm="clr-namespace:GameLauncher.UI.ViewModels;assembly=GameLauncher.UI"
         xmlns:core="clr-namespace:GameLauncher.Core.Localization;assembly=GameLauncher.Core"
         mc:Ignorable="d"
         x:Class="GameLauncher.App.Views.MainWindow"
@@ -27,6 +27,8 @@
                   Classes="link" IsVisible="{Binding CanNavigate}" />
           <Button Content="{loc:Tr Nav.Explore}" Command="{Binding ShowExploreCommand}"
                   Classes="link" IsVisible="{Binding CanNavigate}" />
+          <Button Content="{loc:Tr Nav.Publishers}" Command="{Binding ShowPublishersCommand}"
+                  Classes="link" IsVisible="{Binding CanBrowsePublishers}" />
           <Button Content="{loc:Tr Nav.Developer}" Command="{Binding ShowDeveloperCommand}"
                   Classes="link" IsVisible="{Binding CanPublish}" />
           <Button Content="{loc:Tr Nav.Settings}" Command="{Binding ShowSettingsCommand}"

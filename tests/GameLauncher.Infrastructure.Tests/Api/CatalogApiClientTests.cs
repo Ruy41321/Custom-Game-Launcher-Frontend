@@ -121,7 +121,9 @@ public sealed class CatalogApiClientTests
         GameDetail detail = await client.GetGameAsync(
             "orbital-drift", TestContext.Current.CancellationToken);
 
-        Assert.Equal("/api/v1/games/orbital-drift", handler.LastRequest.PathAndQuery);
+        Assert.Equal(
+            "/api/v1/games/orbital-drift?platforms=windows,linux,macos,android",
+            handler.LastRequest.PathAndQuery);
         Assert.True(detail.InLibrary);
         Assert.Null(detail.Game.ReleaseDate);
         Assert.Equal(GameVisibility.Unlisted, detail.Game.Visibility);
@@ -269,6 +271,7 @@ public sealed class CatalogApiClientTests
 
         await client.GetGameAsync("a b/c", TestContext.Current.CancellationToken);
 
-        Assert.Equal("/api/v1/games/a%20b%2Fc", handler.LastRequest.PathAndQuery);
+        Assert.StartsWith(
+            "/api/v1/games/a%20b%2Fc?", handler.LastRequest.PathAndQuery, StringComparison.Ordinal);
     }
 }

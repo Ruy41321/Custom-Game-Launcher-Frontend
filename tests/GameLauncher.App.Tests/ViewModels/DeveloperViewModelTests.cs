@@ -1,10 +1,13 @@
 using GameLauncher.App.Services;
 using GameLauncher.App.ViewModels;
+using GameLauncher.Core.Android;
 using GameLauncher.Core.Api;
 using GameLauncher.Core.Localization;
 using GameLauncher.Core.Models;
 using GameLauncher.Core.Platform;
 using GameLauncher.Core.Publishing;
+using GameLauncher.UI.Services;
+using GameLauncher.UI.ViewModels;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
@@ -20,6 +23,7 @@ public sealed class DeveloperViewModelTests
     private readonly ResourceManagerLocalizationService _localization = new("en");
 
     private readonly IFilePicker _files = Substitute.For<IFilePicker>();
+    private readonly IApkInspector _apks = Substitute.For<IApkInspector>();
     private readonly IImageProvider _images = Substitute.For<IImageProvider>();
     private readonly IServerCapabilityProvider _capabilities =
         Substitute.For<IServerCapabilityProvider>();
@@ -53,10 +57,66 @@ public sealed class DeveloperViewModelTests
             _localization,
             runtime,
             _folders,
+            _files,
+            _apks,
+            _capabilities,
             new GameEditorViewModel(_publishing, errors, _localization),
             new GameMediaViewModel(
                 _catalog, _publishing, _capabilities, errors, _localization, _files, _images),
-            new GameDevlogViewModel(_catalog, _publishing, errors, _localization));
+            new GameDevlogViewModel(_catalog, _publishing, errors, _localization),
+            new ProfileEditorViewModel(
+                _publishers, _capabilities, errors, _localization, _files, _images));
+    }
+
+    private readonly IPublisherApi _publishers = Substitute.For<IPublisherApi>();
+
+    /// <summary>Null is what an older server gets, which would ignore the field anyway.</summary>
+    [Theory]
+    [InlineData(false, null)]
+    [InlineData(true, GameCategory.Other)]
+    public async Task ANewProductSaysWhatItIsWhereTheServerCanTell(
+        bool supported, GameCategory? expected)
+    {
+        OwnsGames();
+        if (supported)
+        {
+            _capabilities.GetAsync(Arg.Any<CancellationToken>()).Returns(new ServerCapabilities
+            {
+                Catalog = new CatalogCapabilities { Categories = ["game", "other"] },
+            });
+        }
+
+        _publishing
+            .CreateGameAsync(Arg.Any<CreateGameRequest>(), Arg.Any<CancellationToken>())
+            .Returns(new Game { Id = "g1", Slug = "tool", Title = "Tool" });
+        DeveloperViewModel model = CreateViewModel();
+        await model.LoadAsync(TestContext.Current.CancellationToken);
+        model.NewGameTitle = "Tool";
+        model.NewGameIsOther = true;
+
+        await model.CreateGameCommand.ExecuteAsync(null);
+
+        Assert.Equal(supported, model.Editor.CanChooseCategory);
+        await _publishing.Received(1).CreateGameAsync(
+            Arg.Is<CreateGameRequest>(request => request!.Category == expected),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task TheProfileGivesWayToTheGameChosenAfterIt()
+    {
+        var game = new Game { Id = "g1", Slug = "tool", Title = "Tool" };
+        OwnsGames(game);
+        _publishers.GetOwnAsync(Arg.Any<CancellationToken>()).Returns(new PublisherProfile());
+        DeveloperViewModel model = CreateViewModel();
+        await model.LoadAsync(TestContext.Current.CancellationToken);
+
+        await model.OpenProfileCommand.ExecuteAsync(null);
+        Assert.True(model.IsProfileOpen);
+        Assert.False(model.ShowSelectGame);
+
+        model.SelectedGame = game;
+        Assert.False(model.IsProfileOpen);
     }
 
     private void OwnsGames(params Game[] games) =>
@@ -849,5 +909,120 @@ public sealed class DeveloperViewModelTests
 
         Assert.False(model.CanOpenGamePage);
         Assert.False(raised);
+    }
+
+    // --- android ---------------------------------------------------------------------------
+
+    private static ApkInfo Apk(bool debugKey = false) => new()
+    {
+        Package = new AndroidPackage
+        {
+            PackageName = "com.example.game",
+            VersionCode = 12,
+            MinSdk = 26,
+            TargetSdk = 35,
+        },
+        VersionName = "1.2.0",
+        SignedWithDebugKey = debugKey,
+    };
+
+    private void Picks(string path) =>
+        _files.PickPathAsync(
+                Arg.Any<string>(), Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>())
+            .Returns(path);
+
+    [Fact]
+    public async Task AndroidIsOfferedOnlyByAServerThatAcceptsIt()
+    {
+        OwnsGames();
+        DeveloperViewModel model = CreateViewModel();
+
+        await model.LoadAsync(TestContext.Current.CancellationToken);
+        Assert.DoesNotContain(GamePlatform.Android, model.Platforms);
+
+        _capabilities.GetAsync(Arg.Any<CancellationToken>()).Returns(new ServerCapabilities
+        {
+            Builds = new BuildCapabilities { Platforms = ["windows", "android"] },
+        });
+        await model.LoadAsync(TestContext.Current.CancellationToken);
+        await model.LoadAsync(TestContext.Current.CancellationToken);
+
+        Assert.Single(model.Platforms, GamePlatform.Android);
+    }
+
+    [Fact]
+    public async Task AChosenApkIsDescribedAndPublishedAsOneFile()
+    {
+        string path = Path.Combine(Path.GetTempPath(), "out", "game.apk");
+        Picks(path);
+        _apks.InspectAsync(path, Arg.Any<CancellationToken>()).Returns(Apk());
+        Detail(new GameDetail
+        {
+            Game = GameNamed("Orbital Drift"),
+            Versions = [new GameVersion { Id = "v1", Semver = "1.2.0" }],
+        });
+        _publisher.PublishAsync(
+                Arg.Any<PublishRequest>(),
+                Arg.Any<IProgress<PublishProgress>>(),
+                Arg.Any<CancellationToken>())
+            .Returns(new PublishResult { Build = new GameBuild { Id = "b1", VersionId = "v1" } });
+
+        DeveloperViewModel model = CreateViewModel();
+        model.SelectedGame = GameNamed("Orbital Drift");
+        await Task.Yield();
+        model.BuildPlatform = GamePlatform.Android;
+        Assert.False(model.CanPublish);
+
+        await model.ChooseApkCommand.ExecuteAsync(null);
+
+        Assert.Equal(
+            "com.example.game, version 1.2.0 (code 12), Android 8 or later", model.ApkSummary);
+        Assert.False(model.ShowApkDebugKeyWarning);
+        Assert.True(model.CanPublish);
+
+        await model.PublishCommand.ExecuteAsync(null);
+
+        await _publisher.Received(1).PublishAsync(
+            Arg.Is<PublishRequest>(request =>
+                request!.Platform == GamePlatform.Android
+                && request.Architecture == BuildArchitecture.Arm64
+                && request.Directory == Path.GetDirectoryName(path)
+                && request.Entrypoint == "game.apk"),
+            Arg.Any<IProgress<PublishProgress>>(),
+            Arg.Any<CancellationToken>());
+        Assert.Null(model.Apk);
+    }
+
+    [Fact]
+    public async Task ADebugKeyIsPointedOut()
+    {
+        Picks("/out/game.apk");
+        _apks.InspectAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(Apk(true));
+        DeveloperViewModel model = CreateViewModel();
+        model.BuildPlatform = GamePlatform.Android;
+
+        await model.ChooseApkCommand.ExecuteAsync(null);
+
+        Assert.True(model.ShowApkDebugKeyWarning);
+    }
+
+    [Theory]
+    [InlineData(ApkProblem.NotAnApk, "not a readable")]
+    [InlineData(ApkProblem.Incomplete, "universal APK")]
+    [InlineData(ApkProblem.NotSigned, "not signed")]
+    [InlineData(ApkProblem.WrongArchitecture, "arm64")]
+    public async Task AnUnusableApkSaysWhatToDoAndCannotBePublished(
+        ApkProblem problem, string expected)
+    {
+        Picks("/out/game.apk");
+        _apks.InspectAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(new ApkException(problem, "detail"));
+        DeveloperViewModel model = CreateViewModel();
+        model.BuildPlatform = GamePlatform.Android;
+
+        await model.ChooseApkCommand.ExecuteAsync(null);
+
+        Assert.Contains(expected, model.ErrorMessage, StringComparison.Ordinal);
+        Assert.False(model.CanPublish);
     }
 }

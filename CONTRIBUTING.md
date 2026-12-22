@@ -15,7 +15,7 @@ There are **two repositories**, and neither is useful alone.
 
 | | What it is | Language |
 |---|---|---|
-| [Custom-Game-Launcher-Frontend](https://github.com/Ruy41321/Custom-Game-Launcher-Frontend) (this one) | The desktop launcher a player installs | C# / .NET 9 / Avalonia |
+| [Custom-Game-Launcher-Frontend](https://github.com/Ruy41321/Custom-Game-Launcher-Frontend) (this one) | The desktop launcher a player installs | C# / .NET 10 / Avalonia |
 | [Custom-Game-Launcher-Backend](https://github.com/Ruy41321/Custom-Game-Launcher-Backend) | The API, the database and the file server | C++20 / Drogon / PostgreSQL |
 
 They target **Windows and Linux** for the client and **Linux** for the server. macOS was
@@ -144,14 +144,14 @@ releases none of them will accept. That is a distribution key, not a development
 Both halves are developed on Linux as readily as on Windows — the server more so, since it *is*
 Linux. Four things to know.
 
-**The SDK band is pinned.** `global.json` asks for 9.0.310 with `rollForward: latestPatch`, which
-accepts any **9.0.3xx** and refuses 9.0.1xx or 9.0.4xx with "compatible SDK version not found".
+**The SDK band is pinned.** `global.json` asks for 10.0.405 with `rollForward: latestPatch`, which
+accepts any **10.0.4xx** and refuses 10.0.1xx or 10.0.3xx with "compatible SDK version not found".
 That pin exists because a newer SDK ships new analyzer rules and `TreatWarningsAsErrors` turns
 those into a red build that cannot be reproduced locally (D13). Install a matching one rather
 than editing the pin:
 
 ```bash
-curl -sSL https://dot.net/v1/dotnet-install.sh | bash -s -- --version 9.0.310
+curl -sSL https://dot.net/v1/dotnet-install.sh | bash -s -- --version 10.0.405
 ```
 
 **Install PowerShell 7 for the scripts.** All three of `scripts/*.ps1` carry

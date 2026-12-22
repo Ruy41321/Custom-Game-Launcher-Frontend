@@ -1,5 +1,6 @@
 using GameLauncher.App.Services;
 using GameLauncher.App.ViewModels;
+using GameLauncher.Core.Android;
 using GameLauncher.Core.Api;
 using GameLauncher.Core.Authentication;
 using GameLauncher.Core.Configuration;
@@ -9,6 +10,8 @@ using GameLauncher.Core.Launching;
 using GameLauncher.Core.Localization;
 using GameLauncher.Core.Models;
 using GameLauncher.Core.Platform;
+using GameLauncher.UI.Services;
+using GameLauncher.UI.ViewModels;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
@@ -57,6 +60,7 @@ public sealed class GameDetailArtworkAndDevlogTests
             Substitute.For<IFileBrowser>(),
             Substitute.For<IFolderPicker>(),
             SettingsStore(),
+            new InstallConsentNotNeeded(),
             new FakeTimeProvider(Now));
     }
 

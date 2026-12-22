@@ -2,6 +2,8 @@ using GameLauncher.App.ViewModels;
 using GameLauncher.Core.Api;
 using GameLauncher.Core.Localization;
 using GameLauncher.Core.Models;
+using GameLauncher.UI.Services;
+using GameLauncher.UI.ViewModels;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
@@ -70,6 +72,25 @@ public sealed class GameEditorViewModelTests
 
         Assert.True(model.HasChanges);
         Assert.True(model.CanSave);
+    }
+
+    [Fact]
+    public async Task ChangingWhatAProductIsSendsThatAlone()
+    {
+        _publishing
+            .UpdateGameAsync("g1", Arg.Any<GameChanges>(), Arg.Any<CancellationToken>())
+            .Returns(Existing() with { Category = GameCategory.Other });
+        GameEditorViewModel model = Showing(Existing());
+
+        model.IsOther = true;
+        await model.SaveCommand.ExecuteAsync(null);
+
+        await _publishing.Received(1).UpdateGameAsync(
+            "g1",
+            Arg.Is<GameChanges>(changes =>
+                changes!.Category == GameCategory.Other && changes.Title == null),
+            Arg.Any<CancellationToken>());
+        Assert.False(model.HasChanges);
     }
 
     // The whole reason the changes are computed rather than sent wholesale: null is absence on

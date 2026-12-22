@@ -1,0 +1,99 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:GameLauncher.UI.Localization;assembly=GameLauncher.UI"
+             xmlns:vm="clr-namespace:GameLauncher.UI.ViewModels;assembly=GameLauncher.UI"
+             x:Class="GameLauncher.Mobile.Views.Library"
+             x:DataType="vm:LibraryViewModel">
+
+  <Panel>
+    <ScrollViewer>
+      <StackPanel Spacing="18" Margin="16,20">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Classes="page" Text="{loc:Tr Nav.Library}" />
+          <Button Grid.Column="1" Classes="link" Content="{loc:Tr Common.Refresh}" Command="{Binding LoadCommand}" />
+        </Grid>
+
+        <Border Classes="card" IsVisible="{Binding IsOffline}">
+          <StackPanel Spacing="8">
+            <TextBlock Text="{loc:Tr Status.Offline}" TextWrapping="Wrap" IsVisible="{Binding IsOfflineWithAccount}" />
+            <TextBlock Text="{loc:Tr Status.OfflineNotSignedIn}" TextWrapping="Wrap" IsVisible="{Binding IsOfflineWithoutAccount}" />
+            <Button Content="{loc:Tr Status.Retry}" Command="{Binding RetryCommand}" />
+          </StackPanel>
+        </Border>
+
+        <TextBlock Classes="error" Text="{Binding ErrorMessage}" IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <TextBlock Classes="note" Text="{loc:Tr Library.Empty}" IsVisible="{Binding IsEmpty}" />
+
+        <StackPanel Spacing="14" IsVisible="{Binding HasGamesHere}">
+          <TextBlock Classes="section" Text="{loc:Tr Library.OnThisPhone}" />
+          <ItemsControl ItemsSource="{Binding OnThisDevice}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:GameCardViewModel">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" Margin="0,0,0,16">
+                  <Button Classes="bare" AutomationProperties.Name="{Binding Title}" IsEnabled="{Binding CanOpenDetails}"
+                          Command="{Binding $parent[ItemsControl].((vm:LibraryViewModel)DataContext).OpenGameCommand}" CommandParameter="{Binding}">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                  <Border Classes="frame" Width="72" Height="72">
+                    <Panel>
+                      <TextBlock Classes="letter" Text="{Binding CoverPlaceholder}" IsVisible="{Binding !HasCover}" />
+                      <Image Source="{Binding Cover}" Stretch="UniformToFill" IsVisible="{Binding HasCover}" />
+                    </Panel>
+                  </Border>
+                      <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                        <TextBlock Classes="name" Text="{Binding Title}" />
+                        <TextBlock Classes="note" Text="{Binding StatusText}" IsVisible="{Binding HasStatus}" />
+                        <TextBlock Classes="note" Text="{loc:Tr Explore.NotForAndroid}" IsVisible="{Binding IsElsewhere}" />
+                      </StackPanel>
+                    </Grid>
+                  </Button>
+                  <Panel Grid.Column="1" VerticalAlignment="Center">
+                    <Button Classes="accent" Content="{loc:Tr Library.Play}" IsVisible="{Binding ShowPlay}"
+                            Command="{Binding $parent[ItemsControl].((vm:LibraryViewModel)DataContext).PlayCommand}" CommandParameter="{Binding}" />
+                    <Button Classes="accent" Content="{loc:Tr Library.Open}" IsVisible="{Binding ShowOpen}"
+                            Command="{Binding $parent[ItemsControl].((vm:LibraryViewModel)DataContext).PlayCommand}" CommandParameter="{Binding}" />
+                    <Button Classes="accent" Content="{loc:Tr Library.Update}" IsVisible="{Binding ShowUpdate}"
+                            Command="{Binding $parent[ItemsControl].((vm:LibraryViewModel)DataContext).InstallGameCommand}" CommandParameter="{Binding}" />
+                  </Panel>
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+
+        <StackPanel Spacing="14" IsVisible="{Binding HasGamesToInstall}">
+          <TextBlock Classes="section" Text="{loc:Tr Library.NotInstalled}" />
+          <ItemsControl ItemsSource="{Binding NotOnThisDevice}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:GameCardViewModel">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" Margin="0,0,0,16">
+                  <Button Classes="bare" AutomationProperties.Name="{Binding Title}" IsEnabled="{Binding CanOpenDetails}"
+                          Command="{Binding $parent[ItemsControl].((vm:LibraryViewModel)DataContext).OpenGameCommand}" CommandParameter="{Binding}">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                  <Border Classes="frame" Width="72" Height="72">
+                    <Panel>
+                      <TextBlock Classes="letter" Text="{Binding CoverPlaceholder}" IsVisible="{Binding !HasCover}" />
+                      <Image Source="{Binding Cover}" Stretch="UniformToFill" IsVisible="{Binding HasCover}" />
+                    </Panel>
+                  </Border>
+                      <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                        <TextBlock Classes="name" Text="{Binding Title}" />
+                        <TextBlock Classes="note" Text="{Binding StatusText}" IsVisible="{Binding HasStatus}" />
+                        <TextBlock Classes="note" Text="{loc:Tr Explore.NotForAndroid}" IsVisible="{Binding IsElsewhere}" />
+                      </StackPanel>
+                    </Grid>
+                  </Button>
+                  <Panel Grid.Column="1" VerticalAlignment="Center">
+                    <Button Content="{loc:Tr Library.Install}" IsVisible="{Binding ShowInstall}"
+                            Command="{Binding $parent[ItemsControl].((vm:LibraryViewModel)DataContext).InstallGameCommand}" CommandParameter="{Binding}" />
+                  </Panel>
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+    <ProgressBar IsIndeterminate="True" Height="3" VerticalAlignment="Top" IsVisible="{Binding IsBusy}" />
+  </Panel>
+
+</UserControl>

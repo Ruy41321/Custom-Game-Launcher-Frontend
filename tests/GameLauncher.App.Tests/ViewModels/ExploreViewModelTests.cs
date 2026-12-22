@@ -3,6 +3,9 @@ using GameLauncher.App.ViewModels;
 using GameLauncher.Core.Api;
 using GameLauncher.Core.Localization;
 using GameLauncher.Core.Models;
+using GameLauncher.Core.Platform;
+using GameLauncher.UI.Services;
+using GameLauncher.UI.ViewModels;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
@@ -17,17 +20,28 @@ public sealed class ExploreViewModelTests
         new("en");
 
     private readonly IImageProvider _images = Substitute.For<IImageProvider>();
+    private readonly IRuntimePlatform _platform = Substitute.For<IRuntimePlatform>();
 
     private readonly FakeTimeProvider _clock =
         new(new DateTimeOffset(2026, 8, 5, 12, 0, 0, TimeSpan.Zero));
+
+    private readonly IServerCapabilityProvider _capabilities =
+        Substitute.For<IServerCapabilityProvider>();
+
+    public ExploreViewModelTests() => ServerSays(ServerCapabilities.Fallback);
+
+    private void ServerSays(ServerCapabilities capabilities) =>
+        _capabilities.GetAsync(Arg.Any<CancellationToken>()).Returns(capabilities);
 
     private ExploreViewModel CreateViewModel() =>
         new(
             _catalog,
             _library,
+            _capabilities,
             new ApiErrorPresenter(_localization, NullLogger<ApiErrorPresenter>.Instance),
             _localization,
             _images,
+            _platform,
             _clock);
 
     private static PagedResult<Game> PageOf(int total, int limit, int offset, params string[] titles) =>
@@ -73,6 +87,60 @@ public sealed class ExploreViewModelTests
         await model.LoadAsync(TestContext.Current.CancellationToken);
 
         Assert.True(model.IsEmpty);
+    }
+
+    // The default is the server's and nothing is sent; the filter adds to the games and does not
+    // replace them.
+    [Fact]
+    public async Task WhatIsNotAGameAppearsOnlyOnceAskedFor()
+    {
+        Returns(PageOf(0, 20, 0));
+        ServerSays(new ServerCapabilities
+        {
+            Catalog = new CatalogCapabilities { Categories = ["game", "other"] },
+        });
+        ExploreViewModel model = CreateViewModel();
+
+        await model.LoadAsync(TestContext.Current.CancellationToken);
+
+        Assert.True(model.CanIncludeOther);
+        Assert.False(model.IncludeOther);
+        await _catalog.Received(1).ExploreAsync(
+            Arg.Is<GameQuery>(query => query!.Category == CategoryFilter.Unspecified),
+            Arg.Any<CancellationToken>());
+
+        model.IncludeOther = true;
+
+        await _catalog.Received(1).ExploreAsync(
+            Arg.Is<GameQuery>(query => query!.Category == CategoryFilter.All),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task AServerWithoutCategoriesOrPublisherPagesIsOfferedNeither()
+    {
+        Returns(PageOf(1, 20, 0, "Orbital Drift"));
+        ExploreViewModel model = CreateViewModel();
+
+        await model.LoadAsync(TestContext.Current.CancellationToken);
+
+        Assert.False(model.CanIncludeOther);
+        Assert.False(model.CanOpenPublishers);
+    }
+
+    [Fact]
+    public async Task TheFilterIsForgottenWithTheAccountAndAsksNothing()
+    {
+        Returns(PageOf(0, 20, 0));
+        ExploreViewModel model = CreateViewModel();
+        model.IncludeOther = true;
+        await model.LoadAsync(TestContext.Current.CancellationToken);
+        _catalog.ClearReceivedCalls();
+
+        model.ResetForAccountChange();
+
+        Assert.False(model.IncludeOther);
+        Assert.Empty(_catalog.ReceivedCalls());
     }
 
     [Fact]
@@ -562,9 +630,11 @@ public sealed class ExploreViewModelTests
         var model = new ExploreViewModel(
             _catalog,
             _library,
+            _capabilities,
             new ApiErrorPresenter(localization, NullLogger<ApiErrorPresenter>.Instance),
             localization,
             _images,
+            _platform,
             _clock);
 
         Assert.Equal("Release date", model.SortOptions[0].Name);
@@ -572,5 +642,43 @@ public sealed class ExploreViewModelTests
         localization.TrySetLanguage("it");
 
         Assert.Equal("Data di uscita", model.SortOptions[0].Name);
+    }
+
+    [Fact]
+    public async Task APhoneStartsFromWhatItCanInstallAndAPcAsksForEverything()
+    {
+        Returns(PageOf(0, 20, 0));
+        await CreateViewModel().LoadAsync(TestContext.Current.CancellationToken);
+        await _catalog.Received(1).ExploreAsync(
+            Arg.Is<GameQuery>(query => query!.Platform == null), Arg.Any<CancellationToken>());
+
+        _platform.Platform.Returns(GamePlatform.Android);
+        ExploreViewModel phone = CreateViewModel();
+        await phone.LoadAsync(TestContext.Current.CancellationToken);
+        await _catalog.Received(1).ExploreAsync(
+            Arg.Is<GameQuery>(query => query!.Platform == GamePlatform.Android),
+            Arg.Any<CancellationToken>());
+
+        phone.OnlyThisPlatform = false;
+        await _catalog.Received(2).ExploreAsync(
+            Arg.Is<GameQuery>(query => query!.Platform == null), Arg.Any<CancellationToken>());
+
+        phone.ResetForAccountChange();
+        Assert.True(phone.OnlyThisPlatform);
+    }
+
+    [Theory]
+    [InlineData("windows,linux", true)]
+    [InlineData("windows,android", false)]
+    [InlineData("", false)]
+    public void ACardSaysWhenItsGameRunsElsewhere(string platforms, bool elsewhere)
+    {
+        Game game = new()
+        {
+            Platforms = platforms.Split(',', StringSplitOptions.RemoveEmptyEntries),
+        };
+
+        Assert.Equal(elsewhere, new StoreCardViewModel(game, GamePlatform.Android).IsElsewhere);
+        Assert.False(new StoreCardViewModel(game).IsElsewhere);
     }
 }

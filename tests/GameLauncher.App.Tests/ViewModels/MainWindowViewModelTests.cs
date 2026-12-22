@@ -1,5 +1,6 @@
 using GameLauncher.App.Services;
 using GameLauncher.App.ViewModels;
+using GameLauncher.Core.Android;
 using GameLauncher.Core.Api;
 using GameLauncher.Core.Authentication;
 using GameLauncher.Core.Configuration;
@@ -12,6 +13,8 @@ using GameLauncher.Core.Models;
 using GameLauncher.Core.Platform;
 using GameLauncher.Core.Publishing;
 using GameLauncher.Core.Updates;
+using GameLauncher.UI.Services;
+using GameLauncher.UI.ViewModels;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
@@ -60,6 +63,8 @@ public sealed class MainWindowViewModelTests
     /// factory: an unconfigured substitute hands back a null result, and the failure would show
     /// up inside the banner instead of in whatever the test was actually about.
     /// </summary>
+    private readonly IPublisherApi _publishers = Substitute.For<IPublisherApi>();
+
     public MainWindowViewModelTests()
     {
         _updates.CheckAsync(Arg.Any<CancellationToken>())
@@ -71,7 +76,7 @@ public sealed class MainWindowViewModelTests
             .Returns(ServerCapabilities.Fallback);
     }
 
-    private MainWindowViewModel CreateShell()
+    private MainWindowViewModel CreateShell(bool publishes = true)
     {
         _settings.LoadAsync(Arg.Any<CancellationToken>()).Returns(new UserSettings());
         _library.GetLibraryAsync(Arg.Any<CancellationToken>()).Returns([]);
@@ -100,6 +105,7 @@ public sealed class MainWindowViewModelTests
             _updateInstaller,
             _shutdown,
             errors,
+            _capabilities,
             new LoginViewModel(
                 _authentication,
                 _capabilities,
@@ -110,10 +116,16 @@ public sealed class MainWindowViewModelTests
             new ExploreViewModel(
                 _catalog,
                 _library,
+                _capabilities,
                 errors,
                 _localization,
                 _images,
+                runtime,
                 new FakeTimeProvider(DateTimeOffset.UnixEpoch)),
+            new PublishersViewModel(
+                _publishers, errors, _localization, _images, TimeProvider.System),
+            new PublisherPageViewModel(
+                _publishers, errors, _localization, _images, runtime, TimeProvider.System),
             new LibraryViewModel(
                 _library,
                 _libraryCache,
@@ -141,8 +153,8 @@ public sealed class MainWindowViewModelTests
                 Substitute.For<IFileBrowser>(),
                 Substitute.For<IFolderPicker>(),
                 _settings,
+                new InstallConsentNotNeeded(),
                 TimeProvider.System),
-            DeveloperPage(errors, runtime),
             new SettingsViewModel(
                 _settings,
                 Substitute.For<IPathProvider>(),
@@ -153,8 +165,12 @@ public sealed class MainWindowViewModelTests
                 _authentication,
                 errors,
                 _localization),
-            new ChangePasswordViewModel(_account, errors, _localization));
+            new ChangePasswordViewModel(_account, errors, _localization),
+            publishes ? DeveloperPage(errors, runtime) : null);
     }
+
+    private static DeveloperViewModel Dashboard(MainWindowViewModel shell) =>
+        Assert.IsType<DeveloperViewModel>(shell.Developer);
 
     /// <summary>
     /// The dashboard and its three children. Assembled here because the shell only needs it to
@@ -176,6 +192,9 @@ public sealed class MainWindowViewModelTests
             _localization,
             runtime,
             Substitute.For<IFolderPicker>(),
+            Substitute.For<IFilePicker>(),
+            Substitute.For<IApkInspector>(),
+            capabilities,
             new GameEditorViewModel(publishing, errors, _localization),
             new GameMediaViewModel(
                 _catalog,
@@ -185,7 +204,76 @@ public sealed class MainWindowViewModelTests
                 _localization,
                 Substitute.For<IFilePicker>(),
                 _images),
-            new GameDevlogViewModel(_catalog, publishing, errors, _localization));
+            new GameDevlogViewModel(_catalog, publishing, errors, _localization),
+            new ProfileEditorViewModel(
+                _publishers,
+                capabilities,
+                errors,
+                _localization,
+                Substitute.For<IFilePicker>(),
+                _images));
+    }
+
+    /// <summary>A game leads to who made it, and they to their other games. Every step comes back.</summary>
+    [Fact]
+    public async Task BackRetracesTheWayThroughGamesAndPublishers()
+    {
+        MainWindowViewModel shell = CreateShell();
+        _catalog.GetGameAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(call => new GameDetail
+            {
+                Game = new Game
+                {
+                    Id = call.ArgAt<string>(0),
+                    Title = call.ArgAt<string>(0),
+                    Publisher = new Publisher { Id = "p1", DisplayName = "Studio" },
+                },
+            });
+        _publishers.GetAsync("p1", Arg.Any<CancellationToken>())
+            .Returns(new PublisherProfile { Id = "p1", DisplayName = "Studio", GameCount = 2 });
+        _publishers
+            .GetProductsAsync("p1", Arg.Any<GameQuery>(), Arg.Any<CancellationToken>())
+            .Returns(new PagedResult<Game>());
+
+        await shell.ShowExploreCommand.ExecuteAsync(null);
+        shell.Explore.OpenGameCommand.Execute(new StoreCardViewModel(new Game { Id = "first" }));
+        shell.GameDetail.OpenPublisherCommand.Execute(null);
+        Assert.Same(shell.PublisherPage, shell.CurrentPage);
+        shell.PublisherPage.OpenGameCommand.Execute(
+            new StoreCardViewModel(new Game { Id = "second" }));
+        Assert.Equal("second", shell.GameDetail.Title);
+
+        shell.GameDetail.BackCommand.Execute(null);
+        Assert.Same(shell.PublisherPage, shell.CurrentPage);
+        Assert.Equal("Studio", shell.PublisherPage.DisplayName);
+
+        shell.PublisherPage.BackCommand.Execute(null);
+        Assert.Same(shell.GameDetail, shell.CurrentPage);
+        Assert.Equal("first", shell.GameDetail.Title);
+
+        shell.GameDetail.BackCommand.Execute(null);
+        Assert.Same(shell.Explore, shell.CurrentPage);
+
+        // The publisher's page was still there and was not asked for twice.
+        await _publishers.Received(1).GetAsync("p1", Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData(300)]
+    [InlineData(0)]
+    public async Task TheDevelopersSectionFollowsWhatTheServerSays(int maxBioLength)
+    {
+        MainWindowViewModel shell = CreateShell();
+        _capabilities.GetAsync(Arg.Any<CancellationToken>()).Returns(new ServerCapabilities
+        {
+            Publishers = new PublisherCapabilities { MaxBioLength = maxBioLength },
+        });
+
+        await shell.ShowLibraryCommand.ExecuteAsync(null);
+
+        Assert.Equal(maxBioLength > 0, shell.HasPublisherPages);
+        Assert.Equal(maxBioLength > 0, shell.GameDetail.CanOpenPublisher);
+        Assert.False(shell.CanBrowsePublishers, "nobody is signed in");
     }
 
     [Fact]
@@ -432,9 +520,9 @@ public sealed class MainWindowViewModelTests
 
         MainWindowViewModel shell = CreateShell();
         await shell.ShowDeveloperCommand.ExecuteAsync(null);
-        shell.Developer.SelectedGame = draft;
+        Dashboard(shell).SelectedGame = draft;
 
-        shell.Developer.OpenGamePageCommand.Execute(null);
+        Dashboard(shell).OpenGamePageCommand.Execute(null);
         Assert.Same(shell.GameDetail, shell.CurrentPage);
 
         shell.GameDetail.BackCommand.Execute(null);
@@ -665,10 +753,10 @@ public sealed class MainWindowViewModelTests
 
         Assert.Empty(shell.Library.Games);
         Assert.Empty(shell.Explore.Games);
-        Assert.Empty(shell.Developer.Games);
-        Assert.Null(shell.Developer.Selected);
-        Assert.Null(shell.Developer.SelectedGame);
-        Assert.Empty(shell.Developer.Devlog.Entries);
+        Assert.Empty(Dashboard(shell).Games);
+        Assert.Null(Dashboard(shell).Selected);
+        Assert.Null(Dashboard(shell).SelectedGame);
+        Assert.Empty(Dashboard(shell).Devlog.Entries);
         Assert.Null(shell.GameDetail.Detail);
         Assert.Empty(shell.Settings.DeletePassword);
         Assert.Empty(shell.Login.Password);
@@ -684,7 +772,7 @@ public sealed class MainWindowViewModelTests
         _authentication.SessionChanged += Raise.EventWith(new SessionChangedEventArgs(null));
 
         Assert.Empty(shell.Library.Games);
-        Assert.Empty(shell.Developer.Games);
+        Assert.Empty(Dashboard(shell).Games);
         Assert.Same(shell.Login, shell.CurrentPage);
     }
 
@@ -700,8 +788,8 @@ public sealed class MainWindowViewModelTests
             new SessionChangedEventArgs(SessionFor("user-1")));
 
         Assert.NotEmpty(shell.Library.Games);
-        Assert.NotEmpty(shell.Developer.Games);
-        Assert.NotNull(shell.Developer.Selected);
+        Assert.NotEmpty(Dashboard(shell).Games);
+        Assert.NotNull(Dashboard(shell).Selected);
     }
 
     // The list is what gets reset, so a page missing from it is a page that keeps somebody
@@ -725,6 +813,22 @@ public sealed class MainWindowViewModelTests
                 page is IAccountScopedPage scoped && shell.Pages.Contains(scoped),
                 property.Name + " is not reset when the account changes");
         }
+    }
+
+    // The phone's shell: a publisher signed in there is a player like any other.
+    [Fact]
+    public async Task AShellWithoutADashboardOffersNoPublishing()
+    {
+        MainWindowViewModel shell = CreateShell(publishes: false);
+        _authentication.IsAuthenticated.Returns(true);
+        _authentication.HasPermission(Permissions.GamePublish).Returns(true);
+
+        await shell.ShowLibraryCommand.ExecuteAsync(null);
+        await shell.ShowDeveloperCommand.ExecuteAsync(null);
+
+        Assert.False(shell.CanPublish);
+        Assert.Same(shell.Library, shell.CurrentPage);
+        Assert.DoesNotContain(null, shell.Pages);
     }
 
     // --- a session on somebody else's password ------------------------------------------
@@ -902,7 +1006,7 @@ public sealed class MainWindowViewModelTests
         await shell.ShowLibraryCommand.ExecuteAsync(null);
         await shell.ShowExploreCommand.ExecuteAsync(null);
         await shell.ShowDeveloperCommand.ExecuteAsync(null);
-        shell.Developer.SelectedGame = shell.Developer.Games[0];
+        Dashboard(shell).SelectedGame = Dashboard(shell).Games[0];
         await Task.Yield();
 
         shell.Explore.OpenGameCommand.Execute(new StoreCardViewModel(game));
@@ -914,10 +1018,49 @@ public sealed class MainWindowViewModelTests
 
         Assert.NotEmpty(shell.Library.Games);
         Assert.NotEmpty(shell.Explore.Games);
-        Assert.NotEmpty(shell.Developer.Games);
-        Assert.NotNull(shell.Developer.Selected);
+        Assert.NotEmpty(Dashboard(shell).Games);
+        Assert.NotNull(Dashboard(shell).Selected);
         Assert.NotNull(shell.GameDetail.Detail);
 
         return shell;
+    }
+
+    [Fact]
+    public async Task ThePhonesBackKeyWalksHomeAndThenLeaves()
+    {
+        MainWindowViewModel shell = CreateShell(publishes: false);
+        _catalog.GetGameAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(new GameDetail { Game = new Game { Id = "g1" } });
+        Assert.False(shell.HandleBack());
+
+        await shell.ShowExploreCommand.ExecuteAsync(null);
+        Assert.Equal(ShellSection.Explore, shell.Section);
+        shell.Explore.OpenGameCommand.Execute(new StoreCardViewModel(new Game { Id = "g1" }));
+        Assert.Equal(ShellSection.Explore, shell.Section);
+
+        // A video covers the page, so Back takes the video away and not the page.
+        shell.GameDetail.PlayingVideo = new MediaCardViewModel(new GameMedia());
+        Assert.True(shell.HandleBack());
+        Assert.False(shell.GameDetail.IsPlayingVideo);
+        Assert.Same(shell.GameDetail, shell.CurrentPage);
+
+        Assert.True(shell.HandleBack());
+        Assert.Same(shell.Explore, shell.CurrentPage);
+        Assert.True(shell.HandleBack());
+        Assert.Same(shell.Library, shell.CurrentPage);
+        Assert.False(shell.HandleBack());
+    }
+
+    [Fact]
+    public async Task ComingBackBeforeTheStartHasFinishedChecksNothing()
+    {
+        MainWindowViewModel shell = CreateShell();
+
+        await shell.ResumeAsync();
+        Assert.Empty(_installations.ReceivedCalls());
+
+        await shell.InitializeAsync(TestContext.Current.CancellationToken);
+        await shell.ResumeAsync();
+        await _installations.Received(2).RecoverAsync(Arg.Any<CancellationToken>());
     }
 }

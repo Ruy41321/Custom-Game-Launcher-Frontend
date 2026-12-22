@@ -2,8 +2,9 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:loc="clr-namespace:GameLauncher.App.Localization"
+             xmlns:loc="clr-namespace:GameLauncher.UI.Localization;assembly=GameLauncher.UI"
              xmlns:vm="clr-namespace:GameLauncher.App.ViewModels"
+             xmlns:shared="clr-namespace:GameLauncher.UI.ViewModels;assembly=GameLauncher.UI"
              xmlns:models="clr-namespace:GameLauncher.Core.Models;assembly=GameLauncher.Core"
              mc:Ignorable="d"
              x:Class="GameLauncher.App.Views.Developer"
@@ -13,8 +14,11 @@
 
     <!-- The publisher's own games, drafts included: the server decides that, not this page. -->
     <Grid Grid.Column="0" RowDefinitions="Auto,*,Auto" Margin="0,0,20,0">
-      <TextBlock Grid.Row="0" Text="{loc:Tr Publish.MyGames}" FontSize="16" FontWeight="Light"
-                 Margin="0,0,0,10" />
+      <StackPanel Grid.Row="0" Spacing="10" Margin="0,0,0,10">
+        <Button Content="{loc:Tr Profile.Title}" HorizontalAlignment="Stretch"
+                Command="{Binding OpenProfileCommand}" IsVisible="{Binding CanEditProfile}" />
+        <TextBlock Text="{loc:Tr Publish.MyGames}" FontSize="16" FontWeight="Light" />
+      </StackPanel>
 
       <ListBox Grid.Row="1" ItemsSource="{Binding Games}" SelectedItem="{Binding SelectedGame}">
         <ListBox.ItemTemplate>
@@ -38,6 +42,9 @@
           <TextBox PlaceholderText="{loc:Tr Publish.GameSummary}" Text="{Binding NewGameSummary}" />
           <ComboBox ItemsSource="{Binding Visibilities}" SelectedItem="{Binding NewGameVisibility}"
                     HorizontalAlignment="Stretch" />
+          <CheckBox Content="{loc:Tr Publish.IsOther}" IsChecked="{Binding NewGameIsOther}"
+                    ToolTip.Tip="{loc:Tr Publish.IsOtherHint}"
+                    IsVisible="{Binding CanChooseCategory}" />
           <Button Content="{loc:Tr Publish.Create}" Classes="accent"
                   Command="{Binding CreateGameCommand}" IsEnabled="{Binding CanCreateGame}" />
         </StackPanel>
@@ -70,12 +77,12 @@
         </Border>
 
         <TextBlock Text="{loc:Tr Publish.SelectGame}" Opacity="0.5" Margin="0,8"
-                   IsVisible="{Binding !!!Selected}" />
+                   IsVisible="{Binding ShowSelectGame}" />
 
         <!-- The dashboard shows fields and lists; only the game's own page shows the result.
              Offered for a draft too — the server serves it to whoever may edit the game. -->
         <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,4,0,0"
-                    IsVisible="{Binding Selected, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    IsVisible="{Binding ShowGame}">
           <TextBlock Text="{Binding Selected.Game.Title}" FontSize="16" FontWeight="Light"
                      VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
 
@@ -95,10 +102,57 @@
         </StackPanel>
       </StackPanel>
 
+      <!-- The publisher's own page. In place of the game and not in a tab of it, because it
+           belongs to the person whichever game is selected. -->
+      <ScrollViewer Grid.Row="2" Margin="0,12,0,0" IsVisible="{Binding IsProfileOpen}">
+        <Border Classes="card" DataContext="{Binding Profile}" VerticalAlignment="Top">
+          <StackPanel Spacing="12" x:DataType="vm:ProfileEditorViewModel">
+            <TextBlock Text="{loc:Tr Profile.Title}" FontSize="16" FontWeight="Light" />
+            <TextBlock Text="{loc:Tr Profile.Explain}" Opacity="0.6" FontSize="12"
+                       TextWrapping="Wrap" />
+
+            <ProgressBar IsIndeterminate="True" Height="2" IsVisible="{Binding IsBusy}" />
+            <TextBlock Classes="error" Text="{Binding ErrorMessage}" TextWrapping="Wrap"
+                       IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <TextBlock Text="{Binding StatusMessage}" Opacity="0.8"
+                       IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+            <StackPanel Orientation="Horizontal" Spacing="14">
+              <Border Width="88" Height="88" CornerRadius="44" ClipToBounds="True"
+                      Background="{DynamicResource SystemChromeMediumColor}">
+                <Image Source="{Binding Avatar}" Stretch="UniformToFill" />
+              </Border>
+              <StackPanel Spacing="8" VerticalAlignment="Center">
+                <Button Content="{loc:Tr Profile.ChoosePicture}"
+                        Command="{Binding ChooseAvatarCommand}" IsEnabled="{Binding HasProfile}" />
+                <Button Content="{loc:Tr Profile.RemovePicture}" Classes="link"
+                        Command="{Binding RemoveAvatarCommand}" IsVisible="{Binding HasAvatar}" />
+              </StackPanel>
+            </StackPanel>
+
+            <TextBlock Text="{loc:Tr Profile.Bio}" FontSize="12" Opacity="0.6" />
+            <TextBox Text="{Binding Bio}" AcceptsReturn="True" Height="110" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding LengthText}" FontSize="12" Opacity="0.6"
+                       HorizontalAlignment="Right" />
+
+            <TextBlock Text="{loc:Tr Profile.NotPublicYet}" Opacity="0.6" FontSize="12"
+                       TextWrapping="Wrap" IsVisible="{Binding ShowNotPublic}" />
+
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <Button Content="{loc:Tr Publish.SaveChanges}" Classes="accent"
+                      Command="{Binding SaveCommand}" IsEnabled="{Binding CanSave}" />
+              <Button Content="{loc:Tr Profile.OpenPage}" Command="{Binding OpenPublicPageCommand}"
+                      IsVisible="{Binding IsPublic}" />
+              <Button Content="{loc:Tr Profile.Close}" Classes="link"
+                      Command="{Binding $parent[ScrollViewer].((vm:DeveloperViewModel)DataContext).CloseProfileCommand}" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
+      </ScrollViewer>
+
       <!-- Tabs rather than pages: a publisher works on one game at a time, and the selected
            game is the context all four share. Binding, not navigation, so D17 still holds. -->
-      <TabControl Grid.Row="2" Margin="0,12,0,0"
-                  IsVisible="{Binding Selected, Converter={x:Static ObjectConverters.IsNotNull}}">
+      <TabControl Grid.Row="2" Margin="0,12,0,0" IsVisible="{Binding ShowGame}">
 
         <TabItem Header="{loc:Tr Publish.TabBuilds}">
           <ScrollViewer>
@@ -162,25 +216,41 @@
                          Margin="0,8,0,0" />
 
               <TextBlock Text="{loc:Tr Publish.SelectVersion}" Opacity="0.5" FontSize="12"
-                         IsVisible="{Binding !!!SelectedVersion}" />
+                         IsVisible="{Binding SelectedVersion, Converter={x:Static ObjectConverters.IsNull}}" />
 
               <Border Classes="card">
                 <StackPanel Spacing="8">
                   <TextBox PlaceholderText="{loc:Tr Publish.BuildName}" Text="{Binding BuildName}" />
-                  <Grid ColumnDefinitions="*,Auto">
-                    <TextBox Grid.Column="0" Margin="0,0,8,0"
-                             PlaceholderText="{loc:Tr Publish.Directory}" Text="{Binding BuildDirectory}" />
-                    <Button Grid.Column="1" Content="{loc:Tr Publish.Browse}"
-                            Command="{Binding ChooseDirectoryCommand}" />
-                  </Grid>
-                  <TextBox PlaceholderText="{loc:Tr Publish.Entrypoint}" Text="{Binding Entrypoint}" />
-                  <TextBox PlaceholderText="{loc:Tr Publish.LaunchArgs}" Text="{Binding LaunchArgs}" />
-                  <Grid ColumnDefinitions="*,*">
-                    <ComboBox Grid.Column="0" Margin="0,0,8,0" ItemsSource="{Binding Platforms}"
-                              SelectedItem="{Binding BuildPlatform}" HorizontalAlignment="Stretch" />
-                    <ComboBox Grid.Column="1" ItemsSource="{Binding Architectures}"
+                  <ComboBox ItemsSource="{Binding Platforms}" SelectedItem="{Binding BuildPlatform}"
+                            HorizontalAlignment="Stretch" />
+
+                  <StackPanel Spacing="8" IsVisible="{Binding !IsAndroidBuild}">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBox Grid.Column="0" Margin="0,0,8,0"
+                               PlaceholderText="{loc:Tr Publish.Directory}" Text="{Binding BuildDirectory}" />
+                      <Button Grid.Column="1" Content="{loc:Tr Publish.Browse}"
+                              Command="{Binding ChooseDirectoryCommand}" />
+                    </Grid>
+                    <TextBox PlaceholderText="{loc:Tr Publish.Entrypoint}" Text="{Binding Entrypoint}" />
+                    <TextBox PlaceholderText="{loc:Tr Publish.LaunchArgs}" Text="{Binding LaunchArgs}" />
+                    <ComboBox ItemsSource="{Binding Architectures}"
                               SelectedItem="{Binding Architecture}" HorizontalAlignment="Stretch" />
-                  </Grid>
+                  </StackPanel>
+
+                  <StackPanel Spacing="8" IsVisible="{Binding IsAndroidBuild}">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBox Grid.Column="0" Margin="0,0,8,0" IsReadOnly="True"
+                               PlaceholderText="{loc:Tr Publish.Apk}" Text="{Binding ApkPath}" />
+                      <Button Grid.Column="1" Content="{loc:Tr Publish.BrowseApk}"
+                              Command="{Binding ChooseApkCommand}" />
+                    </Grid>
+                    <TextBlock Text="{Binding ApkSummary}" TextWrapping="Wrap" FontSize="12"
+                               IsVisible="{Binding ApkSummary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <TextBlock Text="{loc:Tr Publish.ApkDebugKey}" TextWrapping="Wrap" FontSize="12"
+                               Opacity="0.7" IsVisible="{Binding ShowApkDebugKeyWarning}" />
+                    <TextBlock Text="{loc:Tr Publish.ApkHint}" TextWrapping="Wrap" FontSize="12"
+                               Opacity="0.5" />
+                  </StackPanel>
 
                   <StackPanel Orientation="Horizontal" Spacing="10">
                     <Button Content="{loc:Tr Publish.Start}" Classes="accent"
@@ -265,6 +335,12 @@
                 </StackPanel>
               </Grid>
 
+              <StackPanel Spacing="2" IsVisible="{Binding CanChooseCategory}">
+                <CheckBox Content="{loc:Tr Publish.IsOther}" IsChecked="{Binding IsOther}" />
+                <TextBlock Text="{loc:Tr Publish.IsOtherHint}" FontSize="12" Opacity="0.6"
+                           TextWrapping="Wrap" />
+              </StackPanel>
+
               <StackPanel Orientation="Horizontal" Spacing="12">
                 <Button Content="{loc:Tr Publish.SaveChanges}" Classes="accent"
                         Command="{Binding SaveCommand}" IsEnabled="{Binding CanSave}" />
@@ -335,7 +411,7 @@
 
               <ItemsControl ItemsSource="{Binding Identity}">
                 <ItemsControl.ItemTemplate>
-                  <DataTemplate x:DataType="vm:MediaCardViewModel">
+                  <DataTemplate x:DataType="shared:MediaCardViewModel">
                     <Border Classes="card" Margin="0,0,0,6">
                       <Grid ColumnDefinitions="Auto,Auto,*,Auto">
                         <!-- The picture itself. Until this was here a publisher arranged their
@@ -368,7 +444,7 @@
 
               <ListBox ItemsSource="{Binding Gallery}" SelectedItem="{Binding Selected}">
                 <ListBox.ItemTemplate>
-                  <DataTemplate x:DataType="vm:MediaCardViewModel">
+                  <DataTemplate x:DataType="shared:MediaCardViewModel">
                     <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto">
                       <Border Grid.Column="0" Width="96" Height="54" CornerRadius="4"
                               ClipToBounds="True" Margin="0,4,12,4"
@@ -409,7 +485,7 @@
               <ListBox ItemsSource="{Binding Videos}" SelectedItem="{Binding Selected}"
                        IsVisible="{Binding SupportsVideo}">
                 <ListBox.ItemTemplate>
-                  <DataTemplate x:DataType="vm:MediaCardViewModel">
+                  <DataTemplate x:DataType="shared:MediaCardViewModel">
                     <Grid ColumnDefinitions="Auto,*,Auto">
                       <!-- No thumbnail frame here: the server stores the container and nothing
                            else, so there is no picture to put in one. -->

@@ -3,6 +3,8 @@ using CommunityToolkit.Mvvm.Input;
 using GameLauncher.Core.Api;
 using GameLauncher.Core.Localization;
 using GameLauncher.Core.Models;
+using GameLauncher.UI.Services;
+using GameLauncher.UI.ViewModels;
 
 namespace GameLauncher.App.ViewModels;
 
@@ -48,6 +50,13 @@ public sealed partial class GameEditorViewModel : ViewModelBase
     [ObservableProperty]
     private GameVisibility _visibility;
 
+    [ObservableProperty]
+    private bool _isOther;
+
+    /// <summary>Set by the dashboard, which is what asks the server.</summary>
+    [ObservableProperty]
+    private bool _canChooseCategory;
+
     public GameEditorViewModel(
         IPublishingApi publishing,
         IApiErrorPresenter errors,
@@ -76,7 +85,10 @@ public sealed partial class GameEditorViewModel : ViewModelBase
             || !string.Equals(Summary.Trim(), original.Summary, StringComparison.Ordinal)
             || !string.Equals(Description.Trim(), original.Description, StringComparison.Ordinal)
             || DateOnlyOrNull() != original.ReleaseDate
-            || Visibility != original.Visibility);
+            || Visibility != original.Visibility
+            || Category != original.Category);
+
+    private GameCategory Category => IsOther ? GameCategory.Other : GameCategory.Game;
 
     /// <summary>Fills the form from the game the dashboard has selected.</summary>
     public void Show(Game? game)
@@ -92,6 +104,7 @@ public sealed partial class GameEditorViewModel : ViewModelBase
             ? new DateTimeOffset(date.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero)
             : null;
         Visibility = game?.Visibility ?? GameVisibility.Draft;
+        IsOther = game?.Category == GameCategory.Other;
 
         RaiseDerived();
     }
@@ -143,6 +156,7 @@ public sealed partial class GameEditorViewModel : ViewModelBase
         Description = Different(Description, original.Description),
         ReleaseDate = DateOnlyOrNull() != original.ReleaseDate ? DateOnlyOrNull() : null,
         Visibility = Visibility != original.Visibility ? Visibility : null,
+        Category = Category != original.Category ? Category : null,
     };
 
     private static string? Different(string edited, string original) =>
@@ -158,6 +172,8 @@ public sealed partial class GameEditorViewModel : ViewModelBase
     partial void OnDescriptionChanged(string value) => RaiseDerived();
 
     partial void OnReleaseDateChanged(DateTimeOffset? value) => RaiseDerived();
+
+    partial void OnIsOtherChanged(bool value) => RaiseDerived();
 
     partial void OnVisibilityChanged(GameVisibility value) => RaiseDerived();
 

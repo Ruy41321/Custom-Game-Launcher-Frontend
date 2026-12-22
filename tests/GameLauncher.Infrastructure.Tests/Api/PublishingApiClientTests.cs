@@ -297,6 +297,41 @@ public sealed class PublishingApiClientTests
     }
 
     [Fact]
+    public async Task AnAndroidManifestCarriesThePackageAndTheBuildReturnsIt()
+    {
+        const string android = """
+            {"packageName":"com.example.game","versionCode":12,"minSdk":26,"targetSdk":35,"signerSha256":"9d09"}
+            """;
+        var handler = StubHttpMessageHandler.RespondingWith(
+            HttpStatusCode.OK,
+            """{"id":"b1","platform":"android","architecture":"arm64","status":"ready","android":"""
+                + android + "}");
+        var client = new PublishingApiClient(ClientOver(handler));
+        AndroidPackage package = new()
+        {
+            PackageName = "com.example.game",
+            VersionCode = 12,
+            MinSdk = 26,
+            TargetSdk = 35,
+            SignerSha256 = "9d09",
+        };
+
+        GameBuild build = await client.SubmitManifestAsync(
+            "b1",
+            new ManifestSubmission
+            {
+                Files = [new ManifestFile { Path = "game.apk", Sha256 = "53e5" }],
+                Entrypoint = "game.apk",
+                Android = package,
+            },
+            TestContext.Current.CancellationToken);
+
+        Assert.EndsWith(",\"android\":" + android + "}", handler.LastRequest.Body, StringComparison.Ordinal);
+        Assert.Equal(GamePlatform.Android, build.Platform);
+        Assert.Equal(package, build.Android);
+    }
+
+    [Fact]
     public async Task AbandoningAnUploadDeletesTheSession()
     {
         var handler = StubHttpMessageHandler.RespondingWith(

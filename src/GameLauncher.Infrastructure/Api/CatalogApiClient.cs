@@ -17,10 +17,16 @@ public sealed class CatalogApiClient(HttpClient httpClient) : ICatalogApi
         GameQuery query, CancellationToken cancellationToken = default) =>
         _transport.GetAsync<PagedResult<Game>>(PathFor("games", query), cancellationToken);
 
+    /// <summary>
+    /// Tells the server which platform names this client can parse. Without it the server leaves
+    /// Android builds out, because older launchers reject the whole document over an unknown one.
+    /// </summary>
+    private const string ReadablePlatforms = "?platforms=windows,linux,macos,android";
+
     public Task<GameDetail> GetGameAsync(
         string idOrSlug, CancellationToken cancellationToken = default) =>
         _transport.GetAsync<GameDetail>(
-            "games/" + Uri.EscapeDataString(idOrSlug), cancellationToken);
+            "games/" + Uri.EscapeDataString(idOrSlug) + ReadablePlatforms, cancellationToken);
 
     public Task<PagedResult<Game>> GetMyGamesAsync(
         GameQuery query, CancellationToken cancellationToken = default) =>

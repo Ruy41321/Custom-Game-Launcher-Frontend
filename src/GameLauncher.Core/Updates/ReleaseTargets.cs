@@ -31,6 +31,7 @@ public static class ReleaseTargets
     {
         GamePlatform.Linux => "linux",
         GamePlatform.MacOs => "macos",
+        GamePlatform.Android => "android",
         _ => "windows",
     };
 

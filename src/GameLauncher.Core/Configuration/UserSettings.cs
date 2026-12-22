@@ -27,6 +27,12 @@ public sealed record UserSettings
     /// <summary>Opt-in: crash reports are never uploaded unless this is explicitly true.</summary>
     public bool SendCrashReports { get; init; }
 
+    /// <summary>
+    /// Read on a phone only. On unless somebody turns it off: a game is hundreds of megabytes and
+    /// a mobile plan is somebody's money.
+    /// </summary>
+    public bool DownloadOnWifiOnly { get; init; } = true;
+
     public bool LaunchMinimized { get; init; }
 }
 

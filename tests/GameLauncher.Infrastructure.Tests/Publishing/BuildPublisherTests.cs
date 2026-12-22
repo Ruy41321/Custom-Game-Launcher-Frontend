@@ -1,17 +1,20 @@
 using System.Security.Cryptography;
 using System.Text;
+using GameLauncher.Core.Android;
 using GameLauncher.Core.Api;
 using GameLauncher.Core.Models;
 using GameLauncher.Core.Publishing;
 using GameLauncher.Infrastructure.Publishing;
 using GameLauncher.Infrastructure.Tests.Progressing;
 using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
 
 namespace GameLauncher.Infrastructure.Tests.Publishing;
 
 public sealed class BuildPublisherTests : IDisposable
 {
     private readonly TemporaryDirectory _directory = new();
+    private readonly IApkInspector _apks = Substitute.For<IApkInspector>();
     private readonly FakePublishingApi _api = new();
     private readonly BuildPublisher _publisher;
 
@@ -27,7 +30,7 @@ public sealed class BuildPublisherTests : IDisposable
     public BuildPublisherTests() =>
         _publisher = new BuildPublisher(
             _api,
-            new DirectoryBuildPackager(_capabilities),
+            new DirectoryBuildPackager(_capabilities, _apks),
             _capabilities,
             NullLogger<BuildPublisher>.Instance);
 
@@ -235,5 +238,33 @@ public sealed class BuildPublisherTests : IDisposable
         // be published.
         Assert.Null(_api.CreatedBuild);
         Assert.Empty(_api.Stored);
+    }
+
+    // The rest of the output directory — symbols, mapping files, the unsigned copy — is exactly
+    // what must not be published with it.
+    [Fact]
+    public async Task AnAndroidBuildIsThePackageAloneWithWhatItSaysAboutItself()
+    {
+        Write("game.apk", "the package");
+        Write("mapping.txt", "not for players");
+        AndroidPackage package = new() { PackageName = "com.example.game", VersionCode = 12 };
+        _apks.InspectAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(new ApkInfo { Package = package });
+
+        await _publisher.PublishAsync(
+            Request with
+            {
+                Platform = GamePlatform.Android,
+                Architecture = BuildArchitecture.Arm64,
+                Entrypoint = "game.apk",
+                LaunchArgs = string.Empty,
+            },
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.NotNull(_api.Submitted);
+        Assert.Equal("game.apk", Assert.Single(_api.Submitted.Files).Path);
+        Assert.Equal("game.apk", _api.Submitted.Entrypoint);
+        Assert.Equal(package, _api.Submitted.Android);
+        Assert.Equal("the package", Encoding.UTF8.GetString(Assert.Single(_api.Stored).Value));
     }
 }

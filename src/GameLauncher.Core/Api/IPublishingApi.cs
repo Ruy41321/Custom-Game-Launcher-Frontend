@@ -21,6 +21,9 @@ public sealed record CreateGameRequest
 
     /// <summary>Drafts are visible to their publisher and to nobody else.</summary>
     public GameVisibility Visibility { get; init; } = GameVisibility.Draft;
+
+    /// <summary>Null, and so not sent, to a server that has no categories.</summary>
+    public GameCategory? Category { get; init; }
 }
 
 /// <summary>
@@ -40,6 +43,8 @@ public sealed record GameChanges
     public DateOnly? ReleaseDate { get; init; }
 
     public GameVisibility? Visibility { get; init; }
+
+    public GameCategory? Category { get; init; }
 }
 
 public sealed record CreateVersionRequest
@@ -135,6 +140,9 @@ public sealed record ManifestSubmission
     public required string Entrypoint { get; init; }
 
     public string? LaunchArgs { get; init; }
+
+    /// <summary>Required for an Android build, refused by the server for any other.</summary>
+    public AndroidPackage? Android { get; init; }
 }
 
 /// <summary>

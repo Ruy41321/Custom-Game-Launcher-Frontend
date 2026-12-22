@@ -6,6 +6,8 @@ using GameLauncher.Core.Configuration;
 using GameLauncher.Core.Installs;
 using GameLauncher.Core.Localization;
 using GameLauncher.Core.Platform;
+using GameLauncher.UI.Services;
+using GameLauncher.UI.ViewModels;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
@@ -365,5 +367,25 @@ public sealed class SettingsViewModelTests
 
         Assert.False(model.HasPendingDeletion);
         Assert.Empty(model.DeletePassword);
+    }
+
+    // Composed in code, so a language change has to rebuild them: they stayed in the old one.
+    [Fact]
+    public async Task TheSentencesOfThePageFollowTheLanguage()
+    {
+        Stored(new UserSettings());
+        _installs.GetAllAsync(Arg.Any<CancellationToken>()).Returns([new InstalledGame()]);
+        SettingsViewModel model = CreateViewModel();
+        await model.LoadAsync(TestContext.Current.CancellationToken);
+        List<string?> raised = [];
+        model.PropertyChanged += (_, args) => raised.Add(args.PropertyName);
+
+        Assert.True(_localization.TrySetLanguage("it"));
+
+        Assert.Contains(nameof(SettingsViewModel.DefaultInstallDirectoryNotice), raised);
+        Assert.Contains(nameof(SettingsViewModel.InstalledElsewhereNotice), raised);
+        Assert.Equal(
+            _localization.Translate("Settings.InstalledElsewhere", 1),
+            model.InstalledElsewhereNotice);
     }
 }

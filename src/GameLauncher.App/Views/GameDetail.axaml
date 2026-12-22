@@ -2,9 +2,9 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:loc="clr-namespace:GameLauncher.App.Localization"
-             xmlns:vm="clr-namespace:GameLauncher.App.ViewModels"
-             xmlns:controls="clr-namespace:GameLauncher.App.Controls"
+             xmlns:loc="clr-namespace:GameLauncher.UI.Localization;assembly=GameLauncher.UI"
+             xmlns:vm="clr-namespace:GameLauncher.UI.ViewModels;assembly=GameLauncher.UI"
+             xmlns:controls="clr-namespace:GameLauncher.UI.Controls;assembly=GameLauncher.UI"
              xmlns:vlc="clr-namespace:LibVLCSharp.Avalonia;assembly=LibVLCSharp.Avalonia"
              xmlns:vlcshared="clr-namespace:LibVLCSharp.Shared;assembly=LibVLCSharp"
              mc:Ignorable="d"
@@ -37,7 +37,9 @@
         <StackPanel Orientation="Horizontal" Spacing="24">
           <StackPanel Spacing="2">
             <TextBlock Text="{loc:Tr Detail.Publisher}" Opacity="0.5" FontSize="11" />
-            <TextBlock Text="{Binding PublisherName}" />
+            <TextBlock Text="{Binding PublisherName}" IsVisible="{Binding !CanOpenPublisher}" />
+            <Button Content="{Binding PublisherName}" Classes="link" Padding="0"
+                    Command="{Binding OpenPublisherCommand}" IsVisible="{Binding CanOpenPublisher}" />
           </StackPanel>
           <StackPanel Spacing="2">
             <TextBlock Text="{loc:Tr Detail.ReleaseDate}" Opacity="0.5" FontSize="11" />
@@ -56,7 +58,9 @@
                   Command="{Binding RemoveFromLibraryCommand}"
                   IsVisible="{Binding CanRemoveFromLibrary}" />
           <Button Content="{loc:Tr Library.Play}" Classes="accent"
-                  Command="{Binding PlayCommand}" IsVisible="{Binding CanPlay}" />
+                  Command="{Binding PlayCommand}" IsVisible="{Binding ShowPlay}" />
+          <Button Content="{loc:Tr Library.Open}" Classes="accent"
+                  Command="{Binding PlayCommand}" IsVisible="{Binding ShowOpen}" />
           <Button Content="{loc:Tr Library.Install}" Classes="accent"
                   Command="{Binding InstallCommand}" IsVisible="{Binding CanInstall}" />
           <Button Content="{loc:Tr Library.Update}" Classes="accent"

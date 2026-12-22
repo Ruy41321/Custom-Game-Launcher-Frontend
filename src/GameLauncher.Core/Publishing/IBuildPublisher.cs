@@ -22,7 +22,10 @@ public sealed record PublishRequest
     /// <summary>The directory holding the build, exactly as it should be installed.</summary>
     public required string Directory { get; init; }
 
-    /// <summary>The executable, relative to <see cref="Directory"/>.</summary>
+    /// <summary>
+    /// The executable, relative to <see cref="Directory"/>. For an Android build it is the APK,
+    /// and nothing else in the directory is published.
+    /// </summary>
     public required string Entrypoint { get; init; }
 
     public string? LaunchArgs { get; init; }

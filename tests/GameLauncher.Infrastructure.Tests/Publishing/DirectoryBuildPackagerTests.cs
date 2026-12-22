@@ -1,20 +1,23 @@
 using System.Security.Cryptography;
 using System.Text;
+using GameLauncher.Core.Android;
 using GameLauncher.Core.Api;
 using GameLauncher.Core.Publishing;
 using GameLauncher.Infrastructure.Publishing;
 using GameLauncher.Infrastructure.Tests.Progressing;
+using NSubstitute;
 
 namespace GameLauncher.Infrastructure.Tests.Publishing;
 
 public sealed class DirectoryBuildPackagerTests : IDisposable
 {
     private readonly TemporaryDirectory _directory = new();
+    private readonly IApkInspector _apks = Substitute.For<IApkInspector>();
     private readonly FixedCapabilities _capabilities = new();
 
     private readonly DirectoryBuildPackager _packager;
 
-    public DirectoryBuildPackagerTests() => _packager = new DirectoryBuildPackager(_capabilities);
+    public DirectoryBuildPackagerTests() => _packager = new DirectoryBuildPackager(_capabilities, _apks);
 
     public void Dispose() => _directory.Dispose();
 

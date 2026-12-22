@@ -14,6 +14,12 @@
     <ProjectReference Include="..\..\src\GameLauncher.Core\GameLauncher.Core.csproj" />
   </ItemGroup>
 
+  <!-- Six packages of a few kilobytes: one manifest each, linked by aapt2 and signed by apksigner
+       with throwaway keys that were not kept. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Android\Fixtures\*.apk" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="xunit.v3" />

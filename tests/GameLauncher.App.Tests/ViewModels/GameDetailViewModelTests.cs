@@ -1,5 +1,6 @@
 using GameLauncher.App.Services;
 using GameLauncher.App.ViewModels;
+using GameLauncher.Core.Android;
 using GameLauncher.Core.Api;
 using GameLauncher.Core.Authentication;
 using GameLauncher.Core.Configuration;
@@ -9,6 +10,8 @@ using GameLauncher.Core.Launching;
 using GameLauncher.Core.Localization;
 using GameLauncher.Core.Models;
 using GameLauncher.Core.Platform;
+using GameLauncher.UI.Services;
+using GameLauncher.UI.ViewModels;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
@@ -47,6 +50,8 @@ public sealed class GameDetailViewModelTests
 
     private readonly IUserSettingsStore _settings = Substitute.For<IUserSettingsStore>();
 
+    private readonly IInstallConsent _consent = Substitute.For<IInstallConsent>();
+
     /// <summary>
     /// The preferences and the devlog are read on paths every test walks through, and an
     /// unconfigured substitute answers a <c>Task&lt;T&gt;</c> with <c>default(T)</c> — a null
@@ -54,8 +59,11 @@ public sealed class GameDetailViewModelTests
     /// Arranged in the constructor, which runs before the test body, so a test that wants
     /// other settings arranges them over the top (NSubstitute's last stub wins).
     /// </summary>
-    public GameDetailViewModelTests() =>
+    public GameDetailViewModelTests()
+    {
         _settings.LoadAsync(Arg.Any<CancellationToken>()).Returns(new UserSettings());
+        _consent.IsGranted.Returns(true);
+    }
 
     private GameDetailViewModel CreateViewModel(
         GamePlatform platform = GamePlatform.Windows,
@@ -88,6 +96,7 @@ public sealed class GameDetailViewModelTests
             _files,
             _folders,
             _settings,
+            _consent,
             new FakeTimeProvider(Now));
     }
 
@@ -350,7 +359,7 @@ public sealed class GameDetailViewModelTests
 
         Assert.True(model.IsInstalled);
         Assert.False(model.CanInstall);
-        Assert.Equal("Ready to play.", model.StatusMessage);
+        Assert.Equal("Ready.", model.StatusMessage);
         Assert.Null(model.Progress);
     }
 
@@ -377,6 +386,23 @@ public sealed class GameDetailViewModelTests
         // arrive later and look like a broken game.
         Assert.False(model.CanPlay);
         Assert.True(model.MustUpdateBeforePlaying);
+    }
+
+    [Theory]
+    [InlineData(GameCategory.Game)]
+    [InlineData(GameCategory.Other)]
+    public async Task AToolIsOpenedAndAGameIsPlayed(GameCategory category)
+    {
+        GameDetail detail = DetailWith(builds: WindowsBuild("win-1"));
+        Returns(detail with { Game = detail.Game with { Category = category } });
+        AlreadyInstalled(InstalledAt("win-1"));
+
+        GameDetailViewModel model = CreateViewModel();
+        await model.LoadAsync("orbital-drift", TestContext.Current.CancellationToken);
+
+        Assert.True(model.CanPlay);
+        Assert.Equal(category == GameCategory.Game, model.ShowPlay);
+        Assert.Equal(category == GameCategory.Other, model.ShowOpen);
     }
 
     [Fact]
@@ -564,6 +590,7 @@ public sealed class GameDetailViewModelTests
             _files,
             _folders,
             _settings,
+            _consent,
             clock);
 
         model.Progress = new DownloadProgress
@@ -713,7 +740,7 @@ public sealed class GameDetailViewModelTests
         await model.PlayCommand.ExecuteAsync(null);
 
         Assert.Equal(
-            "The game's executable is missing. Install it again to repair it.",
+            "The executable is missing. Install it again to repair it.",
             model.ErrorMessage);
     }
 
@@ -787,7 +814,7 @@ public sealed class GameDetailViewModelTests
         await model.InstallCommand.ExecuteAsync(null);
 
         Assert.True(model.IsInstalled);
-        Assert.Equal("Ready to play.", model.StatusMessage);
+        Assert.Equal("Ready.", model.StatusMessage);
         Assert.False(model.InLibrary);
         Assert.NotNull(model.ErrorMessage);
     }
@@ -951,4 +978,105 @@ public sealed class GameDetailViewModelTests
             Arg.Any<IProgress<DownloadProgress>>(),
             Arg.Any<CancellationToken>())
         .Returns(new InstallResult { Install = result });
+
+    // Android's page says nothing about games, so the launcher explains it first and carries on
+    // by itself when somebody comes back having allowed it.
+    [Fact]
+    public async Task AMissingConsentIsExplainedAndTheInstallFollowsIt()
+    {
+        CanDownload();
+        Returns(DetailWith(builds: WindowsBuild()));
+        _consent.IsGranted.Returns(false);
+        _installations
+            .InstallAsync(
+                Arg.Any<InstallRequest>(),
+                Arg.Any<IProgress<DownloadProgress>>(),
+                Arg.Any<CancellationToken>())
+            .Returns(new InstallResult { Install = InstalledAt("win") });
+        GameDetailViewModel model = CreateViewModel();
+        await model.LoadAsync("orbital-drift", TestContext.Current.CancellationToken);
+
+        await model.InstallCommand.ExecuteAsync(null);
+        Assert.True(model.NeedsInstallPermission);
+
+        model.GrantInstallPermissionCommand.Execute(null);
+        _consent.Received(1).Request();
+        await model.ResumeAsync();
+        Assert.True(model.NeedsInstallPermission);
+        Assert.Empty(_installations.ReceivedCalls());
+
+        _consent.IsGranted.Returns(true);
+        await model.ResumeAsync();
+        Assert.False(model.NeedsInstallPermission);
+        Assert.Single(_installations.ReceivedCalls());
+    }
+
+    [Fact]
+    public async Task ADownloadBelongsToItsGameWhateverThePageShows()
+    {
+        CanDownload();
+        GameDetail first = DetailWith(builds: WindowsBuild());
+        GameDetail second = first with { Game = first.Game with { Id = "g2", Slug = "other" } };
+        _catalog.GetGameAsync("orbital-drift", Arg.Any<CancellationToken>()).Returns(first);
+        _catalog.GetGameAsync("other", Arg.Any<CancellationToken>()).Returns(second);
+        TaskCompletionSource<InstallResult> finished = new();
+        _installations
+            .InstallAsync(
+                Arg.Any<InstallRequest>(),
+                Arg.Any<IProgress<DownloadProgress>>(),
+                Arg.Any<CancellationToken>())
+            .Returns(finished.Task);
+        GameDetailViewModel model = CreateViewModel();
+        await model.LoadAsync("orbital-drift", TestContext.Current.CancellationToken);
+        Task installing = model.InstallCommand.ExecuteAsync(null);
+
+        await model.LoadAsync("other", TestContext.Current.CancellationToken);
+        Assert.False(model.IsWorking);
+        Assert.False(model.CanInstall);
+        Assert.True(model.MustWaitForAnother);
+
+        await model.LoadAsync("orbital-drift", TestContext.Current.CancellationToken);
+        Assert.True(model.IsWorking);
+
+        await model.LoadAsync("other", TestContext.Current.CancellationToken);
+        finished.SetResult(new InstallResult { Install = InstalledAt("win") });
+        await installing;
+
+        Assert.Null(model.Installed);
+        Assert.False(model.InLibrary);
+        Assert.True(model.CanInstall);
+        await _library.Received(1).AddAsync("g1", Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task APageAskedToInstallStartsOnceItKnowsWhat()
+    {
+        CanDownload();
+        Returns(DetailWith(builds: WindowsBuild()));
+        Installs(InstalledAt("win"));
+        GameDetailViewModel model = CreateViewModel();
+
+        model.InstallWhenLoaded();
+        await model.LoadAsync("orbital-drift", TestContext.Current.CancellationToken);
+        await model.LoadAsync("orbital-drift", TestContext.Current.CancellationToken);
+
+        Assert.Single(_installations.ReceivedCalls());
+    }
+
+    [Fact]
+    public async Task DecliningToUninstallKeepsTheGame()
+    {
+        CanDownload();
+        Returns(DetailWith(builds: WindowsBuild()));
+        AlreadyInstalled(InstalledAt("win"));
+        _installations.UninstallAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(new OperationCanceledException());
+        GameDetailViewModel model = CreateViewModel();
+        await model.LoadAsync("orbital-drift", TestContext.Current.CancellationToken);
+
+        await model.UninstallCommand.ExecuteAsync(null);
+
+        Assert.True(model.IsInstalled);
+        Assert.NotNull(model.ErrorMessage);
+    }
 }

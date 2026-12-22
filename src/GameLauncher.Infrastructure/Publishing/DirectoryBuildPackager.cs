@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using GameLauncher.Core.Android;
 using GameLauncher.Core.Api;
 using GameLauncher.Core.Models;
 using GameLauncher.Core.Publishing;
@@ -10,7 +11,7 @@ namespace GameLauncher.Infrastructure.Publishing;
 /// the directory again — which is what keeps the publish flow's cost linear in the build's
 /// size rather than in the number of steps it takes.
 /// </summary>
-public sealed class DirectoryBuildPackager(IServerCapabilityProvider capabilities)
+public sealed class DirectoryBuildPackager(IServerCapabilityProvider capabilities, IApkInspector apks)
     : IBuildPackager
 {
     private const int BufferBytes = 128 * 1024;
@@ -59,30 +60,11 @@ public sealed class DirectoryBuildPackager(IServerCapabilityProvider capabilitie
                 .GetRelativePath(root, path)
                 .Replace(Path.DirectorySeparatorChar, '/');
 
-            if (ManifestPathRules.Reject(relative, limits.Manifest.MaxPathLength) is { } reason)
-            {
-                throw new PublishingException(PublishFailure.InvalidPath, reason);
-            }
+            PackagedFile file = await DescribeAsync(path, relative, limits, cancellationToken)
+                .ConfigureAwait(false);
+            files.Add(file);
 
-            FileInfo info = new(path);
-            if (info.Length > limits.Uploads.MaxBlobBytes)
-            {
-                throw new PublishingException(
-                    PublishFailure.FileTooLarge,
-                    $"{relative} is larger than the {limits.Uploads.MaxBlobBytes} bytes one "
-                        + "upload may carry.");
-            }
-
-            files.Add(new PackagedFile
-            {
-                Path = relative,
-                SourcePath = path,
-                Sha256 = await HashAsync(path, cancellationToken).ConfigureAwait(false),
-                Size = info.Length,
-                Executable = IsExecutable(path),
-            });
-
-            hashed += info.Length;
+            hashed += file.Size;
             progress?.Report(new PackagingProgress(files.Count, paths.Length, hashed));
         }
 
@@ -95,6 +77,58 @@ public sealed class DirectoryBuildPackager(IServerCapabilityProvider capabilitie
         }
 
         return new BuildPackage { Files = files, Entrypoint = entrypointPath };
+    }
+
+    public async Task<BuildPackage> PackageApkAsync(
+        string path, CancellationToken cancellationToken = default)
+    {
+        ServerCapabilities limits = await capabilities
+            .GetAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        // Read again here although the page has already shown it: this is the file that is about
+        // to be hashed, and a rebuild may have replaced it since.
+        ApkInfo apk = await apks.InspectAsync(path, cancellationToken).ConfigureAwait(false);
+
+        PackagedFile file = await DescribeAsync(
+            path, Path.GetFileName(path), limits, cancellationToken).ConfigureAwait(false);
+
+        return new BuildPackage
+        {
+            Files = [file with { Executable = false }],
+            Entrypoint = file.Path,
+            Android = apk.Package,
+        };
+    }
+
+    private static async Task<PackagedFile> DescribeAsync(
+        string path,
+        string relative,
+        ServerCapabilities limits,
+        CancellationToken cancellationToken)
+    {
+        if (ManifestPathRules.Reject(relative, limits.Manifest.MaxPathLength) is { } reason)
+        {
+            throw new PublishingException(PublishFailure.InvalidPath, reason);
+        }
+
+        FileInfo info = new(path);
+        if (info.Length > limits.Uploads.MaxBlobBytes)
+        {
+            throw new PublishingException(
+                PublishFailure.FileTooLarge,
+                $"{relative} is larger than the {limits.Uploads.MaxBlobBytes} bytes one "
+                    + "upload may carry.");
+        }
+
+        return new PackagedFile
+        {
+            Path = relative,
+            SourcePath = path,
+            Sha256 = await HashAsync(path, cancellationToken).ConfigureAwait(false),
+            Size = info.Length,
+            Executable = IsExecutable(path),
+        };
     }
 
     private static async Task<string> HashAsync(string path, CancellationToken cancellationToken)

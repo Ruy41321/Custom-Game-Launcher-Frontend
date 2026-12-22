@@ -33,6 +33,34 @@ public sealed record ServerCapabilities
     public CrashReportCapabilities CrashReports { get; init; } = new();
 
     public MailCapabilities Mail { get; init; } = new();
+
+    public BuildCapabilities Builds { get; init; } = new();
+
+    public PublisherCapabilities Publishers { get; init; } = new();
+}
+
+public sealed record PublisherCapabilities
+{
+    /// <summary>
+    /// The longest description a publisher may write, in characters. Zero where the server did
+    /// not say, which is a server without publisher pages (see <see cref="Supported"/>).
+    /// </summary>
+    public int MaxBioLength { get; init; }
+
+    public bool Supported => MaxBioLength > 0;
+}
+
+public sealed record BuildCapabilities
+{
+    /// <summary>
+    /// The platforms a build may target. Text rather than <see cref="GamePlatform"/>, so a server
+    /// that learns a new one does not make this whole document unreadable. The fallback is what
+    /// every server accepted before this key existed, which did not include Android.
+    /// </summary>
+    public IReadOnlyList<string> Platforms { get; init; } = ["windows", "linux", "macos"];
+
+    public bool Accepts(GamePlatform platform) =>
+        Platforms.Contains(platform.ToString(), StringComparer.OrdinalIgnoreCase);
 }
 
 public sealed record MailCapabilities
@@ -157,4 +185,12 @@ public sealed record CatalogCapabilities
     public int DefaultPageSize { get; init; } = 20;
 
     public int MaxPatchNotePageSize { get; init; } = 100;
+
+    /// <summary>
+    /// What a product may be. Text for the reason <see cref="BuildCapabilities.Platforms"/> is.
+    /// Empty where the server did not say: it would ignore the field and list a tool as a game.
+    /// </summary>
+    public IReadOnlyList<string> Categories { get; init; } = [];
+
+    public bool SupportsOther => Categories.Contains("other", StringComparer.OrdinalIgnoreCase);
 }

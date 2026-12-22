@@ -1,4 +1,5 @@
 using System.Globalization;
+using GameLauncher.Core.Android;
 using GameLauncher.Core.Downloads;
 using GameLauncher.Core.Launching;
 using GameLauncher.Core.Localization;
@@ -42,6 +43,11 @@ public sealed class ApiErrorPresenter(
         if (exception is GameLaunchException launch)
         {
             return localization.Translate("Launch." + launch.Reason);
+        }
+
+        if (exception is PackageInstallException package)
+        {
+            return localization.Translate("Install." + package.Reason);
         }
 
         if (exception is OperationCanceledException)
@@ -139,6 +145,8 @@ public sealed class ApiErrorPresenter(
         "patch_note_title_too_long" => "Error.Validation.PatchNoteTitleTooLong",
         "patch_note_body_too_long" => "Error.Validation.PatchNoteBodyTooLong",
         "alt_text_too_long" => "Error.Validation.AltTextTooLong",
+        "bio_too_long" => "Error.Validation.BioTooLong",
+        "bio_invalid" => "Error.Validation.BioInvalid",
         "alt_text_invalid" => "Error.Validation.AltTextInvalid",
         _ => null,
     };

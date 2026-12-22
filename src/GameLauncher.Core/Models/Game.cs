@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using GameLauncher.Core.Json;
+using GameLauncher.Core.Updates;
 
 namespace GameLauncher.Core.Models;
 
@@ -22,6 +23,16 @@ public enum GameVisibility
     Public,
 }
 
+/// <summary>
+/// Mirrors the server's <c>game_category</c>: a tool, a wallpaper pack, a level editor is
+/// <see cref="Other"/>, and is a game in every other respect.
+/// </summary>
+public enum GameCategory
+{
+    Game,
+    Other,
+}
+
 /// <summary>A catalog entry as returned by Explore, game detail and the library.</summary>
 public sealed record Game
 {
@@ -42,6 +53,9 @@ public sealed record Game
 
     public GameVisibility Visibility { get; init; }
 
+    /// <summary>A server older than this field has only games.</summary>
+    public GameCategory Category { get; init; } = GameCategory.Game;
+
     /// <summary>
     /// The game's cover, or an empty string when the publisher has not uploaded one. It rides
     /// on the game itself so a grid of cards costs one request rather than one per result;
@@ -57,4 +71,14 @@ public sealed record Game
     public DateTimeOffset UpdatedAt { get; init; }
 
     public Publisher Publisher { get; init; } = new();
+
+    /// <summary>
+    /// Where the game can be played, as text so that a platform this client has never heard of
+    /// is one it ignores. Empty when the server does not say.
+    /// </summary>
+    public IReadOnlyList<string> Platforms { get; init; } = [];
+
+    /// <summary>True unless the server says it runs elsewhere and not here.</summary>
+    public bool RunsOn(GamePlatform platform) =>
+        Platforms.Count == 0 || Platforms.Contains(ReleaseTargets.NameOf(platform));
 }

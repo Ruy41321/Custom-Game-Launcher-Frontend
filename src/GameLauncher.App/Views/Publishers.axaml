@@ -1,0 +1,86 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:loc="clr-namespace:GameLauncher.UI.Localization;assembly=GameLauncher.UI"
+             xmlns:vm="clr-namespace:GameLauncher.UI.ViewModels;assembly=GameLauncher.UI"
+             xmlns:models="clr-namespace:GameLauncher.Core.Models;assembly=GameLauncher.Core"
+             xmlns:views="clr-namespace:GameLauncher.UI.Controls;assembly=GameLauncher.UI"
+             mc:Ignorable="d"
+             x:Class="GameLauncher.App.Views.Publishers"
+             x:DataType="vm:PublishersViewModel">
+
+  <Grid RowDefinitions="Auto,*" Margin="24,20">
+
+    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="10" Margin="0,0,0,16">
+      <TextBox Grid.Column="0" Text="{Binding SearchText}"
+               PlaceholderText="{loc:Tr Publishers.SearchPlaceholder}">
+        <TextBox.KeyBindings>
+          <KeyBinding Gesture="Enter" Command="{Binding SearchCommand}" />
+        </TextBox.KeyBindings>
+      </TextBox>
+      <Button Grid.Column="1" Content="{loc:Tr Common.Search}" Command="{Binding SearchCommand}" />
+    </Grid>
+
+    <ProgressBar Grid.Row="1" IsIndeterminate="True" Height="2" VerticalAlignment="Top"
+                 IsVisible="{Binding IsBusy}" />
+
+    <TextBlock Grid.Row="1" Classes="error" Text="{Binding ErrorMessage}"
+               HorizontalAlignment="Center" VerticalAlignment="Center"
+               IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+    <TextBlock Grid.Row="1" Text="{loc:Tr Publishers.Empty}" Opacity="0.5"
+               HorizontalAlignment="Center" VerticalAlignment="Center"
+               IsVisible="{Binding IsEmpty}" />
+
+    <ScrollViewer Grid.Row="1"
+                  views:InfiniteScroll.Command="{Binding LoadMoreCommand}"
+                  views:InfiniteScroll.Items="{Binding Items}">
+      <StackPanel>
+        <ItemsControl ItemsSource="{Binding Items}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:PublisherCardViewModel">
+              <Button Classes="bare" Margin="0,0,0,10"
+                      AutomationProperties.Name="{Binding DisplayName}"
+                      Command="{Binding $parent[ItemsControl].((vm:PublishersViewModel)DataContext).OpenPublisherCommand}"
+                      CommandParameter="{Binding}">
+                <Border Classes="card">
+                  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                    <Border Width="48" Height="48" CornerRadius="24" ClipToBounds="True"
+                            VerticalAlignment="Top" Background="{DynamicResource SystemChromeMediumColor}">
+                      <Panel>
+                        <TextBlock Text="{Binding Initial}" FontSize="20" Opacity="0.4"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   IsVisible="{Binding !HasAvatar}" />
+                        <Image Source="{Binding Avatar}" Stretch="UniformToFill"
+                               IsVisible="{Binding HasAvatar}" />
+                      </Panel>
+                    </Border>
+                    <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding DisplayName}" FontSize="16" FontWeight="SemiBold"
+                                 TextTrimming="CharacterEllipsis" />
+                      <TextBlock Text="{Binding Bio}" Opacity="0.7" FontSize="12"
+                                 TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+                                 IsVisible="{Binding Bio, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="2" Text="{Binding Products}" Opacity="0.6" FontSize="12"
+                               VerticalAlignment="Center" />
+                  </Grid>
+                </Border>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <StackPanel Spacing="6" Margin="0,4,0,12" HorizontalAlignment="Center">
+          <ProgressBar IsIndeterminate="True" Width="160" Height="2"
+                       IsVisible="{Binding IsLoadingMore}" />
+          <TextBlock Text="{loc:Tr Explore.EndOfResults}" Opacity="0.45" FontSize="12"
+                     HorizontalAlignment="Center" IsVisible="{Binding HasEnded}" />
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+
+  </Grid>
+
+</UserControl>

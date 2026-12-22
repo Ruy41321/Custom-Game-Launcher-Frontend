@@ -7,6 +7,8 @@ using GameLauncher.Core.Launching;
 using GameLauncher.Core.Localization;
 using GameLauncher.Core.Models;
 using GameLauncher.Core.Platform;
+using GameLauncher.UI.Services;
+using GameLauncher.UI.ViewModels;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
@@ -338,7 +340,7 @@ public sealed class LibraryViewModelTests
         await model.LoadAsync(TestContext.Current.CancellationToken);
         await model.PlayCommand.ExecuteAsync(model.Games[0]);
 
-        Assert.Equal("That game is already running.", model.ErrorMessage);
+        Assert.Equal("It is already running.", model.ErrorMessage);
     }
 
     // Unreachable, not refused. What is installed is still installed and still playable, and a
@@ -792,5 +794,43 @@ public sealed class LibraryViewModelTests
         Assert.Empty(model.Games);
         Assert.False(model.IsEmpty);
         Assert.Null(model.ErrorMessage);
+    }
+
+    [Fact]
+    public async Task ComingBackFromAnInstallMovesTheCardWithoutAskingTheServer()
+    {
+        Returns("orbit", "deep");
+        LibraryViewModel model = CreateViewModel();
+        _installs.GetAllAsync(Arg.Any<CancellationToken>()).Returns([]);
+        await model.LoadAsync(TestContext.Current.CancellationToken);
+        Assert.False(model.HasGamesHere);
+        Assert.True(model.NotOnThisDevice[0].ShowInstall);
+
+        _installs.GetAllAsync(Arg.Any<CancellationToken>())
+            .Returns([new InstalledGame { GameId = "orbit", BuildId = "b1" }]);
+        await model.RefreshInstallsAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal("orbit", Assert.Single(model.OnThisDevice).Title);
+        Assert.Equal("deep", Assert.Single(model.NotOnThisDevice).Title);
+        await _library.Received(1).GetLibraryAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task AGameForAnotherPlatformOffersNoInstall()
+    {
+        _library.GetLibraryAsync(Arg.Any<CancellationToken>())
+            .Returns([new Game { Id = "g", Slug = "g", Platforms = ["linux"] }]);
+        _installs.GetAllAsync(Arg.Any<CancellationToken>()).Returns([]);
+        LibraryViewModel model = CreateViewModel();
+        bool asked = false;
+        model.InstallRequested += (_, _) => asked = true;
+        await model.LoadAsync(TestContext.Current.CancellationToken);
+
+        GameCardViewModel card = Assert.Single(model.Games);
+        model.InstallGameCommand.Execute(card);
+
+        Assert.True(card.IsElsewhere);
+        Assert.False(card.ShowInstall);
+        Assert.False(asked);
     }
 }

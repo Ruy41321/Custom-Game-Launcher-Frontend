@@ -3,11 +3,14 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GameLauncher.App.Services;
+using GameLauncher.Core.Android;
 using GameLauncher.Core.Api;
 using GameLauncher.Core.Localization;
 using GameLauncher.Core.Models;
 using GameLauncher.Core.Platform;
 using GameLauncher.Core.Publishing;
+using GameLauncher.UI.Services;
+using GameLauncher.UI.ViewModels;
 
 namespace GameLauncher.App.ViewModels;
 
@@ -25,7 +28,7 @@ namespace GameLauncher.App.ViewModels;
 /// Every rule this page appears to enforce is enforced again server-side. What it does here is
 /// avoid offering an action that would be refused (D8).
 /// </summary>
-public sealed partial class DeveloperViewModel : ViewModelBase, IAccountScopedPage
+public sealed partial class DeveloperViewModel : PublisherDashboard
 {
     private readonly ICatalogApi _catalog;
     private readonly IPublishingApi _publishing;
@@ -34,6 +37,9 @@ public sealed partial class DeveloperViewModel : ViewModelBase, IAccountScopedPa
     private readonly ILocalizationService _localization;
     private readonly IRuntimePlatform _platform;
     private readonly IFolderPicker _folders;
+    private readonly IFilePicker _files;
+    private readonly IApkInspector _apks;
+    private readonly IServerCapabilityProvider _capabilities;
 
     private CancellationTokenSource? _publishCancellation;
 
@@ -56,6 +62,8 @@ public sealed partial class DeveloperViewModel : ViewModelBase, IAccountScopedPa
     private Game? _selectedGame;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowGame))]
+    [NotifyPropertyChangedFor(nameof(ShowSelectGame))]
     private GameDetail? _selected;
 
     [ObservableProperty]
@@ -100,6 +108,13 @@ public sealed partial class DeveloperViewModel : ViewModelBase, IAccountScopedPa
     [ObservableProperty]
     private string _launchArgs = string.Empty;
 
+    [ObservableProperty]
+    private string _apkPath = string.Empty;
+
+    /// <summary>What the chosen package says about itself. Null until one has been read.</summary>
+    [ObservableProperty]
+    private ApkInfo? _apk;
+
     public DeveloperViewModel(
         ICatalogApi catalog,
         IPublishingApi publishing,
@@ -108,9 +123,13 @@ public sealed partial class DeveloperViewModel : ViewModelBase, IAccountScopedPa
         ILocalizationService localization,
         IRuntimePlatform platform,
         IFolderPicker folders,
+        IFilePicker files,
+        IApkInspector apks,
+        IServerCapabilityProvider capabilities,
         GameEditorViewModel editor,
         GameMediaViewModel artwork,
-        GameDevlogViewModel devlog)
+        GameDevlogViewModel devlog,
+        ProfileEditorViewModel profile)
     {
         _catalog = catalog;
         _publishing = publishing;
@@ -119,10 +138,14 @@ public sealed partial class DeveloperViewModel : ViewModelBase, IAccountScopedPa
         _localization = localization;
         _platform = platform;
         _folders = folders;
+        _files = files;
+        _apks = apks;
+        _capabilities = capabilities;
 
         Editor = editor;
         Artwork = artwork;
         Devlog = devlog;
+        Profile = profile;
 
         // The editor is the one child that can change what the list above shows, so the list
         // hears about a save rather than being reloaded wholesale for a title edit.
@@ -137,7 +160,13 @@ public sealed partial class DeveloperViewModel : ViewModelBase, IAccountScopedPa
     /// shell listens, exactly as it listens to Explore and the library (D17) — this page does
     /// not know the game page exists.
     /// </summary>
-    public event EventHandler<string>? GameSelected;
+    public override event EventHandler<string>? GameSelected;
+
+    public override event EventHandler<string>? PublicPageRequested
+    {
+        add => Profile.PublicPageRequested += value;
+        remove => Profile.PublicPageRequested -= value;
+    }
 
     /// <summary>The selected game's own fields — title, summary, release date, visibility.</summary>
     public GameEditorViewModel Editor { get; }
@@ -145,6 +174,29 @@ public sealed partial class DeveloperViewModel : ViewModelBase, IAccountScopedPa
     public GameMediaViewModel Artwork { get; }
 
     public GameDevlogViewModel Devlog { get; }
+
+    public ProfileEditorViewModel Profile { get; }
+
+    /// <summary>The profile takes the place of the selected game, which stays selected.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowGame))]
+    [NotifyPropertyChangedFor(nameof(ShowSelectGame))]
+    private bool _isProfileOpen;
+
+    /// <summary>Whether the server has publisher pages.</summary>
+    [ObservableProperty]
+    private bool _canEditProfile;
+
+    /// <summary>Whether the server tells a game from anything else.</summary>
+    [ObservableProperty]
+    private bool _canChooseCategory;
+
+    [ObservableProperty]
+    private bool _newGameIsOther;
+
+    public bool ShowGame => Selected is not null && !IsProfileOpen;
+
+    public bool ShowSelectGame => Selected is null && !IsProfileOpen;
 
     public ObservableCollection<Game> Games { get; } = [];
 
@@ -156,7 +208,12 @@ public sealed partial class DeveloperViewModel : ViewModelBase, IAccountScopedPa
 
     public IReadOnlyList<BuildStage> Stages { get; } = Enum.GetValues<BuildStage>();
 
-    public IReadOnlyList<GamePlatform> Platforms { get; } = Enum.GetValues<GamePlatform>();
+    /// <summary>
+    /// Android joins the list once the server has said it accepts it (D83): an older one would
+    /// refuse the build after the version had been created.
+    /// </summary>
+    public ObservableCollection<GamePlatform> Platforms { get; } =
+        [GamePlatform.Windows, GamePlatform.Linux, GamePlatform.MacOs];
 
     public IReadOnlyList<BuildArchitecture> Architectures { get; } =
         Enum.GetValues<BuildArchitecture>();
@@ -186,8 +243,23 @@ public sealed partial class DeveloperViewModel : ViewModelBase, IAccountScopedPa
     public bool CanPublish =>
         SelectedVersion is not null
         && !IsPublishing
-        && BuildDirectory.Trim().Length > 0
-        && Entrypoint.Trim().Length > 0;
+        && (IsAndroidBuild
+            ? Apk is not null
+            : BuildDirectory.Trim().Length > 0 && Entrypoint.Trim().Length > 0);
+
+    /// <summary>An Android build is one file, so the form asks for that and nothing else.</summary>
+    public bool IsAndroidBuild => BuildPlatform == GamePlatform.Android;
+
+    public string ApkSummary => Apk is { } apk
+        ? _localization.Translate(
+            "Publish.ApkSummary",
+            apk.Package.PackageName,
+            apk.VersionName,
+            apk.Package.VersionCode.ToString(CultureInfo.CurrentCulture),
+            AndroidVersions.NameOf(apk.Package.MinSdk))
+        : string.Empty;
+
+    public bool ShowApkDebugKeyWarning => IsAndroidBuild && Apk is { SignedWithDebugKey: true };
 
     /// <summary>
     /// Available for a draft too, which is the case worth stating: the server serves a game's
@@ -218,7 +290,7 @@ public sealed partial class DeveloperViewModel : ViewModelBase, IAccountScopedPa
             : string.Empty;
 
     [RelayCommand]
-    public async Task LoadAsync(CancellationToken cancellationToken)
+    public override async Task LoadAsync(CancellationToken cancellationToken)
     {
         IsBusy = true;
         ErrorMessage = null;
@@ -236,6 +308,20 @@ public sealed partial class DeveloperViewModel : ViewModelBase, IAccountScopedPa
             {
                 Games.Add(game);
             }
+
+            ServerCapabilities server = await _capabilities
+                .GetAsync(cancellationToken)
+                .ConfigureAwait(true);
+
+            CanEditProfile = server.Publishers.Supported;
+            CanChooseCategory = server.Catalog.SupportsOther;
+            Editor.CanChooseCategory = CanChooseCategory;
+
+            if (server.Builds.Accepts(GamePlatform.Android)
+                && !Platforms.Contains(GamePlatform.Android))
+            {
+                Platforms.Add(GamePlatform.Android);
+            }
         }
         catch (ApiException exception)
         {
@@ -247,6 +333,16 @@ public sealed partial class DeveloperViewModel : ViewModelBase, IAccountScopedPa
             RaiseDerived();
         }
     }
+
+    [RelayCommand]
+    private async Task OpenProfileAsync(CancellationToken cancellationToken)
+    {
+        IsProfileOpen = true;
+        await Profile.LoadAsync(cancellationToken).ConfigureAwait(true);
+    }
+
+    [RelayCommand]
+    private void CloseProfile() => IsProfileOpen = false;
 
     [RelayCommand]
     private async Task CreateGameAsync(CancellationToken cancellationToken)
@@ -262,6 +358,9 @@ public sealed partial class DeveloperViewModel : ViewModelBase, IAccountScopedPa
                     Title = NewGameTitle.Trim(),
                     Summary = NewGameSummary.Trim(),
                     Visibility = NewGameVisibility,
+                    Category = CanChooseCategory
+                        ? NewGameIsOther ? GameCategory.Other : GameCategory.Game
+                        : null,
                 },
                 cancellationToken).ConfigureAwait(true);
 
@@ -269,6 +368,7 @@ public sealed partial class DeveloperViewModel : ViewModelBase, IAccountScopedPa
             SelectedGame = created;
             NewGameTitle = string.Empty;
             NewGameSummary = string.Empty;
+            NewGameIsOther = false;
             StatusMessage = _localization.Translate("Publish.GameCreated", created.Slug);
         }
         catch (ApiException exception)
@@ -347,6 +447,35 @@ public sealed partial class DeveloperViewModel : ViewModelBase, IAccountScopedPa
     }
 
     [RelayCommand]
+    private async Task ChooseApkAsync()
+    {
+        string? chosen = await _files
+            .PickPathAsync(_localization.Translate("Publish.ChooseApk"), ["apk"])
+            .ConfigureAwait(true);
+
+        if (chosen is null)
+        {
+            return;
+        }
+
+        ErrorMessage = null;
+        StatusMessage = null;
+        Apk = null;
+        ApkPath = chosen;
+
+        try
+        {
+            Apk = await _apks.InspectAsync(chosen).ConfigureAwait(true);
+        }
+        catch (ApkException exception)
+        {
+            ErrorMessage = Describe(exception);
+        }
+
+        RaiseDerived();
+    }
+
+    [RelayCommand]
     private async Task PublishAsync()
     {
         if (Selected is null || SelectedVersion is null)
@@ -370,17 +499,24 @@ public sealed partial class DeveloperViewModel : ViewModelBase, IAccountScopedPa
                     GameIdOrSlug = Selected.Game.Id,
                     VersionId = SelectedVersion.Id,
                     Platform = BuildPlatform,
-                    Architecture = Architecture,
+                    Architecture = IsAndroidBuild ? BuildArchitecture.Arm64 : Architecture,
                     Name = BuildName.Trim(),
-                    Directory = BuildDirectory.Trim(),
-                    Entrypoint = Entrypoint.Trim(),
-                    LaunchArgs = LaunchArgs.Trim(),
+                    Directory = IsAndroidBuild
+                        ? Path.GetDirectoryName(ApkPath) ?? string.Empty
+                        : BuildDirectory.Trim(),
+                    Entrypoint = IsAndroidBuild ? Path.GetFileName(ApkPath) : Entrypoint.Trim(),
+                    LaunchArgs = IsAndroidBuild ? string.Empty : LaunchArgs.Trim(),
                 },
                 new Progress<PublishProgress>(report => Progress = report),
                 cancellation.Token).ConfigureAwait(true);
 
             Builds.Insert(0, result.Build);
             BuildName = string.Empty;
+
+            // The package goes with it: publishing the same one twice is always a refusal, since
+            // the next version needs a higher version code.
+            ApkPath = string.Empty;
+            Apk = null;
 
             // The row above has just gained a build, and it is the thing the publisher is
             // looking at. Refreshed in place rather than by rebuilding the list, which would
@@ -392,7 +528,8 @@ public sealed partial class DeveloperViewModel : ViewModelBase, IAccountScopedPa
                 result.BlobsAlreadyPresent.ToString(CultureInfo.CurrentCulture));
         }
         catch (Exception exception) when (
-            exception is ApiException or PublishingException or OperationCanceledException)
+            exception is ApiException or PublishingException or ApkException
+                or OperationCanceledException)
         {
             ErrorMessage = Describe(exception);
         }
@@ -491,6 +628,7 @@ public sealed partial class DeveloperViewModel : ViewModelBase, IAccountScopedPa
     {
         PublishingException publishing =>
             _localization.Translate("Publish." + publishing.Reason) + " " + publishing.Message,
+        ApkException apk => _localization.Translate("Publish.Apk." + apk.Problem),
         _ => _errors.Describe(exception),
     };
 
@@ -512,6 +650,9 @@ public sealed partial class DeveloperViewModel : ViewModelBase, IAccountScopedPa
 
     partial void OnSelectedGameChanged(Game? value)
     {
+        // Choosing a game is asking to see it, and the profile is standing in its place.
+        IsProfileOpen = false;
+
         OnPropertyChanged(nameof(CanOpenGamePage));
 
         if (value is not null && !_suppressSelectionReload)
@@ -724,8 +865,11 @@ public sealed partial class DeveloperViewModel : ViewModelBase, IAccountScopedPa
     /// The platform and architecture go back to what this machine is, which is where the
     /// constructor puts them, because those describe the computer rather than the publisher.
     /// </summary>
-    public void ResetForAccountChange()
+    public override void ResetForAccountChange()
     {
+        IsProfileOpen = false;
+        Profile.Clear();
+        NewGameIsOther = false;
         _publishCancellation?.Cancel();
 
         ClearSelection();
@@ -750,6 +894,8 @@ public sealed partial class DeveloperViewModel : ViewModelBase, IAccountScopedPa
         BuildDirectory = string.Empty;
         Entrypoint = string.Empty;
         LaunchArgs = string.Empty;
+        ApkPath = string.Empty;
+        Apk = null;
         BuildPlatform = _platform.Platform;
         Architecture = _platform.Architecture;
 
@@ -841,8 +987,13 @@ public sealed partial class DeveloperViewModel : ViewModelBase, IAccountScopedPa
 
     partial void OnEntrypointChanged(string value) => OnPropertyChanged(nameof(CanPublish));
 
+    partial void OnBuildPlatformChanged(GamePlatform value) => RaiseDerived();
+
     private void RaiseDerived()
     {
+        OnPropertyChanged(nameof(IsAndroidBuild));
+        OnPropertyChanged(nameof(ApkSummary));
+        OnPropertyChanged(nameof(ShowApkDebugKeyWarning));
         OnPropertyChanged(nameof(HasPendingDeletion));
         OnPropertyChanged(nameof(IsPublishing));
         OnPropertyChanged(nameof(CanCreateGame));
