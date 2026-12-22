@@ -806,6 +806,14 @@ public sealed partial class MainWindowViewModel : ViewModelBase
 
     partial void OnSelectedLanguageChanged(LanguageOption value)
     {
+        // A box that is leaving the screen loses its list first and writes null here.
+        if (value is null)
+        {
+            SelectedLanguage = Languages.First(
+                language => language.CultureName == _localization.CurrentCulture.TwoLetterISOLanguageName);
+            return;
+        }
+
         if (value.CultureName != _localization.CurrentCulture.TwoLetterISOLanguageName)
         {
             ChangeLanguageCommand.Execute(value);

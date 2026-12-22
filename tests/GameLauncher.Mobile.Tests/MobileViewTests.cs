@@ -106,6 +106,9 @@ public sealed class MobileViewTests
                 control => ReferenceEquals(control.DataContext, page) && control.Bounds.Width > 300);
         }
 
+        // Leaving Settings empties its language box, which used to empty the shell's choice too.
+        Assert.NotNull(shell.SelectedLanguage);
+
         window.Close();
     }
 }
