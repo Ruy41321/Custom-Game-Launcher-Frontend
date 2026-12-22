@@ -254,6 +254,15 @@ dotnet run --project src/GameLauncher.App
 dotnet format GameLauncher.sln --verify-no-changes
 ```
 
+The Android launcher, which is outside the solution (D86):
+
+```bash
+dotnet workload install android                              # once
+dotnet build src/GameLauncher.Android                        # Debug
+dotnet format src/GameLauncher.Android --verify-no-changes   # the sln's format does not reach it
+scripts/package-android.sh                                   # the signed APK, see DISTRIBUTING.md
+```
+
 Self-contained publish (per RID: `win-x64`, `linux-x64` — see D59):
 
 ```bash
@@ -322,7 +331,7 @@ MSYS_NO_PATHCONV=1 docker run --rm -v "$(pwd -W):/src" -w /src mcr.microsoft.com
 
 `MSYS_NO_PATHCONV=1` is not optional: without it Git Bash rewrites `-w /src` as
 `C:/Program Files/Git/src` and Docker refuses the working directory. The first run pulls the
-SDK image; later ones are quick. **1152 assertions there against 1149 here**, and the three are
+SDK image; later ones are quick. **1251 assertions there against 1248 here**, and the three are
 the Unix file-mode ones.
 
 ### Exercising the update check against a real release
@@ -1405,6 +1414,13 @@ The reasoning is **D86** and **D87**, how it works is in [Documentation/android.
 - ✅ `scripts/package-android.sh` and the CI job that runs it with a throwaway key (the job itself
   has not run yet: CI runs on `main`)
 - ✅ Wi-Fi only, "Only for Android", and one install at a time, whatever page is open
+- ✅ The launcher updated itself on the phone from 0.1.0 to 0.2.0, with a test key and a local
+  release. It found a bug no test had: the client could not read a release for `android`
+- ✅ **1248 green here, 1251 in the container**
+- ⬜ Not tried: the refusal on mobile data against a real connection, a very large system font,
+  any phone but that one
+- ⬜ Production: the server first, then the installers, then the APK. The owner's decision, and
+  the APK needs the owner's permanent id and keystore
 
 ### Next up
 

@@ -54,7 +54,7 @@ has to be out of reach.
 | `apiBaseUrl` | `http://localhost:8080/api/v1/`. With a registry configured this becomes the **fallback** — see [service-discovery.md](service-discovery.md) |
 | `serviceRegistry.url` | no registry: the address above is used as it always was |
 | `theme.variant` | `dark` — the product default. `light` and `system` are the alternatives |
-| `theme.accentColor` | nothing. **It is read and not applied** — see below |
+| `theme.accentColor` | the Android launcher. **On the desktop it is read and not applied** — see below |
 | `branding.logoPath` | no logo beside the app name. The path is relative to the application directory and is **case-sensitive on Linux** |
 | `branding.windowIconPath` | the toolkit's default window icon. A PNG is fine here, unlike the executable's own icon |
 | `localization.defaultLanguage` | **follow the operating system's UI language** |
@@ -257,7 +257,8 @@ the tree. That is the property this whole document exists to keep true.
 
 ## What is not implemented
 
-- **`theme.accentColor` is read and applied to nothing.** It is deserialized, it is validated,
+- **`theme.accentColor` is applied on Android only; on the desktop it is read and applied to
+  nothing.** It is deserialized, it is validated,
   and no code consults it: `ApplyTheme` reads `variant` alone, and the four views that use an
   accent bind to `SystemAccentColor`, which is the toolkit's — the operating system's — and not
   this file's. Setting it changes nothing on screen. It is documented here rather than quietly

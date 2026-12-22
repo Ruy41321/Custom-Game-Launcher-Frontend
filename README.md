@@ -4,7 +4,8 @@ An open-source, self-hostable game launcher in the style of the Epic Games Store
 and hobbyist developers who need to get demos and in-development builds to a handful of
 testers — without zip files on Discord or hand-managed Drive links.
 
-Built with [Avalonia](https://avaloniaui.net/) and .NET 10. **Windows and Linux.**
+Built with [Avalonia](https://avaloniaui.net/) and .NET 10. **Windows and Linux**, plus a
+player-only launcher for **Android** ([how it works](Documentation/android.md)).
 Fork it, edit one JSON file, point it at your own server.
 
 The server side lives in
@@ -126,6 +127,7 @@ it, and what is deliberately not implemented.
 | [launching-games.md](Documentation/launching-games.md) | Starting a game, the four refusals, per-game launch options |
 | [publishing.md](Documentation/publishing.md) | Packaging, resumable upload, server capabilities, the developer dashboard |
 | [configuration-and-localization.md](Documentation/configuration-and-localization.md) | `launcher.config.json`, user settings, `.resx`, forking and rebranding |
+| [android.md](Documentation/android.md) | The phone's launcher: installing an APK, the session, building and signing it |
 | [logging-and-local-state.md](Documentation/logging-and-local-state.md) | What the launcher writes to disk, on Windows and Linux |
 | [self-update.md](Documentation/self-update.md) | Checking for a newer launcher, the five rules it holds, and the swap that replaces it |
 | [service-discovery.md](Documentation/service-discovery.md) | Asking a registry where the API is, so a moved backend does not need a new release |

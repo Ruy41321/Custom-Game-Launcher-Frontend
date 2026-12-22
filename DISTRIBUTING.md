@@ -444,7 +444,8 @@ git clone https://github.com/Ruy41321/Custom-Game-Launcher-Frontend && cd Custom
 - **`serviceRegistry.url`** is where §1.8 lives, or `null` for a launcher that asks nobody. It
   is configuration rather than code precisely because the *key* is not: an attacker who
   redirects a launcher to their own registry gains nothing, since the answer will not verify.
-- **`theme.accentColor` is read and applied to nothing.** It has shipped since the first
+- **`theme.accentColor` colours the Android launcher; on the desktop it is read and applied to
+  nothing.** It has shipped since the first
   milestone and no code consults it; the views that use an accent take the toolkit's. It is left
   in the example because forks already have it in their files, not because setting it does
   anything. `theme.variant` — `dark`, `light`, `system` — does work.
