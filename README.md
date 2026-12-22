@@ -4,7 +4,7 @@ An open-source, self-hostable game launcher in the style of the Epic Games Store
 and hobbyist developers who need to get demos and in-development builds to a handful of
 testers — without zip files on Discord or hand-managed Drive links.
 
-Built with [Avalonia](https://avaloniaui.net/) and .NET 9. **Windows and Linux.**
+Built with [Avalonia](https://avaloniaui.net/) and .NET 10. **Windows and Linux.**
 Fork it, edit one JSON file, point it at your own server.
 
 The server side lives in

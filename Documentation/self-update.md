@@ -105,7 +105,7 @@ The algorithm is **ECDSA P-256 with SHA-256, pinned** — never read out of what
 configured. An algorithm taken from the key would let a deployment be given an RSA key that the
 server verifies happily and the launcher cannot read at all: a launcher that stops updating for a
 reason nothing reports. `System.Security.Cryptography.ECDsa` does all of it with **no new
-package**, which is why the server chose P-256 over the otherwise-better Ed25519: .NET 9 has no
+package**, which is why the server chose P-256 over the otherwise-better Ed25519: .NET has no
 Ed25519 in its base class library, so it would have cost this repository a native binding on
 every runtime identifier it ships.
 

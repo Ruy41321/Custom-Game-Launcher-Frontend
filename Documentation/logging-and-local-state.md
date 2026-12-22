@@ -103,7 +103,7 @@ Two testing traps, both recorded in `CLAUDE.md` §7 and both worth knowing here:
   disposed. A temporary directory holding a test database can refuse to delete. Harmless for
   the suite, which ignores it, but do not assert the file is gone without
   `SqliteConnection.ClearAllPools()`.
-- The 9.0.x line is the one that matches the pinned SDK; **10.x needs .NET 10.**
+- The 10.0.x line is the one that matches the pinned SDK.
 
 ---
 

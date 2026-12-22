@@ -77,6 +77,9 @@ dotnet_naming_style.pascal_style.capitalization = pascal_case
 
 # CA1848 (LoggerMessage delegates) is overkill for a desktop client.
 dotnet_diagnostic.CA1848.severity = none
+# CA1873 (guard every log call whose argument is not a constant) is the same trade: a property
+# read per message costs nothing a desktop client could measure.
+dotnet_diagnostic.CA1873.severity = none
 
 [tests/**/*.cs]
 # Test method names are deliberately long and descriptive.
