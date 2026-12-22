@@ -1,0 +1,56 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The phone's launcher. Outside GameLauncher.sln on purpose: it needs the android workload,
+       an Android SDK and a JDK, which building the desktop should not. CI builds it on its own. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-android</TargetFramework>
+    <SupportedOSPlatformVersion>26</SupportedOSPlatformVersion>
+    <RootNamespace>GameLauncher.Droid</RootNamespace>
+    <AssemblyName>GameLauncher.Droid</AssemblyName>
+    <RuntimeIdentifier>android-arm64</RuntimeIdentifier>
+    <AndroidPackageFormat>apk</AndroidPackageFormat>
+    <AndroidManifest>AndroidManifest.xml</AndroidManifest>
+    <!-- The API's documents are read by reflection, and trimming would switch that off. -->
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+  </PropertyGroup>
+
+  <!-- What a fork changes. Android identifies an application by this name for good: a launcher
+       published under another one is another application, and nobody's copy updates to it. -->
+  <PropertyGroup>
+    <ApplicationId Condition="'$(ApplicationId)' == ''">dev.customgamelauncher.player</ApplicationId>
+    <AndroidIconPath Condition="'$(AndroidIconPath)' == ''">$(MSBuildThisFileDirectory)..\..\assets\android-icon.png</AndroidIconPath>
+  </PropertyGroup>
+
+  <!-- 1.2.3 becomes 1002003: Android refuses an update whose number is not higher, so it is
+       derived from the version rather than being a second one to remember. -->
+  <PropertyGroup>
+    <_Release>$(Version.Split('-')[0])</_Release>
+    <ApplicationDisplayVersion>$(Version)</ApplicationDisplayVersion>
+    <ApplicationVersion>$([MSBuild]::Add($([MSBuild]::Multiply($(_Release.Split('.')[0]), 1000000)), $([MSBuild]::Add($([MSBuild]::Multiply($(_Release.Split('.')[1]), 1000)), $(_Release.Split('.')[2])))))</ApplicationVersion>
+    <_Configuration>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)..\..\launcher.config.json'))</_Configuration>
+    <AndroidManifestPlaceholders>appLabel=$([System.Text.RegularExpressions.Regex]::Match($(_Configuration), '"appName"\s*:\s*"([^"]*)"').Groups[1].Value)</AndroidManifestPlaceholders>
+  </PropertyGroup>
+
+  <!-- Android Studio's own copies on a developer's Windows PC. CI sets ANDROID_HOME and JAVA_HOME. -->
+  <PropertyGroup Condition="'$(OS)' == 'Windows_NT'">
+    <AndroidSdkDirectory Condition="'$(ANDROID_HOME)' == '' and Exists('$(LOCALAPPDATA)\Android\Sdk')">$(LOCALAPPDATA)\Android\Sdk</AndroidSdkDirectory>
+    <JavaSdkDirectory Condition="'$(JAVA_HOME)' == '' and Exists('$(ProgramFiles)\Android\Android Studio\jbr')">$(ProgramFiles)\Android\Android Studio\jbr</JavaSdkDirectory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\GameLauncher.Mobile\GameLauncher.Mobile.csproj" />
+    <PackageReference Include="Avalonia.Android" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AndroidAsset Include="..\..\launcher.config.json" LogicalName="launcher/launcher.config.json" />
+    <AndroidAsset Include="..\..\assets\**" LogicalName="launcher/assets/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup Condition="Exists('$(AndroidIconPath)')">
+    <AndroidResource Remove="Resources\drawable\launcher_mark.xml" />
+    <AndroidResource Include="$(AndroidIconPath)" LogicalName="Resources/drawable-nodpi/launcher_mark.png" />
+  </ItemGroup>
+
+</Project>

@@ -3,6 +3,7 @@ using System.Globalization;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using GameLauncher.Core.Android;
 using GameLauncher.Core.Api;
 using GameLauncher.Core.Authentication;
 using GameLauncher.Core.Configuration;
@@ -132,9 +133,20 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
     private readonly IFileBrowser _files;
     private readonly IFolderPicker _folders;
     private readonly IUserSettingsStore _settings;
+    private readonly IInstallConsent _permission;
     private readonly TransferRateEstimator _rate;
 
     private CancellationTokenSource? _installCancellation;
+
+    /// <summary>
+    /// The game being installed and how far it is. The page can show another game meanwhile, and
+    /// a download reported on the wrong one is worse than one not reported.
+    /// </summary>
+    private string? _installingGameId;
+
+    private DownloadProgress? _installingProgress;
+
+    private bool _installWhenLoaded;
 
     private int _devlogTotal;
 
@@ -191,6 +203,13 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
     private DownloadProgress? _progress;
 
     /// <summary>What just finished — an install, a removal, a verification.</summary>
+    /// <summary>
+    /// True while the page explains that Android will ask to allow this launcher to install
+    /// applications, before the system page that asks it.
+    /// </summary>
+    [ObservableProperty]
+    private bool _needsInstallPermission;
+
     [ObservableProperty]
     private string? _statusMessage;
 
@@ -217,6 +236,7 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
         IFileBrowser files,
         IFolderPicker folders,
         IUserSettingsStore settings,
+        IInstallConsent permission,
         TimeProvider time)
     {
         _images = images;
@@ -224,6 +244,7 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
         _files = files;
         _folders = folders;
         _settings = settings;
+        _permission = permission;
         _catalog = catalog;
         _library = library;
         _errors = errors;
@@ -341,6 +362,12 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
     public bool CanDownload =>
         HasInstallableBuild && _authentication.HasPermission(Permissions.GameDownload);
 
+    /// <summary>The size on the button itself: on a phone it is what somebody decides on.</summary>
+    public string InstallLabel => _localization.Translate("Detail.InstallSized", DownloadSize);
+
+    /// <summary>Android is about to ask, or is asking.</summary>
+    public bool IsApplying => Progress?.Phase == InstallPhase.Applying;
+
     public string DownloadSize => InstallableBuild is { } build
         ? ByteSize.Format(build.TotalSizeBytes, CultureInfo.CurrentCulture)
         : string.Empty;
@@ -356,9 +383,18 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
 
     public bool IsWorking => Progress is not null;
 
-    public bool CanInstall => CanDownload && !IsWorking && !IsInstalled && !IsBroken;
+    /// <summary>One install at a time, and it belongs to another game.</summary>
+    public bool IsInstallingAnother =>
+        _installingGameId is { } id && Detail is { } detail && detail.Game.Id != id;
 
-    public bool CanUpdate => CanDownload && !IsWorking && (HasUpdate || IsBroken);
+    /// <summary>Said where the button would have been.</summary>
+    public bool MustWaitForAnother => IsInstallingAnother && CanDownload && !IsInstalled;
+
+    public bool CanInstall =>
+        CanDownload && !IsWorking && !IsInstallingAnother && !IsInstalled && !IsBroken;
+
+    public bool CanUpdate =>
+        CanDownload && !IsWorking && !IsInstallingAnother && (HasUpdate || IsBroken);
 
     public bool CanUninstall => Installed is not null && !IsWorking && !IsRunning;
 
@@ -472,6 +508,7 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
         Detail = null;
         Installed = null;
         Progress = null;
+        NeedsInstallPermission = false;
         Hero = null;
         SelectedScreenshot = null;
         // Loading another game stops the previous one's trailer. Nothing else would: the page
@@ -498,6 +535,8 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
                 .FindAsync(detail.Game.Id, cancellationToken)
                 .ConfigureAwait(true);
 
+            Progress = _installingGameId == detail.Game.Id ? _installingProgress : null;
+
             foreach (GameVersion version in detail.Versions)
             {
                 Versions.Add(new VersionCardViewModel(version, _localization));
@@ -513,9 +552,17 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
             RaiseDerived();
         }
 
+        bool install = _installWhenLoaded;
+        _installWhenLoaded = false;
+
         if (Detail is null)
         {
             return;
+        }
+
+        if (install && (CanInstall || CanUpdate))
+        {
+            InstallCommand.Execute(null);
         }
 
         // Both after the page is on screen. Neither the artwork nor the devlog is what the
@@ -774,6 +821,15 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
         ErrorMessage = null;
         StatusMessage = null;
 
+        if (!_permission.IsGranted)
+        {
+            NeedsInstallPermission = true;
+            return;
+        }
+
+        string gameId = Detail.Game.Id;
+        bool alreadyOwned = InLibrary;
+
         // Asked before anything is planned or written, and only for a game that is not here
         // yet: an update goes where the game already lives, and asking again would invite
         // somebody to answer with a second directory the first install is not in.
@@ -793,7 +849,8 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
         }
 
         _rate.Reset();
-        Progress = new DownloadProgress { Phase = InstallPhase.Planning };
+        _installingGameId = gameId;
+        ReportInstall(gameId, new DownloadProgress { Phase = InstallPhase.Planning });
         RaiseDerived();
 
         using CancellationTokenSource cancellation = new();
@@ -809,23 +866,31 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
                     Build = build,
                     InstallRoot = root,
                 },
-                new Progress<DownloadProgress>(OnProgress),
+                new Progress<DownloadProgress>(report => ReportInstall(gameId, report)),
                 cancellation.Token).ConfigureAwait(true);
 
-            Installed = result.Install;
-            StatusMessage = _localization.Translate("Detail.InstallComplete");
+            if (Detail?.Game.Id == gameId)
+            {
+                Installed = result.Install;
+                StatusMessage = _localization.Translate("Detail.InstallComplete");
+            }
 
             // Installing a game is deciding to own it, and finding it missing from the library
             // afterwards is the kind of gap people report as a bug. It runs after the install
             // rather than before, so a download that never finished leaves no entitlement
             // nobody asked for; and its own failure goes to ErrorMessage without touching
             // StatusMessage, because the files really are on this disk either way.
-            await AddToLibraryAfterInstallAsync(cancellation.Token).ConfigureAwait(true);
+            await AddToLibraryAfterInstallAsync(gameId, alreadyOwned, cancellation.Token).ConfigureAwait(true);
         }
         catch (Exception exception) when (
             exception is ApiException or InsufficientDiskSpaceException
-                or OperationCanceledException)
+                or PackageInstallException or OperationCanceledException)
         {
+            if (Detail?.Game.Id != gameId)
+            {
+                return;
+            }
+
             ErrorMessage = _errors.Describe(exception);
 
             // Whatever the failure was, the row is the authority on what is on disk now — a
@@ -835,6 +900,8 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
         finally
         {
             _installCancellation = null;
+            _installingGameId = null;
+            _installingProgress = null;
             Progress = null;
             RaiseDerived();
         }
@@ -858,17 +925,21 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
     /// Adds a freshly installed game to the library, if it is not already there. Adding one
     /// twice is not an error the server minds, but there is no reason to spend the round trip.
     /// </summary>
-    private async Task AddToLibraryAfterInstallAsync(CancellationToken cancellationToken)
+    private async Task AddToLibraryAfterInstallAsync(
+        string gameId, bool alreadyOwned, CancellationToken cancellationToken)
     {
-        if (InLibrary || Detail is null)
+        if (alreadyOwned)
         {
             return;
         }
 
         try
         {
-            await _library.AddAsync(Detail.Game.Id, cancellationToken).ConfigureAwait(true);
-            InLibrary = true;
+            await _library.AddAsync(gameId, cancellationToken).ConfigureAwait(true);
+            if (Detail?.Game.Id == gameId)
+            {
+                InLibrary = true;
+            }
         }
         catch (ApiException exception)
         {
@@ -948,7 +1019,8 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
                 "Detail.Uninstalled",
                 ByteSize.Format(result.FreedBytes, CultureInfo.CurrentCulture));
         }
-        catch (Exception exception) when (exception is ApiException or IOException)
+        catch (Exception exception) when (exception is ApiException or IOException
+                or PackageInstallException or OperationCanceledException)
         {
             ErrorMessage = _errors.Describe(exception);
         }
@@ -1001,8 +1073,53 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
     /// The terminal report is not a state of its own: the buttons come back instead, and
     /// <see cref="StatusMessage"/> says what happened.
     /// </summary>
-    private void OnProgress(DownloadProgress report) =>
-        Progress = report.Phase == InstallPhase.Done ? null : report;
+    private void ReportInstall(string gameId, DownloadProgress report)
+    {
+        // Posted from another thread, so one can still arrive after the install has ended.
+        if (_installingGameId != gameId)
+        {
+            return;
+        }
+
+        _installingProgress = report.Phase == InstallPhase.Done ? null : report;
+
+        if (Detail?.Game.Id == gameId)
+        {
+            Progress = _installingProgress;
+        }
+    }
+
+    /// <summary>The next page to load starts installing as soon as it knows what to install.</summary>
+    public void InstallWhenLoaded() => _installWhenLoaded = true;
+
+    /// <summary>
+    /// Back from another application: the permission may have been granted, and the game may have
+    /// been removed from the phone's own settings.
+    /// </summary>
+    public async Task ResumeAsync()
+    {
+        if (Detail is null)
+        {
+            return;
+        }
+
+        if (!IsWorking)
+        {
+            Installed = await ReloadInstalledAsync().ConfigureAwait(true);
+        }
+
+        if (NeedsInstallPermission && _permission.IsGranted)
+        {
+            NeedsInstallPermission = false;
+            InstallCommand.Execute(null);
+        }
+    }
+
+    [RelayCommand]
+    private void GrantInstallPermission() => _permission.Request();
+
+    [RelayCommand]
+    private void DeclineInstallPermission() => NeedsInstallPermission = false;
 
     private async Task<InstalledGame?> ReloadInstalledAsync() =>
         Detail is null ? null : await _installs.FindAsync(Detail.Game.Id).ConfigureAwait(true);
@@ -1076,6 +1193,8 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
     public void ResetForAccountChange()
     {
         _installCancellation?.Cancel();
+        _installWhenLoaded = false;
+        NeedsInstallPermission = false;
 
         Detail = null;
         Installed = null;
@@ -1119,10 +1238,14 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
         OnPropertyChanged(nameof(HasInstallableBuild));
         OnPropertyChanged(nameof(CanDownload));
         OnPropertyChanged(nameof(DownloadSize));
+        OnPropertyChanged(nameof(InstallLabel));
+        OnPropertyChanged(nameof(IsApplying));
         OnPropertyChanged(nameof(IsInstalled));
         OnPropertyChanged(nameof(IsBroken));
         OnPropertyChanged(nameof(HasUpdate));
         OnPropertyChanged(nameof(IsWorking));
+        OnPropertyChanged(nameof(IsInstallingAnother));
+        OnPropertyChanged(nameof(MustWaitForAnother));
         OnPropertyChanged(nameof(CanInstall));
         OnPropertyChanged(nameof(CanUpdate));
         OnPropertyChanged(nameof(CanUninstall));

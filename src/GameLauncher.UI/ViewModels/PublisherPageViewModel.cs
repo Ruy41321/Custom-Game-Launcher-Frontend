@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using GameLauncher.Core.Api;
 using GameLauncher.Core.Localization;
 using GameLauncher.Core.Models;
+using GameLauncher.Core.Platform;
 using GameLauncher.UI.Services;
 
 namespace GameLauncher.UI.ViewModels;
@@ -17,6 +18,7 @@ public sealed partial class PublisherPageViewModel
 {
     private readonly IPublisherApi _publishers;
     private readonly IImageProvider _images;
+    private readonly IRuntimePlatform _platform;
 
     /// <summary>Whose page was asked for, which is known before it has loaded.</summary>
     private string _publisherId = string.Empty;
@@ -39,11 +41,13 @@ public sealed partial class PublisherPageViewModel
         IApiErrorPresenter errors,
         ILocalizationService localization,
         IImageProvider images,
+        IRuntimePlatform platform,
         TimeProvider time)
         : base(errors, localization, time)
     {
         _publishers = publishers;
         _images = images;
+        _platform = platform;
         localization.LanguageChanged += (_, _) => OnPropertyChanged(nameof(Products));
     }
 
@@ -141,7 +145,8 @@ public sealed partial class PublisherPageViewModel
             new GameQuery { Category = Filter, Page = page },
             cancellationToken);
 
-    protected override StoreCardViewModel CreateCard(Game item) => new(item);
+    protected override StoreCardViewModel CreateCard(Game item) =>
+        new(item, _platform.Platform);
 
     protected override Task LoadPictureAsync(
         StoreCardViewModel card, CancellationToken cancellationToken) =>

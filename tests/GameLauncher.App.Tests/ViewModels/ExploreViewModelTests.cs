@@ -3,6 +3,7 @@ using GameLauncher.App.ViewModels;
 using GameLauncher.Core.Api;
 using GameLauncher.Core.Localization;
 using GameLauncher.Core.Models;
+using GameLauncher.Core.Platform;
 using GameLauncher.UI.Services;
 using GameLauncher.UI.ViewModels;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -19,6 +20,7 @@ public sealed class ExploreViewModelTests
         new("en");
 
     private readonly IImageProvider _images = Substitute.For<IImageProvider>();
+    private readonly IRuntimePlatform _platform = Substitute.For<IRuntimePlatform>();
 
     private readonly FakeTimeProvider _clock =
         new(new DateTimeOffset(2026, 8, 5, 12, 0, 0, TimeSpan.Zero));
@@ -39,6 +41,7 @@ public sealed class ExploreViewModelTests
             new ApiErrorPresenter(_localization, NullLogger<ApiErrorPresenter>.Instance),
             _localization,
             _images,
+            _platform,
             _clock);
 
     private static PagedResult<Game> PageOf(int total, int limit, int offset, params string[] titles) =>
@@ -631,6 +634,7 @@ public sealed class ExploreViewModelTests
             new ApiErrorPresenter(localization, NullLogger<ApiErrorPresenter>.Instance),
             localization,
             _images,
+            _platform,
             _clock);
 
         Assert.Equal("Release date", model.SortOptions[0].Name);
@@ -638,5 +642,43 @@ public sealed class ExploreViewModelTests
         localization.TrySetLanguage("it");
 
         Assert.Equal("Data di uscita", model.SortOptions[0].Name);
+    }
+
+    [Fact]
+    public async Task APhoneStartsFromWhatItCanInstallAndAPcAsksForEverything()
+    {
+        Returns(PageOf(0, 20, 0));
+        await CreateViewModel().LoadAsync(TestContext.Current.CancellationToken);
+        await _catalog.Received(1).ExploreAsync(
+            Arg.Is<GameQuery>(query => query!.Platform == null), Arg.Any<CancellationToken>());
+
+        _platform.Platform.Returns(GamePlatform.Android);
+        ExploreViewModel phone = CreateViewModel();
+        await phone.LoadAsync(TestContext.Current.CancellationToken);
+        await _catalog.Received(1).ExploreAsync(
+            Arg.Is<GameQuery>(query => query!.Platform == GamePlatform.Android),
+            Arg.Any<CancellationToken>());
+
+        phone.OnlyThisPlatform = false;
+        await _catalog.Received(2).ExploreAsync(
+            Arg.Is<GameQuery>(query => query!.Platform == null), Arg.Any<CancellationToken>());
+
+        phone.ResetForAccountChange();
+        Assert.True(phone.OnlyThisPlatform);
+    }
+
+    [Theory]
+    [InlineData("windows,linux", true)]
+    [InlineData("windows,android", false)]
+    [InlineData("", false)]
+    public void ACardSaysWhenItsGameRunsElsewhere(string platforms, bool elsewhere)
+    {
+        Game game = new()
+        {
+            Platforms = platforms.Split(',', StringSplitOptions.RemoveEmptyEntries),
+        };
+
+        Assert.Equal(elsewhere, new StoreCardViewModel(game, GamePlatform.Android).IsElsewhere);
+        Assert.False(new StoreCardViewModel(game).IsElsewhere);
     }
 }

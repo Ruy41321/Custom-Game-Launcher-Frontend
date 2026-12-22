@@ -1,0 +1,17 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:GameLauncher.Mobile"
+             x:Class="GameLauncher.Mobile.MobileApp"
+             RequestedThemeVariant="Dark">
+
+  <Application.DataTemplates>
+    <local:MobileViewLocator />
+  </Application.DataTemplates>
+
+  <Application.Styles>
+    <FluentTheme />
+    <StyleInclude Source="avares://GameLauncher.UI/Styles/Shared.axaml" />
+    <StyleInclude Source="avares://GameLauncher.Mobile/Styles/Mobile.axaml" />
+  </Application.Styles>
+
+</Application>

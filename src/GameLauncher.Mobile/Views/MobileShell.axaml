@@ -1,0 +1,69 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:GameLauncher.UI.Localization;assembly=GameLauncher.UI"
+             xmlns:vm="clr-namespace:GameLauncher.UI.ViewModels;assembly=GameLauncher.UI"
+             x:Class="GameLauncher.Mobile.Views.MobileShell"
+             x:DataType="vm:MainWindowViewModel">
+
+  <Grid RowDefinitions="Auto,*,Auto" Background="{DynamicResource SystemRegionBrush}">
+
+    <!-- A newer launcher: announced, and installed only when somebody presses. -->
+    <Border Grid.Row="0" Padding="16,12" IsVisible="{Binding UpdateAvailable}"
+            Background="{DynamicResource SystemControlBackgroundListLowBrush}">
+      <StackPanel Spacing="6">
+        <TextBlock Text="{Binding UpdateHeadline}" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <TextBlock Classes="note" Text="{Binding UpdateNotes}" MaxLines="3" TextTrimming="CharacterEllipsis"
+                   IsVisible="{Binding UpdateNotes, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <TextBlock Classes="note" Text="{Binding UpdateStatus}" IsVisible="{Binding UpdateStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <WrapPanel ItemSpacing="10" LineSpacing="6">
+          <Button Classes="accent" Content="{loc:Tr Update.Download}" Command="{Binding DownloadUpdateCommand}" />
+          <Button Content="{loc:Tr Update.Dismiss}" Command="{Binding DismissUpdateCommand}" />
+        </WrapPanel>
+      </StackPanel>
+    </Border>
+
+    <ContentControl Grid.Row="1" Content="{Binding CurrentPage}" />
+
+    <!-- The offline visit has no account and one page; what it needs is the way out. -->
+    <Border Grid.Row="2" Padding="16,8" IsVisible="{Binding IsOfflineGuest}"
+            Background="{DynamicResource SystemControlBackgroundAltHighBrush}">
+      <Button Classes="wide" Content="{loc:Tr Auth.SignIn}" Command="{Binding ShowLoginCommand}" />
+    </Border>
+
+    <Border x:Name="NavigationBar" Grid.Row="2" IsVisible="{Binding CanNavigate}"
+            Background="{DynamicResource SystemControlBackgroundAltHighBrush}">
+      <UniformGrid Rows="1">
+        <Button Classes="nav" Classes.current="{Binding Section, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:ShellSection.Library}}"
+                AutomationProperties.Name="{loc:Tr Nav.Library}" Command="{Binding ShowLibraryCommand}">
+          <StackPanel Spacing="4">
+            <Path Data="M4,4 V20 M9,4 V20 M14,5 L19,20" />
+            <TextBlock Text="{loc:Tr Nav.Library}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+        </Button>
+        <Button Classes="nav" Classes.current="{Binding Section, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:ShellSection.Explore}}"
+                AutomationProperties.Name="{loc:Tr Nav.Explore}" Command="{Binding ShowExploreCommand}">
+          <StackPanel Spacing="4">
+            <Path Data="M3,12 A9,9 0 1 0 21,12 A9,9 0 1 0 3,12 M15.5,8.500 L13.5,13.5 L8.5,15.5 L10.5,10.5 Z" />
+            <TextBlock Text="{loc:Tr Nav.Explore}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+        </Button>
+        <Button Classes="nav" Classes.current="{Binding Section, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:ShellSection.Publishers}}"
+                AutomationProperties.Name="{loc:Tr Nav.Publishers}" Command="{Binding ShowPublishersCommand}"
+                IsVisible="{Binding CanBrowsePublishers}">
+          <StackPanel Spacing="4">
+            <Path Data="M5.5,8 A3.5,3.5 0 1 0 12.5,8 A3.5,3.5 0 1 0 5.5,8 M3,20 C3,16.500 5.5,14 9,14 C12.5,14 15,16.5 15,20 M16,5 A3.5,3.5 0 0 1 16,11.5 M18,14.500 C20,15.3 21,17.3 21,20" />
+            <TextBlock Text="{loc:Tr Nav.Publishers}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+        </Button>
+        <Button Classes="nav" Classes.current="{Binding Section, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:ShellSection.Settings}}"
+                AutomationProperties.Name="{loc:Tr Nav.Settings}" Command="{Binding ShowSettingsCommand}">
+          <StackPanel Spacing="4">
+            <Path Data="M4,7 H14 M18,7 H20 M4,17 H6 M10,17 H20 M14,7 A2,2 0 1 0 18,7 A2,2 0 1 0 14,7 M6,17 A2,2 0 1 0 10,17 A2,2 0 1 0 6,17" />
+            <TextBlock Text="{loc:Tr Nav.Settings}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+        </Button>
+      </UniformGrid>
+    </Border>
+  </Grid>
+
+</UserControl>

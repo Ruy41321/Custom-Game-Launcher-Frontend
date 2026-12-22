@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using GameLauncher.Core.Api;
 using GameLauncher.Core.Localization;
 using GameLauncher.Core.Models;
+using GameLauncher.Core.Platform;
 using GameLauncher.UI.Services;
 
 namespace GameLauncher.UI.ViewModels;
@@ -23,7 +24,14 @@ public sealed partial class SortOption(GameSort sort, string resourceKey, ILocal
 /// One result in Explore. Nothing but the game and its cover: what this machine has of it is
 /// the library's question, and asking it here would mean a disk lookup per card.
 /// </summary>
-public sealed class StoreCardViewModel(Game game) : GameCoverCardViewModel(game);
+public sealed class StoreCardViewModel(Game game, GamePlatform? platform = null)
+    : GameCoverCardViewModel(game)
+{
+    /// <summary>Said on the card rather than after opening it.</summary>
+    public bool IsElsewhere => platform is { } here && !Game.RunsOn(here);
+
+    public bool IsOther => Game.Category == GameCategory.Other;
+}
 
 /// <summary>
 /// The store front. Paging, sorting and searching are all the server's decisions — this only
@@ -36,6 +44,7 @@ public sealed partial class ExploreViewModel
     private readonly ILibraryApi _library;
     private readonly IServerCapabilityProvider _capabilities;
     private readonly IImageProvider _images;
+    private readonly GamePlatform _platform;
 
     /// <summary>
     /// An identifier typed by hand, for a game this list will never contain. An unlisted game is
@@ -54,6 +63,9 @@ public sealed partial class ExploreViewModel
     /// games, and somebody who once looked for a tool has not asked for it to stop being so.
     /// </summary>
     [ObservableProperty]
+    private bool _onlyThisPlatform;
+
+    [ObservableProperty]
     private bool _includeOther;
 
     /// <summary>Whether the server has categories, and so whether the filter means anything.</summary>
@@ -71,6 +83,7 @@ public sealed partial class ExploreViewModel
         IApiErrorPresenter errors,
         ILocalizationService localization,
         IImageProvider images,
+        IRuntimePlatform platform,
         TimeProvider time)
         : base(errors, localization, time)
     {
@@ -78,6 +91,8 @@ public sealed partial class ExploreViewModel
         _library = library;
         _capabilities = capabilities;
         _images = images;
+        _platform = platform.Platform;
+        _onlyThisPlatform = FiltersByPlatform;
 
         SortOptions =
         [
@@ -153,6 +168,12 @@ public sealed partial class ExploreViewModel
         }
     }
 
+    /// <summary>
+    /// A phone starts from what it can install. Most of a catalog is for PCs, and a list of games
+    /// that end in "not for this phone" is not worth opening on.
+    /// </summary>
+    private bool FiltersByPlatform => _platform == GamePlatform.Android;
+
     protected override async Task<PagedResult<Game>> RequestAsync(
         int page, CancellationToken cancellationToken)
     {
@@ -163,6 +184,7 @@ public sealed partial class ExploreViewModel
                     Search = SearchText,
                     Sort = SelectedSort.Sort,
                     Category = IncludeOther ? CategoryFilter.All : CategoryFilter.Unspecified,
+                    Platform = OnlyThisPlatform ? _platform : null,
                     Page = page,
                 },
                 cancellationToken)
@@ -177,13 +199,15 @@ public sealed partial class ExploreViewModel
         return result;
     }
 
-    protected override StoreCardViewModel CreateCard(Game item) => new(item);
+    protected override StoreCardViewModel CreateCard(Game item) => new(item, _platform);
 
     protected override Task LoadPictureAsync(
         StoreCardViewModel card, CancellationToken cancellationToken) =>
         card.LoadCoverAsync(_images, cancellationToken);
 
     partial void OnSelectedSortChanged(SortOption value) => ReloadUnlessResetting();
+
+    partial void OnOnlyThisPlatformChanged(bool value) => ReloadUnlessResetting();
 
     partial void OnIncludeOtherChanged(bool value) => ReloadUnlessResetting();
 
@@ -198,6 +222,7 @@ public sealed partial class ExploreViewModel
         {
             SelectedSort = SortOptions[0];
             IncludeOther = false;
+            OnlyThisPlatform = FiltersByPlatform;
         });
     }
 }

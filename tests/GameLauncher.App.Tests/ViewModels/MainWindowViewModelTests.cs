@@ -120,11 +120,12 @@ public sealed class MainWindowViewModelTests
                 errors,
                 _localization,
                 _images,
+                runtime,
                 new FakeTimeProvider(DateTimeOffset.UnixEpoch)),
             new PublishersViewModel(
                 _publishers, errors, _localization, _images, TimeProvider.System),
             new PublisherPageViewModel(
-                _publishers, errors, _localization, _images, TimeProvider.System),
+                _publishers, errors, _localization, _images, runtime, TimeProvider.System),
             new LibraryViewModel(
                 _library,
                 _libraryCache,
@@ -152,6 +153,7 @@ public sealed class MainWindowViewModelTests
                 Substitute.For<IFileBrowser>(),
                 Substitute.For<IFolderPicker>(),
                 _settings,
+                new InstallConsentNotNeeded(),
                 TimeProvider.System),
             new SettingsViewModel(
                 _settings,
@@ -1021,5 +1023,42 @@ public sealed class MainWindowViewModelTests
         Assert.NotNull(shell.GameDetail.Detail);
 
         return shell;
+    }
+
+    [Fact]
+    public async Task ThePhonesBackKeyWalksHomeAndThenLeaves()
+    {
+        MainWindowViewModel shell = CreateShell(publishes: false);
+        Assert.False(shell.HandleBack());
+
+        await shell.ShowExploreCommand.ExecuteAsync(null);
+        Assert.Equal(ShellSection.Explore, shell.Section);
+        shell.Explore.OpenGameCommand.Execute(new StoreCardViewModel(new Game { Id = "g1" }));
+        Assert.Equal(ShellSection.Explore, shell.Section);
+
+        // A video covers the page, so Back takes the video away and not the page.
+        shell.GameDetail.PlayingVideo = new MediaCardViewModel(new GameMedia());
+        Assert.True(shell.HandleBack());
+        Assert.False(shell.GameDetail.IsPlayingVideo);
+        Assert.Same(shell.GameDetail, shell.CurrentPage);
+
+        Assert.True(shell.HandleBack());
+        Assert.Same(shell.Explore, shell.CurrentPage);
+        Assert.True(shell.HandleBack());
+        Assert.Same(shell.Library, shell.CurrentPage);
+        Assert.False(shell.HandleBack());
+    }
+
+    [Fact]
+    public async Task ComingBackBeforeTheStartHasFinishedChecksNothing()
+    {
+        MainWindowViewModel shell = CreateShell();
+
+        await shell.ResumeAsync();
+        Assert.Empty(_installations.ReceivedCalls());
+
+        await shell.InitializeAsync(TestContext.Current.CancellationToken);
+        await shell.ResumeAsync();
+        await _installations.Received(2).RecoverAsync(Arg.Any<CancellationToken>());
     }
 }

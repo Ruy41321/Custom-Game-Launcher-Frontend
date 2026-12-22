@@ -21,7 +21,8 @@ public sealed partial class GameCardViewModel(
     Game game,
     InstalledGame? install,
     IGameLauncher games,
-    ILocalizationService localization) : GameCoverCardViewModel(game)
+    ILocalizationService localization,
+    bool runsHere = true) : GameCoverCardViewModel(game)
 {
     [ObservableProperty]
     private InstalledGame? _install = install;
@@ -80,6 +81,15 @@ public sealed partial class GameCardViewModel(
     /// Same rule as the game page: a game cannot leave the library while its files are on this
     /// disk, because what is left is an install the account no longer owns and cannot update.
     /// </summary>
+    public bool RunsHere { get; } = runsHere;
+
+    public bool ShowInstall => Install is null && RunsHere && CanOpenDetails;
+
+    public bool IsElsewhere => Install is null && !RunsHere;
+
+    /// <summary>An update, or a damaged install that installing again repairs.</summary>
+    public bool ShowUpdate => (MustUpdateBeforePlaying || IsBroken) && CanOpenDetails;
+
     public bool CanRemove => Install is null;
 
     /// <summary>
@@ -109,6 +119,9 @@ public sealed partial class GameCardViewModel(
         OnPropertyChanged(nameof(ShowPlay));
         OnPropertyChanged(nameof(ShowOpen));
         OnPropertyChanged(nameof(MustUpdateBeforePlaying));
+        OnPropertyChanged(nameof(ShowInstall));
+        OnPropertyChanged(nameof(IsElsewhere));
+        OnPropertyChanged(nameof(ShowUpdate));
         OnPropertyChanged(nameof(CanRemove));
         OnPropertyChanged(nameof(StatusText));
         OnPropertyChanged(nameof(HasStatus));
@@ -215,7 +228,21 @@ public sealed partial class LibraryViewModel : ViewModelBase, IAccountScopedPage
 
     public event EventHandler<string>? GameSelected;
 
+    /// <summary>"Install" and "update" on a card: the page opens and starts by itself.</summary>
+    public event EventHandler<string>? InstallRequested;
+
     public ObservableCollection<GameCardViewModel> Games { get; } = [];
+
+    /// <summary>The same cards in the two halves a phone shows them in.</summary>
+    public IReadOnlyList<GameCardViewModel> OnThisDevice =>
+        [.. Games.Where(card => card.Install is not null)];
+
+    public IReadOnlyList<GameCardViewModel> NotOnThisDevice =>
+        [.. Games.Where(card => card.Install is null)];
+
+    public bool HasGamesHere => Games.Any(card => card.Install is not null);
+
+    public bool HasGamesToInstall => Games.Any(card => card.Install is null);
 
     public bool IsEmpty => !IsBusy && Games.Count == 0 && ErrorMessage is null && _hasLoaded;
 
@@ -271,6 +298,7 @@ public sealed partial class LibraryViewModel : ViewModelBase, IAccountScopedPage
         {
             ErrorMessage = _errors.Describe(exception);
             Games.Clear();
+            RaiseLists();
         }
         finally
         {
@@ -280,6 +308,43 @@ public sealed partial class LibraryViewModel : ViewModelBase, IAccountScopedPage
 
         await LoadCoversAsync(cancellationToken).ConfigureAwait(true);
         await CheckForUpdatesAsync(cancellationToken).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Reads again what is installed and nothing else: coming back from a game's page is no
+    /// reason to empty the list and ask the server for it.
+    /// </summary>
+    public async Task RefreshInstallsAsync(CancellationToken cancellationToken = default)
+    {
+        if (!_hasLoaded || IsBusy)
+        {
+            return;
+        }
+
+        Dictionary<string, InstalledGame> installed = (await _installs
+            .GetAllAsync(cancellationToken).ConfigureAwait(true))
+            .ToDictionary(install => install.GameId, StringComparer.Ordinal);
+
+        if (installed.Keys.Except(Games.Select(card => card.Game.Id)).Any())
+        {
+            await LoadAsync(cancellationToken).ConfigureAwait(true);
+            return;
+        }
+
+        foreach (GameCardViewModel card in Games)
+        {
+            InstalledGame? now = installed.GetValueOrDefault(card.Game.Id);
+
+            // What was pending was an update to the build that is no longer the installed one.
+            if (now?.BuildId != card.Install?.BuildId)
+            {
+                card.HasUpdate = false;
+            }
+
+            card.Install = now;
+        }
+
+        RaiseLists();
     }
 
     /// <summary>
@@ -423,12 +488,15 @@ public sealed partial class LibraryViewModel : ViewModelBase, IAccountScopedPage
         foreach (Game game in games)
         {
             byGameId.TryGetValue(game.Id, out InstalledGame? install);
-            Games.Add(new GameCardViewModel(game, install, _games, _localization)
+            Games.Add(new GameCardViewModel(
+                game, install, _games, _localization, game.RunsOn(_platform.Platform))
             {
                 // Decided here because the card cannot know it: the game page needs a server.
                 CanOpenDetails = !offline,
             });
         }
+
+        RaiseLists();
     }
 
     /// <summary>
@@ -449,7 +517,16 @@ public sealed partial class LibraryViewModel : ViewModelBase, IAccountScopedPage
         IsBusy = false;
         IsOffline = false;
         _hasLoaded = false;
+        RaiseLists();
+    }
+
+    private void RaiseLists()
+    {
         OnPropertyChanged(nameof(IsEmpty));
+        OnPropertyChanged(nameof(OnThisDevice));
+        OnPropertyChanged(nameof(NotOnThisDevice));
+        OnPropertyChanged(nameof(HasGamesHere));
+        OnPropertyChanged(nameof(HasGamesToInstall));
     }
 
     partial void OnIsOfflineChanged(bool value)
@@ -468,6 +545,16 @@ public sealed partial class LibraryViewModel : ViewModelBase, IAccountScopedPage
     {
         _reachability.RetryNow();
         await LoadAsync(cancellationToken).ConfigureAwait(true);
+    }
+
+    [RelayCommand]
+    private void InstallGame(GameCardViewModel? card)
+    {
+        if (card is { CanOpenDetails: true, RunsHere: true })
+        {
+            InstallRequested?.Invoke(
+                this, card.Game.Slug.Length > 0 ? card.Game.Slug : card.Game.Id);
+        }
     }
 
     [RelayCommand]
@@ -527,7 +614,7 @@ public sealed partial class LibraryViewModel : ViewModelBase, IAccountScopedPage
             // second round trip would make the list flicker for no new information. The files
             // stay on disk — losing the licence is not the same as asking for the space back.
             Games.Remove(card);
-            OnPropertyChanged(nameof(IsEmpty));
+            RaiseLists();
         }
         catch (ApiException exception)
         {

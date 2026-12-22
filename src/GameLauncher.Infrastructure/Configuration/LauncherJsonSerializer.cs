@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 namespace GameLauncher.Infrastructure.Configuration;
 
 /// <summary>Shared JSON conventions, so config files and API payloads never disagree.</summary>
-internal static class LauncherJsonSerializer
+public static class LauncherJsonSerializer
 {
     public static readonly JsonSerializerOptions Options = new()
     {

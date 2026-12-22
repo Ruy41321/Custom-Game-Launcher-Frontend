@@ -98,3 +98,46 @@ jobs:
           dotnet publish src/GameLauncher.App/GameLauncher.App.csproj \
             -c Release -r ${{ matrix.rid }} --self-contained \
             -o artifacts/${{ matrix.rid }}
+
+  # On its own because the project is outside the solution: it needs the android workload and an
+  # SDK, which nothing else here does.
+  android:
+    name: Android launcher
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-android-${{ hashFiles('**/Directory.Packages.props', '**/*.csproj') }}
+          restore-keys: nuget-android-
+
+      - run: dotnet workload install android
+
+      - run: dotnet restore src/GameLauncher.Android
+
+      - name: Verify formatting
+        run: dotnet format src/GameLauncher.Android --verify-no-changes --no-restore
+
+      # The release script itself, with a key that lives as long as this job. It proves that the
+      # APK builds, signs and verifies without a real key ever being on a runner.
+      - name: Package with a throwaway key
+        run: |
+          export ANDROID_KEYSTORE="$RUNNER_TEMP/throwaway.keystore"
+          export ANDROID_KEY_ALIAS=ci
+          export ANDROID_KEYSTORE_PASSWORD="$(openssl rand -hex 16)"
+          keytool -genkeypair -keystore "$ANDROID_KEYSTORE" -alias "$ANDROID_KEY_ALIAS" \
+            -keyalg RSA -keysize 2048 -validity 1 -dname "CN=CI" \
+            -storepass "$ANDROID_KEYSTORE_PASSWORD" -keypass "$ANDROID_KEYSTORE_PASSWORD"
+          scripts/package-android.sh

@@ -1,4 +1,5 @@
 using System.Text;
+using GameLauncher.Core.Models;
 using GameLauncher.Core.Updates;
 
 namespace GameLauncher.Core.Tests.Updates;
@@ -31,6 +32,21 @@ public sealed class ReleaseDocumentTests
             Encoding.UTF8.GetBytes("<html>proxy says no</html>"), out _, out string problem));
 
         Assert.NotEmpty(problem);
+    }
+
+    // A platform the launcher asks about and cannot read is one it never updates on, silently.
+    [Fact]
+    public void EveryPlatformTheLauncherRunsOnIsReadable()
+    {
+        foreach (GamePlatform platform in Enum.GetValues<GamePlatform>())
+        {
+            string name = ReleaseTargets.NameOf(platform);
+            string document = ReleaseSigningFixture.CanonicalDocument.Replace(
+                "\"platform\":\"windows\"", $"\"platform\":\"{name}\"", StringComparison.Ordinal);
+
+            Assert.True(TryParse(document, out ReleaseDocument? release));
+            Assert.Equal(name, release!.Platform);
+        }
     }
 
     // A schema this launcher predates is not something to guess at: the fields it does not

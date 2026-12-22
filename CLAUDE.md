@@ -44,6 +44,9 @@ src/GameLauncher.UI              What every head shares: the player's view model
 src/GameLauncher.App             The desktop: Views/, windows, dialogs, LibVLC, publishing.
                                  Composition root.
 
+src/GameLauncher.Mobile          The phone's views and composition root, on plain .NET.
+src/GameLauncher.Android         What only Android can do. Not in the solution (D86).
+
 src/GameLauncher.Updater         Small standalone executable that replaces the installation
                                  while the launcher is closed, relaunches it, and puts the
                                  old one back if it does not start. References Core only,
@@ -52,6 +55,7 @@ src/GameLauncher.Updater         Small standalone executable that replaces the i
 tests/GameLauncher.Core.Tests
 tests/GameLauncher.Infrastructure.Tests
 tests/GameLauncher.App.Tests            View models, exercised as plain objects.
+tests/GameLauncher.Mobile.Tests         Every phone page, built and laid out at a phone's width.
 tests/GameLauncher.Updater.Tests        The swap against real directories, with the
                                         launcher substituted.
 ```
@@ -162,6 +166,8 @@ belongs in Infrastructure behind an interface declared in Core.
 | D83 | **The publishing form reads an APK itself, and asks for Android builds by name** | The server takes an Android build's package, version code and signer as declared (its D66), so something has to read them, and typing a certificate hash is not something a person does. `ApkReader` is a few hundred lines in Core over a `Stream`, tested against packages the real Android tools made and against damaged copies of them. It never verifies the signature: the phone does that on the real file. `GET /games/{id}` now says which platforms this client can parse, because a server that sent an Android build to an older launcher would make the whole document unreadable to it. `BuildCapabilities.Platforms` is text for the same reason. | Shelling out to `aapt2` and `apksigner` (an Android SDK on every publisher's PC); a NuGet APK parser (a dependency for four fields, none maintained); fields typed by hand (a hash nobody can check); reading unknown enum names as a default (a build shown under the wrong platform) |
 | D84 | **Publisher pages: one paged list under three pages, a way back that can ask again, and nothing offered that the server did not name** | Explore's paging rules (supersede, debounce, append without clearing, read the end from the total) are what a second list gets wrong, so they moved to `PagedListViewModel` and the publishers and a publisher's products use the same ones. A game leads to its publisher and a publisher to another game, and each is one page showing whatever it was last asked, so "back" is a stack of ways to return rather than a remembered page. The section, the author's link, the profile editor and the category choice exist only where `/capabilities` names them, because an older server would ignore a category and list a tool as a game. | A copy of the paging per page (three implementations of D51); a page instance per visit (loses the event wiring and the state D70 resets); sending the category always (silently ignored by an older server) |
 | D85 | **The shared half of the UI is `GameLauncher.UI`, and publishing reaches the shell as something that may not be there** | The phone needs the player's view models and none of the dashboard, the dialogs or LibVLC. The shell was the one place that knew both, so it now takes an optional `PublisherDashboard`, and a head that registers none has no tab and no route to one. `AddLauncherInfrastructure()` is the desktop's composition of `AddPlayerInfrastructure()` with the platform's own services, which a test lists by name. Views are paired with view models explicitly: `Type.GetType` on a rewritten name cannot see another assembly and does not survive trimming. | Linking the source files into a second project (two compilations of one type); a second shell for the phone (two copies of the session and navigation rules); `if (Android)` in the shared view models (each head's difference hidden in the other's code) |
+| D86 | **The phone's launcher is two projects, and the one that needs Android holds nothing that can be tested without it** | `GameLauncher.Mobile` is plain .NET in the solution, so its pages get the test D68 exists for, and the shell they run in is resolved from the real composition. `GameLauncher.Android` implements interfaces from Core and stays out of the solution, because building the desktop should not require a workload, an SDK and a JDK; CI builds and formats it in its own job. arm64 only: every phone worth supporting is. | One Android project (views nothing can open in a test); the project in the solution (every clone needs Android Studio); a second set of view models (two copies of the rules) |
+| D87 | **Installing on Android refuses first and downloads second, and the row follows what Android says** | The server's plan carries the package, version code and signer, so everything `PackageInstaller` would refuse at the end is known at the start. An install in progress is skipped by `RecoverAsync`, which on a phone runs at every return to the launcher and so in the middle of the confirmation screen. The launcher's own signing key, like its application id, is for good, so `package-android.sh` refuses a debug key instead of warning. | Letting Android refuse after the download (minutes of data for an answer already known); a package manager query on every page (the row is the record, and recovery reconciles it); swallowing a decline as an error (declining is an answer) |
 
 ---
 
@@ -432,6 +438,11 @@ a different key and one holding none.
 | **An incremental `dotnet publish` of an Android project can leave the previous APK in the output** | A changed manifest attribute was in `obj/` and not in the `-Signed.apk` that got installed, so a fixed crash kept crashing. Delete `bin/` and the output first, and check with `aapt2 dump xmltree` |
 | **`Avalonia.Android` needs an AppCompat theme on its activity** | `Theme = "@style/Theme.AppCompat.NoActionBar"`; any other theme is an `IllegalStateException` in `onCreate` |
 | **Play Protect interrupts the first install of an APK it has never seen** | It recommends scanning the app, after the system's own confirmation and before the install. The result reaches the launcher only after that, and touching the phone meanwhile makes it `INSTALL_FAILED_VERIFICATION_FAILURE`. An update by the same installer asks nothing |
+| **Android 16 never calls `OnBackPressed`** | Avalonia 12.1.1 listens to it, so Back closed the launcher from every page. `MainActivity` registers an `OnBackPressedCallback` instead, which works on every version |
+| **A native view inside a `ScrollViewer` is not clipped by it** | The video drew over the bottom bar. A `NativeControlHost` belongs in a layer over the page, not in the page |
+| **Something else can own `127.0.0.1:8080` on Windows while `localhost` works** | `localhost` tried `::1` first and reached Docker; `adb reverse` uses `127.0.0.1` and reached a dead WSL port proxy, so the phone saw a server that accepts and never answers. Compare `curl` against both before suspecting the client |
+| **A list of allowed values next to an enum will miss the next value** | `ReleaseDocument` refused `android` after `ReleaseTargets` had learned it, and the launcher silently never updated. It asks `ReleaseTargets` now, and a test walks the enum |
+| **`TextBlock`s in a `Panel` as a button's content leave it nameless to a screen reader** | It is announced as `Avalonia.Controls.Panel`. Two buttons with a `Content` each, one visible at a time |
 
 ---
 
@@ -1383,6 +1394,17 @@ there. The next release should be cut for both, and watched on the Linux machine
   filter, and "back" through list, publisher, game and publisher again.
 - ✅ 1196 assertions on Windows.
 - ⬜ The Android player app itself. The plan is `PIANO-ANDROID.md` beside the repositories.
+
+### The Android launcher — verified on a phone on 2026-12-22
+
+The reasoning is **D86** and **D87**, how it works is in [Documentation/android.md](Documentation/android.md).
+
+- ✅ Sign in, library, Explore, developers, settings, change of password, in-app video
+- ✅ Install, decline, update without a prompt, play, uninstall, on a Galaxy A15 with Android 16
+- ✅ A download that ends in the background becomes a notification, and asks on return
+- ✅ `scripts/package-android.sh` and the CI job that runs it with a throwaway key (the job itself
+  has not run yet: CI runs on `main`)
+- ✅ Wi-Fi only, "Only for Android", and one install at a time, whatever page is open
 
 ### Next up
 

@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text.Json;
+using GameLauncher.Core.Models;
 
 namespace GameLauncher.Core.Updates;
 
@@ -109,9 +110,9 @@ public sealed record ReleaseDocument
             }
 
             if (!Text(root, "platform", out string platform) ||
-                platform is not ("windows" or "linux" or "macos"))
+                !Enum.GetValues<GamePlatform>().Any(known => ReleaseTargets.NameOf(known) == platform))
             {
-                problem = "platform must be 'windows', 'linux' or 'macos'";
+                problem = "platform is not one a launcher is released for";
                 return false;
             }
 

@@ -75,6 +75,7 @@ public static class ServiceCollectionExtensions
         // safe (D24, through UpdateArchiveRules) stay in one place and the helper that runs when
         // nothing can be fixed any more stays small.
         services.AddSingleton<IUpdateInstaller, UpdateInstaller>();
+        services.AddSingleton<IInstallConsent, InstallConsentNotNeeded>();
 
         return services;
     }
@@ -89,6 +90,22 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IApkInspector, ApkInspector>();
         services.AddSingleton<IBuildPackager, DirectoryBuildPackager>();
         services.AddSingleton<IBuildPublisher, BuildPublisher>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Installing, opening and updating through a phone's own installer. The head registers
+    /// <see cref="IDevicePackages"/> and <see cref="IDeviceNetwork"/>.
+    /// </summary>
+    public static IServiceCollection AddAndroidInstallation(
+        this IServiceCollection services, string ownPackageName)
+    {
+        services.AddSingleton<IApkInspector, ApkInspector>();
+        services.AddSingleton<IInstallationService, ApkInstallationService>();
+        services.AddSingleton<IGameLauncher, PackageGameLauncher>();
+        services.AddSingleton<IUpdateInstaller>(provider =>
+            ActivatorUtilities.CreateInstance<ApkUpdateInstaller>(provider, ownPackageName));
 
         return services;
     }

@@ -1,4 +1,5 @@
 using System.Globalization;
+using GameLauncher.Core.Android;
 using GameLauncher.Core.Downloads;
 using GameLauncher.Core.Launching;
 using GameLauncher.Core.Localization;
@@ -42,6 +43,11 @@ public sealed class ApiErrorPresenter(
         if (exception is GameLaunchException launch)
         {
             return localization.Translate("Launch." + launch.Reason);
+        }
+
+        if (exception is PackageInstallException package)
+        {
+            return localization.Translate("Install." + package.Reason);
         }
 
         if (exception is OperationCanceledException)

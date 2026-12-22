@@ -30,6 +30,15 @@ calls it can never make.
 
 ## Android builds
 
+What a phone will and will not accept, before choosing a file:
+
+- **An APK, not an AAB.** An `.aab` is for the Play Store, and no phone installs one.
+- **`arm64-v8a` inside it**, which is what the launcher's phones run.
+- **The same signing key every time**, and never the debug key. Android refuses an update signed
+  by another one, and the player has to uninstall and lose their saves.
+- **A higher version code for each version.**
+
+
 Choosing Android as the platform replaces the directory, executable and arguments with one field:
 the `.apk`. Android is offered only when `/capabilities` lists it in `builds.platforms`.
 

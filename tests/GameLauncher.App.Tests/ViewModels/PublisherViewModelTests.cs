@@ -3,6 +3,7 @@ using GameLauncher.App.ViewModels;
 using GameLauncher.Core.Api;
 using GameLauncher.Core.Localization;
 using GameLauncher.Core.Models;
+using GameLauncher.Core.Platform;
 using GameLauncher.UI.Services;
 using GameLauncher.UI.ViewModels;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -57,7 +58,8 @@ public sealed class PublisherViewModelTests
     };
 
     private PublisherPageViewModel Page() =>
-        new(_publishers, _errors, _localization, _images, TimeProvider.System);
+        new(_publishers, _errors, _localization, _images,
+            Substitute.For<IRuntimePlatform>(), TimeProvider.System);
 
     private ProfileEditorViewModel Editor() =>
         new(_publishers, _capabilities, _errors, _localization, _files, _images);

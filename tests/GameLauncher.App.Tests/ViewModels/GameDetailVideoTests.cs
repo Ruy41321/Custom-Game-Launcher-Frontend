@@ -1,5 +1,6 @@
 using GameLauncher.App.Services;
 using GameLauncher.App.ViewModels;
+using GameLauncher.Core.Android;
 using GameLauncher.Core.Api;
 using GameLauncher.Core.Authentication;
 using GameLauncher.Core.Configuration;
@@ -103,6 +104,7 @@ public sealed class GameDetailVideoTests
             Substitute.For<IFileBrowser>(),
             Substitute.For<IFolderPicker>(),
             SettingsStore(),
+            new InstallConsentNotNeeded(),
             new FakeTimeProvider(Now));
     }
 

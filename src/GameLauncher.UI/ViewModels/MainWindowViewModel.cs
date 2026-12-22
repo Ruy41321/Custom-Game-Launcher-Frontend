@@ -12,6 +12,17 @@ using GameLauncher.UI.Services;
 
 namespace GameLauncher.UI.ViewModels;
 
+/// <summary>What a navigation bar marks as current. A page opened from a list keeps the list's.</summary>
+public enum ShellSection
+{
+    None,
+    Library,
+    Explore,
+    Publishers,
+    Developer,
+    Settings,
+}
+
 /// <summary>
 /// Shell view model. Owns the window title, the language picker, the account state and which
 /// page is showing.
@@ -41,6 +52,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     /// </summary>
     private string? _accountId;
 
+    private bool _hasStarted;
+
     /// <summary>The verified release the banner is about; null when there is nothing to offer.</summary>
     private UpdateCheckResult? _availableUpdate;
 
@@ -64,6 +77,9 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(CanNavigate))]
     [NotifyPropertyChangedFor(nameof(CanBrowsePublishers))]
     private ViewModelBase _currentPage;
+
+    [ObservableProperty]
+    private ShellSection _section;
 
     [ObservableProperty]
     private string _accountName = string.Empty;
@@ -176,6 +192,12 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         ChangePassword.Cancelled += (_, _) => ShowLibraryCommand.Execute(null);
         Explore.GameSelected += async (_, idOrSlug) => await ShowGameAsync(idOrSlug).ConfigureAwait(true);
         Library.GameSelected += async (_, idOrSlug) => await ShowGameAsync(idOrSlug).ConfigureAwait(true);
+
+        Library.InstallRequested += async (_, idOrSlug) =>
+        {
+            GameDetail.InstallWhenLoaded();
+            await ShowGameAsync(idOrSlug).ConfigureAwait(true);
+        };
 
         PublisherPage.GameSelected += async (_, idOrSlug) => await ShowGameAsync(idOrSlug).ConfigureAwait(true);
 
@@ -310,6 +332,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase
             // Nothing here is worth a blank window.
         }
 
+        _hasStarted = true;
+
         // Before signing in, because a report is sent without a session and the crashes worth
         // having are often the ones that happened on the sign-in screen. Never awaited for its
         // result and never able to fail the start: it swallows everything itself.
@@ -409,11 +433,12 @@ public sealed partial class MainWindowViewModel : ViewModelBase
             // id to be gone before it touches a single file.
             _shutdown.Shutdown();
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception)
         {
             // Offered again rather than disarmed: an interrupted transfer, a host serving the
             // wrong bytes and an archive refused for the names inside it are all worth one more
-            // press, and every one of those refusals happens again identically.
+            // press, and every one of those refusals happens again identically. A phone's user
+            // can also decline the system's confirmation, which arrives here as a cancellation.
             SetUpdateStatus(() => _errors.Describe(exception));
             CanDownloadUpdate = true;
         }
@@ -500,7 +525,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     [RelayCommand]
     private async Task ShowLibraryAsync(CancellationToken cancellationToken)
     {
-        ShowList(Library);
+        ShowList(Library, ShellSection.Library);
         await Library.LoadAsync(cancellationToken).ConfigureAwait(true);
         await RefreshPublisherPagesAsync(cancellationToken).ConfigureAwait(true);
     }
@@ -508,7 +533,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     [RelayCommand]
     private async Task ShowExploreAsync(CancellationToken cancellationToken)
     {
-        ShowList(Explore);
+        ShowList(Explore, ShellSection.Explore);
         await Explore.LoadAsync(cancellationToken).ConfigureAwait(true);
         await RefreshPublisherPagesAsync(cancellationToken).ConfigureAwait(true);
     }
@@ -516,7 +541,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     [RelayCommand]
     private async Task ShowPublishersAsync(CancellationToken cancellationToken)
     {
-        ShowList(Publishers);
+        ShowList(Publishers, ShellSection.Publishers);
         await Publishers.LoadAsync(cancellationToken).ConfigureAwait(true);
     }
 
@@ -528,7 +553,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
             return;
         }
 
-        ShowList(Developer);
+        ShowList(Developer, ShellSection.Developer);
         await Developer.LoadAsync(cancellationToken).ConfigureAwait(true);
     }
 
@@ -544,6 +569,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     private async Task ShowSettingsAsync(CancellationToken cancellationToken)
     {
         // Not remembered as the list page: "back" from a game should never land in settings.
+        Section = ShellSection.Settings;
         CurrentPage = Settings;
         await Settings.LoadAsync(cancellationToken).ConfigureAwait(true);
     }
@@ -619,22 +645,91 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     }
 
     /// <summary>A page of the menu, which starts the way back afresh.</summary>
-    private void ShowList(ViewModelBase page)
+    private void ShowList(ViewModelBase page, ShellSection section)
     {
         ForgetHistory();
+        Section = section;
         CurrentPage = page;
         _here = () =>
         {
+            Section = section;
             CurrentPage = page;
-            return Task.CompletedTask;
+
+            // The game behind may have been installed or removed on the way.
+            return page == Library ? Library.RefreshInstallsAsync() : Task.CompletedTask;
         };
+    }
+
+    /// <summary>
+    /// The phone's Back. False means there is nothing to go back to, and the system leaves the
+    /// launcher as it leaves any application.
+    /// </summary>
+    public bool HandleBack()
+    {
+        switch (CurrentPage)
+        {
+            case GameDetailViewModel { NeedsInstallPermission: true }:
+                GameDetail.DeclineInstallPermissionCommand.Execute(null);
+                return true;
+
+            case GameDetailViewModel { IsPlayingVideo: true }:
+                GameDetail.StopVideoCommand.Execute(null);
+                return true;
+
+            case GameDetailViewModel:
+                GameDetail.BackCommand.Execute(null);
+                return true;
+
+            case PublisherPageViewModel:
+                PublisherPage.BackCommand.Execute(null);
+                return true;
+
+            case ChangePasswordViewModel when ChangePassword.CanCancel:
+                ChangePassword.CancelCommand.Execute(null);
+                return true;
+
+            case ExploreViewModel or PublishersViewModel or SettingsViewModel:
+                ShowLibraryCommand.Execute(null);
+                return true;
+
+            default:
+                return false;
+        }
+    }
+
+    /// <summary>
+    /// The launcher is in front again. On a phone everything it knows about what is installed can
+    /// have changed meanwhile.
+    /// </summary>
+    public async Task ResumeAsync()
+    {
+        if (!_hasStarted)
+        {
+            return;
+        }
+
+        try
+        {
+            await _installations.RecoverAsync().ConfigureAwait(true);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return;
+        }
+
+        await GameDetail.ResumeAsync().ConfigureAwait(true);
+
+        if (CurrentPage == Library)
+        {
+            await Library.RefreshInstallsAsync().ConfigureAwait(true);
+        }
     }
 
     private Task GoBackAsync()
     {
         if (!_back.TryPop(out Func<Task>? previous))
         {
-            ShowList(Library);
+            ShowList(Library, ShellSection.Library);
             return Task.CompletedTask;
         }
 

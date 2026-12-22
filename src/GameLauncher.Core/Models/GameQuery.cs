@@ -1,3 +1,5 @@
+using GameLauncher.Core.Updates;
+
 namespace GameLauncher.Core.Models;
 
 /// <summary>
@@ -39,6 +41,9 @@ public sealed record GameQuery
     public CategoryFilter Category { get; init; }
 
     /// <summary>1-based, because that is what the UI shows.</summary>
+    /// <summary>Only games with a build for it. Null asks for everything.</summary>
+    public GamePlatform? Platform { get; init; }
+
     public int Page { get; init; } = 1;
 
     public int PageSize { get; init; } = DefaultPageSize;
@@ -69,6 +74,11 @@ public sealed record GameQuery
                 CategoryFilter.Other => "other",
                 _ => "all",
             });
+        }
+
+        if (Platform is { } platform)
+        {
+            parameters.Add("platform=" + ReleaseTargets.NameOf(platform));
         }
 
         if (Page > 1)

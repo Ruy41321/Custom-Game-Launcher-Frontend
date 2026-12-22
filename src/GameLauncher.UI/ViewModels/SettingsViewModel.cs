@@ -81,6 +81,9 @@ public sealed partial class SettingsViewModel : ViewModelBase, IAccountScopedPag
     [ObservableProperty]
     private bool _sendCrashReports;
 
+    [ObservableProperty]
+    private bool _downloadOnWifiOnly = true;
+
     private const string DefaultTheme = "dark";
 
     public SettingsViewModel(
@@ -172,6 +175,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, IAccountScopedPag
         AskWhereToInstall = _settings.AskWhereToInstall;
         ThemeVariant = _settings.ThemeVariant ?? DefaultTheme;
         SendCrashReports = _settings.SendCrashReports;
+        DownloadOnWifiOnly = _settings.DownloadOnWifiOnly;
         StatusMessage = null;
         ErrorMessage = null;
 
@@ -234,6 +238,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, IAccountScopedPag
             AskWhereToInstall = AskWhereToInstall,
             ThemeVariant = ThemeVariant,
             SendCrashReports = SendCrashReports,
+            DownloadOnWifiOnly = DownloadOnWifiOnly,
         };
 
         await _store.SaveAsync(_settings).ConfigureAwait(true);
@@ -340,6 +345,17 @@ public sealed partial class SettingsViewModel : ViewModelBase, IAccountScopedPag
     /// Saved on the toggle, like the theme and the crash-report consent: a checkbox that needs
     /// a second press to take effect is one somebody will believe they set.
     /// </summary>
+    [RelayCommand]
+    private void ChooseTheme(string? variant) => ThemeVariant = variant ?? DefaultTheme;
+
+    partial void OnDownloadOnWifiOnlyChanged(bool value)
+    {
+        if (value != _settings.DownloadOnWifiOnly)
+        {
+            _ = SaveAsync();
+        }
+    }
+
     partial void OnAskWhereToInstallChanged(bool value)
     {
         if (value != _settings.AskWhereToInstall)

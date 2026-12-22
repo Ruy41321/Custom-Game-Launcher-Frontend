@@ -34,12 +34,7 @@ public sealed class InstallationService(
 
     private const int CopyBufferBytes = 128 * 1024;
 
-    /// <summary>
-    /// How long staging survives without being touched. Long enough that a download
-    /// interrupted over a weekend still resumes for nothing, short enough that an abandoned
-    /// one does not sit on a disk forever.
-    /// </summary>
-    private static readonly TimeSpan AbandonedStagingAge = TimeSpan.FromDays(7);
+    private readonly DownloadStaging _staging = new(paths, logger);
 
     public async Task<InstallResult> InstallAsync(
         InstallRequest request,
@@ -107,7 +102,7 @@ public sealed class InstallationService(
 
         // Only now: staging is what makes a crash during apply recoverable without downloading
         // the build a second time.
-        DiscardStaging(request.Build.Id);
+        _staging.Discard(request.Build.Id);
 
         progress?.Report(new DownloadProgress
         {
@@ -168,14 +163,14 @@ public sealed class InstallationService(
             return new UninstallResult(gameId, 0);
         }
 
-        long freed = DirectorySize(install.InstallDirectory);
+        long freed = DownloadStaging.SizeOf(install.InstallDirectory);
 
         if (Directory.Exists(install.InstallDirectory))
         {
             Directory.Delete(install.InstallDirectory, recursive: true);
         }
 
-        DiscardStaging(install.BuildId);
+        _staging.Discard(install.BuildId);
 
         // The row goes last: a deletion interrupted half way leaves a row pointing at a
         // directory that is partly gone, which reinstalling repairs. A row deleted first would
@@ -213,7 +208,7 @@ public sealed class InstallationService(
                 "{Game} was left mid-install and is recorded as damaged", install.GameSlug);
         }
 
-        long reclaimed = SweepAbandonedStaging(now);
+        long reclaimed = _staging.Sweep(now);
 
         if (unfinished > 0 || reclaimed > 0)
         {
@@ -223,62 +218,6 @@ public sealed class InstallationService(
         }
 
         return new RecoveryReport(unfinished, reclaimed);
-    }
-
-    /// <summary>
-    /// Staging for a download nobody came back for. Swept by age rather than emptied, because
-    /// a partly fetched build is what makes resuming cheap — throwing it away at every start
-    /// would turn an interrupted download into a full one.
-    /// </summary>
-    private long SweepAbandonedStaging(DateTimeOffset now)
-    {
-        string root = paths.DownloadStagingDirectory;
-        if (!Directory.Exists(root))
-        {
-            return 0;
-        }
-
-        long reclaimed = 0;
-
-        foreach (string directory in Directory.EnumerateDirectories(root))
-        {
-            try
-            {
-                if (now - NewestWriteUtc(directory) < AbandonedStagingAge)
-                {
-                    continue;
-                }
-
-                long size = DirectorySize(directory);
-                Directory.Delete(directory, recursive: true);
-                reclaimed += size;
-            }
-            catch (Exception exception) when (
-                exception is IOException or UnauthorizedAccessException)
-            {
-                // Scratch space that will not go is not worth failing a startup over.
-                logger.LogWarning(exception, "Could not sweep staging at {Directory}", directory);
-            }
-        }
-
-        return reclaimed;
-    }
-
-    private static DateTimeOffset NewestWriteUtc(string directory)
-    {
-        DateTimeOffset newest = Directory.GetLastWriteTimeUtc(directory);
-
-        foreach (string path in Directory.EnumerateFiles(
-            directory, "*", SearchOption.AllDirectories))
-        {
-            DateTimeOffset written = File.GetLastWriteTimeUtc(path);
-            if (written > newest)
-            {
-                newest = written;
-            }
-        }
-
-        return newest;
     }
 
     /// <summary>
@@ -645,34 +584,6 @@ public sealed class InstallationService(
             LastVerifiedAt = existing?.LastVerifiedAt,
             LastPlayedAt = existing?.LastPlayedAt,
         };
-
-    private void DiscardStaging(string buildId)
-    {
-        string directory = InstallPaths.StagingForBuild(
-            paths.DownloadStagingDirectory, buildId);
-
-        try
-        {
-            if (Directory.Exists(directory))
-            {
-                Directory.Delete(directory, recursive: true);
-            }
-        }
-        catch (Exception exception) when (
-            exception is IOException or UnauthorizedAccessException)
-        {
-            // Staging is scratch space. Failing an install that has already succeeded because
-            // its leftovers could not be swept would be the wrong trade.
-            logger.LogWarning(exception, "Could not clear staging at {Directory}", directory);
-        }
-    }
-
-    private static long DirectorySize(string directory) =>
-        Directory.Exists(directory)
-            ? Directory
-                .EnumerateFiles(directory, "*", SearchOption.AllDirectories)
-                .Sum(path => new FileInfo(path).Length)
-            : 0;
 
     /// <summary>
     /// Reports on the calling thread. <see cref="System.Progress{T}"/> posts to a captured

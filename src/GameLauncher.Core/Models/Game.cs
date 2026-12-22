@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using GameLauncher.Core.Json;
+using GameLauncher.Core.Updates;
 
 namespace GameLauncher.Core.Models;
 
@@ -70,4 +71,14 @@ public sealed record Game
     public DateTimeOffset UpdatedAt { get; init; }
 
     public Publisher Publisher { get; init; } = new();
+
+    /// <summary>
+    /// Where the game can be played, as text so that a platform this client has never heard of
+    /// is one it ignores. Empty when the server does not say.
+    /// </summary>
+    public IReadOnlyList<string> Platforms { get; init; } = [];
+
+    /// <summary>True unless the server says it runs elsewhere and not here.</summary>
+    public bool RunsOn(GamePlatform platform) =>
+        Platforms.Count == 0 || Platforms.Contains(ReleaseTargets.NameOf(platform));
 }

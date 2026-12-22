@@ -105,13 +105,13 @@
     <value>The server cannot be reached, so signing in is not possible right now. Check your connection and try again.</value>
   </data>
   <data name="Auth.OfflineGamesAvailable" xml:space="preserve">
-    <value>Games already installed on this computer can still be played without signing in.</value>
+    <value>Games already installed on this device can still be played without signing in.</value>
   </data>
   <data name="Auth.ContinueOffline" xml:space="preserve">
     <value>Continue offline</value>
   </data>
   <data name="Status.OfflineNotSignedIn" xml:space="preserve">
-    <value>Offline and not signed in — this is what is installed on this computer, not your whole library</value>
+    <value>Offline and not signed in — this is what is installed on this device, not your whole library</value>
   </data>
   <data name="Status.Connecting" xml:space="preserve">
     <value>Connecting…</value>
@@ -387,7 +387,7 @@
     <value>Versions</value>
   </data>
   <data name="Detail.NoBuildForPlatform" xml:space="preserve">
-    <value>There is no build for this machine yet.</value>
+    <value>There is no build for this device yet.</value>
   </data>
   <data name="Detail.Unreleased" xml:space="preserve">
     <value>Not announced</value>
@@ -465,7 +465,7 @@
     <value>{0} left</value>
   </data>
   <data name="Launch.NotInstalled" xml:space="preserve">
-    <value>It is not installed on this machine.</value>
+    <value>It is not installed on this device.</value>
   </data>
   <data name="Launch.NotPlayable" xml:space="preserve">
     <value>This installation is not finished. Install it again before starting it.</value>
@@ -795,7 +795,7 @@
     <value>Stop</value>
   </data>
   <data name="Detail.VideoUnavailable" xml:space="preserve">
-    <value>Video playback is not available on this machine.</value>
+    <value>Video playback is not available on this device.</value>
   </data>
   <data name="Detail.VideoFailed" xml:space="preserve">
     <value>That video could not be played.</value>
@@ -1108,5 +1108,92 @@
   </data>
   <data name="Error.Validation.BioInvalid" xml:space="preserve">
     <value>The description contains characters that are not allowed.</value>
+  </data>
+  <data name="Install.DeviceTooOld" xml:space="preserve">
+    <value>This game needs a newer version of Android than the one on this phone.</value>
+  </data>
+  <data name="Install.SignatureConflict" xml:space="preserve">
+    <value>An app with the same identity, signed by somebody else, is already on this phone. Uninstall it first; its saves go with it.</value>
+  </data>
+  <data name="Install.Downgrade" xml:space="preserve">
+    <value>This phone already has a newer version of this game, and Android does not replace it with an older one.</value>
+  </data>
+  <data name="Install.WrongPackage" xml:space="preserve">
+    <value>The downloaded app is not the one its developer declared, so it was not installed. Let the developer know.</value>
+  </data>
+  <data name="Install.Incompatible" xml:space="preserve">
+    <value>Android cannot run this game on this phone.</value>
+  </data>
+  <data name="Install.Blocked" xml:space="preserve">
+    <value>The phone's protection blocked the installation.</value>
+  </data>
+  <data name="Install.MobileData" xml:space="preserve">
+    <value>You are on mobile data. Connect to Wi-Fi, or allow mobile data in Settings.</value>
+  </data>
+  <data name="Install.Failed" xml:space="preserve">
+    <value>Android could not complete the installation.</value>
+  </data>
+  <data name="Detail.OtherInstallRunning" xml:space="preserve">
+    <value>Another game is being installed. This one can start when it finishes.</value>
+  </data>
+  <data name="Detail.PermissionTitle" xml:space="preserve">
+    <value>First installation</value>
+  </data>
+  <data name="Detail.PermissionExplain" xml:space="preserve">
+    <value>Android asks you to allow this launcher to install apps. It happens only once. At the end of each download you confirm the installation, and Android may offer to scan the app first.</value>
+  </data>
+  <data name="Detail.PermissionContinue" xml:space="preserve">
+    <value>Continue</value>
+  </data>
+  <data name="Detail.PermissionLater" xml:space="preserve">
+    <value>Not now</value>
+  </data>
+  <data name="Detail.InstallSized" xml:space="preserve">
+    <value>Install, {0}</value>
+  </data>
+  <data name="Detail.ConfirmInstall" xml:space="preserve">
+    <value>Confirm the installation when Android asks.</value>
+  </data>
+  <data name="Detail.UninstallLosesSaves" xml:space="preserve">
+    <value>Uninstalling also deletes the saves kept on this phone.</value>
+  </data>
+  <data name="Detail.About" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="Explore.OnlyAndroid" xml:space="preserve">
+    <value>Android only</value>
+  </data>
+  <data name="Explore.NotForAndroid" xml:space="preserve">
+    <value>PC only</value>
+  </data>
+  <data name="Library.OnThisPhone" xml:space="preserve">
+    <value>On this phone</value>
+  </data>
+  <data name="Library.NotInstalled" xml:space="preserve">
+    <value>Not installed</value>
+  </data>
+  <data name="Notification.Channel" xml:space="preserve">
+    <value>Downloads</value>
+  </data>
+  <data name="Notification.Installing" xml:space="preserve">
+    <value>Installing {0}</value>
+  </data>
+  <data name="Notification.Confirm" xml:space="preserve">
+    <value>{0} is ready. Tap to install it.</value>
+  </data>
+  <data name="Settings.WifiOnly" xml:space="preserve">
+    <value>Download only on Wi-Fi</value>
+  </data>
+  <data name="Settings.WifiOnlyExplain" xml:space="preserve">
+    <value>Nothing is downloaded while you are on mobile data.</value>
+  </data>
+  <data name="Settings.Theme.Dark" xml:space="preserve">
+    <value>Dark</value>
+  </data>
+  <data name="Settings.Theme.Light" xml:space="preserve">
+    <value>Light</value>
+  </data>
+  <data name="Settings.Theme.System" xml:space="preserve">
+    <value>Like the phone</value>
   </data>
 </root>

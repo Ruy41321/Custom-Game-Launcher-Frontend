@@ -105,13 +105,13 @@
     <value>Il server non è raggiungibile, quindi al momento non è possibile accedere. Controlla la connessione e riprova.</value>
   </data>
   <data name="Auth.OfflineGamesAvailable" xml:space="preserve">
-    <value>I giochi già installati su questo computer si possono comunque avviare senza accedere.</value>
+    <value>I giochi già installati su questo dispositivo si possono comunque avviare senza accedere.</value>
   </data>
   <data name="Auth.ContinueOffline" xml:space="preserve">
     <value>Continua offline</value>
   </data>
   <data name="Status.OfflineNotSignedIn" xml:space="preserve">
-    <value>Offline e non connesso — questo è ciò che è installato su questo computer, non tutta la tua libreria</value>
+    <value>Offline e non connesso — questo è ciò che è installato su questo dispositivo, non tutta la tua libreria</value>
   </data>
   <data name="Status.Connecting" xml:space="preserve">
     <value>Connessione in corso…</value>
@@ -387,7 +387,7 @@
     <value>Versioni</value>
   </data>
   <data name="Detail.NoBuildForPlatform" xml:space="preserve">
-    <value>Non c'è ancora una build per questa macchina.</value>
+    <value>Non c'è ancora una build per questo dispositivo.</value>
   </data>
   <data name="Detail.Unreleased" xml:space="preserve">
     <value>Non annunciata</value>
@@ -465,7 +465,7 @@
     <value>{0} rimanenti</value>
   </data>
   <data name="Launch.NotInstalled" xml:space="preserve">
-    <value>Non è installato su questa macchina.</value>
+    <value>Non è installato su questo dispositivo.</value>
   </data>
   <data name="Launch.NotPlayable" xml:space="preserve">
     <value>Questa installazione non è completa. Reinstallala prima di avviarla.</value>
@@ -795,7 +795,7 @@
     <value>Interrompi</value>
   </data>
   <data name="Detail.VideoUnavailable" xml:space="preserve">
-    <value>La riproduzione video non è disponibile su questo computer.</value>
+    <value>La riproduzione video non è disponibile su questo dispositivo.</value>
   </data>
   <data name="Detail.VideoFailed" xml:space="preserve">
     <value>Non è stato possibile riprodurre il video.</value>
@@ -1108,5 +1108,92 @@
   </data>
   <data name="Error.Validation.BioInvalid" xml:space="preserve">
     <value>La descrizione contiene caratteri non ammessi.</value>
+  </data>
+  <data name="Install.DeviceTooOld" xml:space="preserve">
+    <value>Questo gioco richiede una versione di Android più recente di quella del telefono.</value>
+  </data>
+  <data name="Install.SignatureConflict" xml:space="preserve">
+    <value>Su questo telefono c'è già un'app con la stessa identità ma firmata da qualcun altro. Disinstallala prima: i suoi salvataggi andranno persi.</value>
+  </data>
+  <data name="Install.Downgrade" xml:space="preserve">
+    <value>Sul telefono c'è già una versione più recente di questo gioco, e Android non la sostituisce con una più vecchia.</value>
+  </data>
+  <data name="Install.WrongPackage" xml:space="preserve">
+    <value>L'app scaricata non è quella dichiarata dallo sviluppatore, quindi non è stata installata. Avvisa lo sviluppatore.</value>
+  </data>
+  <data name="Install.Incompatible" xml:space="preserve">
+    <value>Android non può eseguire questo gioco su questo telefono.</value>
+  </data>
+  <data name="Install.Blocked" xml:space="preserve">
+    <value>La protezione del telefono ha bloccato l'installazione.</value>
+  </data>
+  <data name="Install.MobileData" xml:space="preserve">
+    <value>Stai usando i dati mobili. Collegati al Wi-Fi, oppure consenti i dati mobili nelle Impostazioni.</value>
+  </data>
+  <data name="Install.Failed" xml:space="preserve">
+    <value>Android non ha potuto completare l'installazione.</value>
+  </data>
+  <data name="Detail.OtherInstallRunning" xml:space="preserve">
+    <value>È in corso l'installazione di un altro gioco. Questo potrà partire quando finisce.</value>
+  </data>
+  <data name="Detail.PermissionTitle" xml:space="preserve">
+    <value>Prima installazione</value>
+  </data>
+  <data name="Detail.PermissionExplain" xml:space="preserve">
+    <value>Android ti chiede di autorizzare questo launcher a installare app. Succede una volta sola. Alla fine di ogni download confermi l'installazione, e Android può proporti di controllare prima l'app.</value>
+  </data>
+  <data name="Detail.PermissionContinue" xml:space="preserve">
+    <value>Continua</value>
+  </data>
+  <data name="Detail.PermissionLater" xml:space="preserve">
+    <value>Non ora</value>
+  </data>
+  <data name="Detail.InstallSized" xml:space="preserve">
+    <value>Installa, {0}</value>
+  </data>
+  <data name="Detail.ConfirmInstall" xml:space="preserve">
+    <value>Conferma l'installazione quando Android lo chiede.</value>
+  </data>
+  <data name="Detail.UninstallLosesSaves" xml:space="preserve">
+    <value>Disinstallando si cancellano anche i salvataggi presenti sul telefono.</value>
+  </data>
+  <data name="Detail.About" xml:space="preserve">
+    <value>Descrizione</value>
+  </data>
+  <data name="Explore.OnlyAndroid" xml:space="preserve">
+    <value>Solo per Android</value>
+  </data>
+  <data name="Explore.NotForAndroid" xml:space="preserve">
+    <value>Solo per PC</value>
+  </data>
+  <data name="Library.OnThisPhone" xml:space="preserve">
+    <value>Su questo telefono</value>
+  </data>
+  <data name="Library.NotInstalled" xml:space="preserve">
+    <value>Da installare</value>
+  </data>
+  <data name="Notification.Channel" xml:space="preserve">
+    <value>Download</value>
+  </data>
+  <data name="Notification.Installing" xml:space="preserve">
+    <value>Installazione di {0}</value>
+  </data>
+  <data name="Notification.Confirm" xml:space="preserve">
+    <value>{0} è pronto. Tocca per installarlo.</value>
+  </data>
+  <data name="Settings.WifiOnly" xml:space="preserve">
+    <value>Scarica solo con il Wi-Fi</value>
+  </data>
+  <data name="Settings.WifiOnlyExplain" xml:space="preserve">
+    <value>Niente viene scaricato mentre usi i dati mobili.</value>
+  </data>
+  <data name="Settings.Theme.Dark" xml:space="preserve">
+    <value>Scuro</value>
+  </data>
+  <data name="Settings.Theme.Light" xml:space="preserve">
+    <value>Chiaro</value>
+  </data>
+  <data name="Settings.Theme.System" xml:space="preserve">
+    <value>Come il telefono</value>
   </data>
 </root>
