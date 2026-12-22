@@ -434,6 +434,8 @@ a different key and one holding none.
 | **A hung backend makes a green suite and a broken launcher look identical** | The offline paths were all present and correct — D29, the install-row fallback, the `ApiErrorCode.Network` catch — and the launcher was still unusable with the server down, because each of them waited 20+ seconds to be reached. Nothing in 1032 tests could see it: a substitute fails instantly. The question a test cannot ask is *how long the wrong answer takes to arrive* |
 | **Killing the launcher by name while somebody is using the machine loses whichever session was last written** | `session.json` is rewritten on every rotation, so `Stop-Process -Name GameLauncher` plus moving that file aside is a race with whatever the maintainer is doing in their own window. Copy it, do the run, and put the copy back — and check *whose* session came back afterwards, because it may not be the one that was set aside |
 | **A launcher started from a stale `bin/Debug` looks exactly like a bug in the code you just wrote** | Half an hour went into "the shell ignores `MustChangePassword`" when the window was running the previous build: `Start-Process` on the exe does not build anything, and the symptoms were a perfectly plausible ordering bug. Build immediately before starting, in the same command, and if a window disagrees with a passing test check `LastWriteTime` on `GameLauncher.dll` before believing the window |
+| **`dotnet test` can print every test as passed and still exit 1** | An exception in a background task that no test awaits fails the run without failing a test: two unarranged substitutes did it, and CI was red with a full count of green. Check the exit code, never the count |
+| **A control that leaves the screen writes null through a two-way `SelectedItem`** | When its `ItemsSource` comes from an ancestor (`$parent[MobileShell]`), the list unresolves first and the box pushes null into the view model. The phone's language box stayed empty until a restart. The setter of a shared property has to refuse null; the shell test in `MobileViewTests` covers it |
 | **`ecdsa.VerifyASN1` in Go takes `(pub, hash, sig)` — the signature is the *last* argument** | Passing `(pub, sig, hash)` compiles, because both are `[]byte`, and every signature fails to verify. On the registry side that showed up as a whole test file going red at once with "signature does not match payload", which reads like a broken signing step rather than two swapped arguments. Worth remembering because .NET's `VerifyData(data, signature, …)` puts them the other way round, and this project now writes both |
 | **A P-256 signature is *not* deterministic, so an ETag derived from one never matches** | ECDSA draws a fresh nonce per signature, so two responses with identical content carry different signatures. The registry's entity tag was derived from the signature while it was signing with Ed25519 — which is deterministic — and switching curve silently turned it into a cache that never hits. It hashes the payload now. Anything derived from a signature is worth checking against this |
 | **Docker Desktop's port forwarder holds a stale network after a failed `compose up`** | The backend's `api` container came up unable to resolve `db` — `Temporary failure in name resolution` on every migration attempt, retrying forever — after one `up` had failed on a port collision. Nothing is wrong with the compose file; `docker compose down` followed by `up` recreates the network and it works. Also: the service registry publishes 8080 and 9090 by default, which are the backend's API and admin ports, so running both stacks at once needs `HOST_PUBLIC_PORT` / `HOST_ADMIN_PORT` in the registry's `.env` |
@@ -1421,6 +1423,16 @@ The reasoning is **D86** and **D87**, how it works is in [Documentation/android.
   any phone but that one
 - ⬜ Production: the server first, then the installers, then the APK. The owner's decision, and
   the APK needs the owner's permanent id and keystore
+
+### The first distribution on three platforms — 2026-12-22
+- ✅ A server from before the Android work upgraded with its data, launchers of the previous version
+  still working against it; the procedure is in `DISTRIBUTING.md` Step 8
+- ✅ The updater's swap on Linux, between two published builds, and its rollback from a launcher that
+  does not start: in an Ubuntu container with a virtual screen, not on a desktop
+- ✅ The phone's launcher against a deployed server over the internet, signed with a real key
+- ⬜ On the phone: a system font at 200% changes nothing. The launcher ignores the setting
+- ⬜ Not tried yet: mobile data, a second phone, a game installed from a deployed server
+- ⬜ The Windows payload carries libvlc for x86 and arm64 as well, about 180 MB nobody loads
 
 ### Next up
 

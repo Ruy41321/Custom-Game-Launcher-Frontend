@@ -506,6 +506,9 @@ resource**: it has to be an `.ico`, and it has to exist when the build runs. Put
 so a clone without one builds exactly as before. The same file is what `installer.iss` gives to
 `SetupIconFile` for the installer's own icon.
 
+On Linux the menu entry's icon is named in `install.sh`, which looks for `assets/logo.png`. If
+yours has another name or another capital letter, change it there too, or the entry has no icon.
+
 An `.ico` holds several sizes; generate it from a **square** source, or whatever tool you use
 will squash a wide logo to fit.
 
@@ -812,6 +815,30 @@ Through the tunnel to <http://localhost:9090/admin>:
 - **Download analytics** — what was fetched, from which version, full or delta.
 - **Crash reports**, if your users opted in, grouped by what is actually the same bug rather than
   by message text.
+
+### Upgrading the server
+
+The server goes first and the launchers after it: a new launcher may ask an old server for routes
+it does not have, while the server keeps answering the launchers already out there.
+
+1. **Back up, off the machine, and restore the copy somewhere empty before you trust it.** The
+   database (`pg_dump -Fc`) and `/data/blobs`, `/data/media`, `/data/launcher`. Compare the row
+   counts; every file's name contains the SHA-256 of its content.
+2. **Keep the image that is running**: `docker tag custom-game-launcher-api:latest
+   custom-game-launcher-api:rollback`. The next build takes the `latest` name away from it.
+3. **Build the new image somewhere else** on a small server. Compiling it needs more memory and
+   disk than running it does; `docker save | ssh <server> docker load` moves the result.
+4. Check out the same commit on the server, then
+   `docker compose -f docker-compose.yml up -d --no-build --no-deps api`. Migrations run at start.
+5. Look at `/health/ready`, sign in, open a game, and open a launcher you have *not* updated.
+
+**Going back** means the old image and a schema it does not know, and it refuses to start on
+migrations it has never heard of. Tag the old image `latest` again and start it with
+`RUN_MIGRATIONS=false` in front of the same command. That works while the migrations only added
+things; read them first.
+
+Over `ssh <server> bash -s < script`, give every `docker compose exec` a `</dev/null`. Otherwise it
+reads the rest of the script as its own input, and the script ends there without an error.
 
 Two safety rules the console enforces, so you cannot lock yourself out: you cannot deactivate
 your own account, and the last active holder of the user-management permission is frozen.
