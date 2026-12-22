@@ -37,7 +37,9 @@
         <StackPanel Orientation="Horizontal" Spacing="24">
           <StackPanel Spacing="2">
             <TextBlock Text="{loc:Tr Detail.Publisher}" Opacity="0.5" FontSize="11" />
-            <TextBlock Text="{Binding PublisherName}" />
+            <TextBlock Text="{Binding PublisherName}" IsVisible="{Binding !CanOpenPublisher}" />
+            <Button Content="{Binding PublisherName}" Classes="link" Padding="0"
+                    Command="{Binding OpenPublisherCommand}" IsVisible="{Binding CanOpenPublisher}" />
           </StackPanel>
           <StackPanel Spacing="2">
             <TextBlock Text="{loc:Tr Detail.ReleaseDate}" Opacity="0.5" FontSize="11" />
@@ -56,7 +58,9 @@
                   Command="{Binding RemoveFromLibraryCommand}"
                   IsVisible="{Binding CanRemoveFromLibrary}" />
           <Button Content="{loc:Tr Library.Play}" Classes="accent"
-                  Command="{Binding PlayCommand}" IsVisible="{Binding CanPlay}" />
+                  Command="{Binding PlayCommand}" IsVisible="{Binding ShowPlay}" />
+          <Button Content="{loc:Tr Library.Open}" Classes="accent"
+                  Command="{Binding PlayCommand}" IsVisible="{Binding ShowOpen}" />
           <Button Content="{loc:Tr Library.Install}" Classes="accent"
                   Command="{Binding InstallCommand}" IsVisible="{Binding CanInstall}" />
           <Button Content="{loc:Tr Library.Update}" Classes="accent"

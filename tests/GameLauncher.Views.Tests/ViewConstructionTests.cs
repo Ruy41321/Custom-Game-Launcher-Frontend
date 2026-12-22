@@ -23,6 +23,8 @@ public sealed class ViewConstructionTests
     [
         typeof(Login),
         typeof(Explore),
+        typeof(Publishers),
+        typeof(PublisherPage),
         typeof(Library),
         typeof(GameDetail),
         typeof(Developer),

@@ -51,6 +51,25 @@ public sealed class CapabilitiesApiClientTests
         Assert.False(capabilities.Mail.Enabled);
     }
 
+    /// <summary>Silence means the feature does not exist, on both keys.</summary>
+    [Theory]
+    [InlineData("""{"apiVersion":"v1"}""", false)]
+    [InlineData(
+        """{"catalog":{"categories":["game","other","song"]},"publishers":{"maxBioLength":300}}""",
+        true)]
+    public async Task CategoriesAndPublisherPagesExistOnlyWhereNamed(string document, bool expected)
+    {
+        var handler = StubHttpMessageHandler.RespondingWith(HttpStatusCode.OK, document);
+        var client = new CapabilitiesApiClient(
+            new HttpClient(handler) { BaseAddress = BaseAddress });
+
+        ServerCapabilities capabilities = await client.GetAsync(
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(expected, capabilities.Catalog.SupportsOther);
+        Assert.Equal(expected, capabilities.Publishers.Supported);
+    }
+
     // The one capability whose fallback is *true*: a server too old to carry the key does send
     // mail, and reading its silence as "no mail" would hide the way back into an account on
     // every deployment that predates the field.

@@ -61,6 +61,8 @@ public sealed class MainWindowViewModelTests
     /// factory: an unconfigured substitute hands back a null result, and the failure would show
     /// up inside the banner instead of in whatever the test was actually about.
     /// </summary>
+    private readonly IPublisherApi _publishers = Substitute.For<IPublisherApi>();
+
     public MainWindowViewModelTests()
     {
         _updates.CheckAsync(Arg.Any<CancellationToken>())
@@ -101,6 +103,7 @@ public sealed class MainWindowViewModelTests
             _updateInstaller,
             _shutdown,
             errors,
+            _capabilities,
             new LoginViewModel(
                 _authentication,
                 _capabilities,
@@ -111,10 +114,15 @@ public sealed class MainWindowViewModelTests
             new ExploreViewModel(
                 _catalog,
                 _library,
+                _capabilities,
                 errors,
                 _localization,
                 _images,
                 new FakeTimeProvider(DateTimeOffset.UnixEpoch)),
+            new PublishersViewModel(
+                _publishers, errors, _localization, _images, TimeProvider.System),
+            new PublisherPageViewModel(
+                _publishers, errors, _localization, _images, TimeProvider.System),
             new LibraryViewModel(
                 _library,
                 _libraryCache,
@@ -189,7 +197,76 @@ public sealed class MainWindowViewModelTests
                 _localization,
                 Substitute.For<IFilePicker>(),
                 _images),
-            new GameDevlogViewModel(_catalog, publishing, errors, _localization));
+            new GameDevlogViewModel(_catalog, publishing, errors, _localization),
+            new ProfileEditorViewModel(
+                _publishers,
+                capabilities,
+                errors,
+                _localization,
+                Substitute.For<IFilePicker>(),
+                _images));
+    }
+
+    /// <summary>A game leads to who made it, and they to their other games. Every step comes back.</summary>
+    [Fact]
+    public async Task BackRetracesTheWayThroughGamesAndPublishers()
+    {
+        MainWindowViewModel shell = CreateShell();
+        _catalog.GetGameAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(call => new GameDetail
+            {
+                Game = new Game
+                {
+                    Id = call.ArgAt<string>(0),
+                    Title = call.ArgAt<string>(0),
+                    Publisher = new Publisher { Id = "p1", DisplayName = "Studio" },
+                },
+            });
+        _publishers.GetAsync("p1", Arg.Any<CancellationToken>())
+            .Returns(new PublisherProfile { Id = "p1", DisplayName = "Studio", GameCount = 2 });
+        _publishers
+            .GetProductsAsync("p1", Arg.Any<GameQuery>(), Arg.Any<CancellationToken>())
+            .Returns(new PagedResult<Game>());
+
+        await shell.ShowExploreCommand.ExecuteAsync(null);
+        shell.Explore.OpenGameCommand.Execute(new StoreCardViewModel(new Game { Id = "first" }));
+        shell.GameDetail.OpenPublisherCommand.Execute(null);
+        Assert.Same(shell.PublisherPage, shell.CurrentPage);
+        shell.PublisherPage.OpenGameCommand.Execute(
+            new StoreCardViewModel(new Game { Id = "second" }));
+        Assert.Equal("second", shell.GameDetail.Title);
+
+        shell.GameDetail.BackCommand.Execute(null);
+        Assert.Same(shell.PublisherPage, shell.CurrentPage);
+        Assert.Equal("Studio", shell.PublisherPage.DisplayName);
+
+        shell.PublisherPage.BackCommand.Execute(null);
+        Assert.Same(shell.GameDetail, shell.CurrentPage);
+        Assert.Equal("first", shell.GameDetail.Title);
+
+        shell.GameDetail.BackCommand.Execute(null);
+        Assert.Same(shell.Explore, shell.CurrentPage);
+
+        // The publisher's page was still there and was not asked for twice.
+        await _publishers.Received(1).GetAsync("p1", Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData(300)]
+    [InlineData(0)]
+    public async Task TheDevelopersSectionFollowsWhatTheServerSays(int maxBioLength)
+    {
+        MainWindowViewModel shell = CreateShell();
+        _capabilities.GetAsync(Arg.Any<CancellationToken>()).Returns(new ServerCapabilities
+        {
+            Publishers = new PublisherCapabilities { MaxBioLength = maxBioLength },
+        });
+
+        await shell.ShowLibraryCommand.ExecuteAsync(null);
+
+        Assert.Equal(maxBioLength > 0, shell.HasPublisherPages);
+        Assert.Equal(maxBioLength > 0, shell.GameDetail.CanOpenPublisher);
+        Assert.False(shell.CanBrowsePublishers, "nobody is signed in");
     }
 
     [Fact]

@@ -338,7 +338,7 @@ public sealed class LibraryViewModelTests
         await model.LoadAsync(TestContext.Current.CancellationToken);
         await model.PlayCommand.ExecuteAsync(model.Games[0]);
 
-        Assert.Equal("That game is already running.", model.ErrorMessage);
+        Assert.Equal("It is already running.", model.ErrorMessage);
     }
 
     // Unreachable, not refused. What is installed is still installed and still playable, and a

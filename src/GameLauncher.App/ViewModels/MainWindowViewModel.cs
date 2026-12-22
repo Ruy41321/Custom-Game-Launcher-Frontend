@@ -7,6 +7,7 @@ using GameLauncher.Core.Configuration;
 using GameLauncher.Core.Diagnostics;
 using GameLauncher.Core.Downloads;
 using GameLauncher.Core.Localization;
+using GameLauncher.Core.Models;
 using GameLauncher.Core.Updates;
 
 namespace GameLauncher.App.ViewModels;
@@ -31,6 +32,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     private readonly IUpdateInstaller _updateInstaller;
     private readonly IApplicationShutdown _shutdown;
     private readonly IApiErrorPresenter _errors;
+    private readonly IServerCapabilityProvider _capabilities;
 
     /// <summary>
     /// Whose data is on the pages. Compared rather than the event trusted: the session changes
@@ -60,6 +62,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(CanPublish))]
     [NotifyPropertyChangedFor(nameof(MustChangePassword))]
     [NotifyPropertyChangedFor(nameof(CanNavigate))]
+    [NotifyPropertyChangedFor(nameof(CanBrowsePublishers))]
     private ViewModelBase _currentPage;
 
     [ObservableProperty]
@@ -109,8 +112,11 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         IUpdateInstaller updateInstaller,
         IApplicationShutdown shutdown,
         IApiErrorPresenter errors,
+        IServerCapabilityProvider capabilities,
         LoginViewModel login,
         ExploreViewModel explore,
+        PublishersViewModel publishers,
+        PublisherPageViewModel publisherPage,
         LibraryViewModel library,
         GameDetailViewModel gameDetail,
         DeveloperViewModel developer,
@@ -127,9 +133,12 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         _updateInstaller = updateInstaller;
         _shutdown = shutdown;
         _errors = errors;
+        _capabilities = capabilities;
 
         Login = login;
         Explore = explore;
+        Publishers = publishers;
+        PublisherPage = publisherPage;
         Library = library;
         GameDetail = gameDetail;
         Developer = developer;
@@ -147,7 +156,11 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         // Every page the shell owns, in one list, because the reset below must not be able to
         // miss one — a page that keeps an account's data after somebody else signs in is the
         // bug this exists for, and the next page added is the one that would forget.
-        Pages = [Login, Explore, Library, GameDetail, Developer, Settings, ChangePassword];
+        Pages =
+        [
+            Login, Explore, Publishers, PublisherPage, Library, GameDetail, Developer, Settings,
+            ChangePassword,
+        ];
 
         Login.SignedIn += (_, _) => AfterSignInCommand.Execute(null);
 
@@ -167,7 +180,15 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         // works: showing the dashboard records it as the list page to return to.
         Developer.GameSelected += async (_, idOrSlug) => await ShowGameAsync(idOrSlug).ConfigureAwait(true);
 
-        GameDetail.BackRequested += (_, _) => CurrentPage = _lastListPage ?? Library;
+        PublisherPage.GameSelected += async (_, idOrSlug) => await ShowGameAsync(idOrSlug).ConfigureAwait(true);
+
+        Explore.PublisherSelected += async (_, id) => await ShowPublisherAsync(id).ConfigureAwait(true);
+        Publishers.PublisherSelected += async (_, id) => await ShowPublisherAsync(id).ConfigureAwait(true);
+        GameDetail.PublisherSelected += async (_, id) => await ShowPublisherAsync(id).ConfigureAwait(true);
+        Developer.Profile.PublicPageRequested += async (_, id) => await ShowPublisherAsync(id).ConfigureAwait(true);
+
+        GameDetail.BackRequested += async (_, _) => await GoBackAsync().ConfigureAwait(true);
+        PublisherPage.BackRequested += async (_, _) => await GoBackAsync().ConfigureAwait(true);
 
         _authentication.SessionChanged += (_, args) => OnSessionChanged(args.Session);
 
@@ -201,6 +222,10 @@ public sealed partial class MainWindowViewModel : ViewModelBase
 
     public ExploreViewModel Explore { get; }
 
+    public PublishersViewModel Publishers { get; }
+
+    public PublisherPageViewModel PublisherPage { get; }
+
     public LibraryViewModel Library { get; }
 
     public GameDetailViewModel GameDetail { get; }
@@ -221,6 +246,16 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     public bool CanNavigate => IsSignedIn && !MustChangePassword;
 
     /// <summary>
+    /// The section exists only on a server that has publisher pages: on an older one every request
+    /// behind it is a 404.
+    /// </summary>
+    public bool CanBrowsePublishers => CanNavigate && HasPublisherPages;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanBrowsePublishers))]
+    private bool _hasPublisherPages;
+
+    /// <summary>
     /// Whether the account may reach anything but the password screen. The server refuses every
     /// other route with `password_change_required` until it is done, so the tabs are hidden
     /// rather than left to lead somewhere that only answers no.
@@ -237,8 +272,19 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         && !MustChangePassword
         && _authentication.HasPermission(Permissions.GamePublish);
 
-    /// <summary>Where "back" returns to, so opening a game from Explore does not land in Library.</summary>
-    private ViewModelBase? _lastListPage;
+    /// <summary>
+    /// How to return to each page passed through since the last list, the nearest on top. A game
+    /// leads to its publisher and a publisher to another game, and both are one page each showing
+    /// whatever was last asked of it, so going back may mean asking again.
+    /// </summary>
+    private readonly Stack<Func<Task>> _back = new();
+
+    /// <summary>How to return to the page showing now. Null where "back" must never land.</summary>
+    private Func<Task>? _here;
+
+    private string? _shownGame;
+
+    private string? _shownPublisher;
 
     /// <summary>
     /// Restores the stored session before the first frame is meaningful. A launcher that
@@ -416,7 +462,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
 
         // Deliberately not remembered as a list page: "back" from anywhere must never land on
         // a screen that only exists until it is finished.
-        _lastListPage = null;
+        ForgetHistory();
     }
 
     /// <summary>
@@ -441,31 +487,37 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     {
         IsOfflineGuest = false;
         CurrentPage = Login;
-        _lastListPage = null;
+        ForgetHistory();
         await Login.LoadAsync(cancellationToken).ConfigureAwait(true);
     }
 
     [RelayCommand]
     private async Task ShowLibraryAsync(CancellationToken cancellationToken)
     {
-        CurrentPage = Library;
-        _lastListPage = Library;
+        ShowList(Library);
         await Library.LoadAsync(cancellationToken).ConfigureAwait(true);
+        await RefreshPublisherPagesAsync(cancellationToken).ConfigureAwait(true);
     }
 
     [RelayCommand]
     private async Task ShowExploreAsync(CancellationToken cancellationToken)
     {
-        CurrentPage = Explore;
-        _lastListPage = Explore;
+        ShowList(Explore);
         await Explore.LoadAsync(cancellationToken).ConfigureAwait(true);
+        await RefreshPublisherPagesAsync(cancellationToken).ConfigureAwait(true);
+    }
+
+    [RelayCommand]
+    private async Task ShowPublishersAsync(CancellationToken cancellationToken)
+    {
+        ShowList(Publishers);
+        await Publishers.LoadAsync(cancellationToken).ConfigureAwait(true);
     }
 
     [RelayCommand]
     private async Task ShowDeveloperAsync(CancellationToken cancellationToken)
     {
-        CurrentPage = Developer;
-        _lastListPage = Developer;
+        ShowList(Developer);
         await Developer.LoadAsync(cancellationToken).ConfigureAwait(true);
     }
 
@@ -490,7 +542,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     {
         await _authentication.SignOutAsync(cancellationToken).ConfigureAwait(true);
         CurrentPage = Login;
-        _lastListPage = null;
+        ForgetHistory();
 
         // The sign-in screen is on screen again and a different server may be behind the next
         // password, so its one question is asked again rather than answered from a run ago.
@@ -516,10 +568,83 @@ public sealed partial class MainWindowViewModel : ViewModelBase
             .ConfigureAwait(false);
     }
 
-    private async Task ShowGameAsync(string idOrSlug)
+    private Task ShowGameAsync(string idOrSlug) =>
+        OpenAsync(() => ReturnToGameAsync(idOrSlug), () => _shownGame = null);
+
+    private Task ShowPublisherAsync(string publisherId) =>
+        OpenAsync(() => ReturnToPublisherAsync(publisherId), () => _shownPublisher = null);
+
+    /// <summary>Opens a page over the one showing, asking again even for what it last showed.</summary>
+    private Task OpenAsync(Func<Task> show, Action forgetShown)
+    {
+        if (_here is { } here)
+        {
+            _back.Push(here);
+        }
+
+        _here = show;
+        forgetShown();
+        return show();
+    }
+
+    private async Task ReturnToGameAsync(string idOrSlug)
     {
         CurrentPage = GameDetail;
-        await GameDetail.LoadAsync(idOrSlug).ConfigureAwait(true);
+        if (_shownGame != idOrSlug)
+        {
+            _shownGame = idOrSlug;
+            await GameDetail.LoadAsync(idOrSlug).ConfigureAwait(true);
+        }
+    }
+
+    private async Task ReturnToPublisherAsync(string publisherId)
+    {
+        CurrentPage = PublisherPage;
+        if (_shownPublisher != publisherId)
+        {
+            _shownPublisher = publisherId;
+            await PublisherPage.ShowAsync(publisherId).ConfigureAwait(true);
+        }
+    }
+
+    /// <summary>A page of the menu, which starts the way back afresh.</summary>
+    private void ShowList(ViewModelBase page)
+    {
+        ForgetHistory();
+        CurrentPage = page;
+        _here = () =>
+        {
+            CurrentPage = page;
+            return Task.CompletedTask;
+        };
+    }
+
+    private Task GoBackAsync()
+    {
+        if (!_back.TryPop(out Func<Task>? previous))
+        {
+            ShowList(Library);
+            return Task.CompletedTask;
+        }
+
+        _here = previous;
+        return previous();
+    }
+
+    private void ForgetHistory()
+    {
+        _back.Clear();
+        _here = null;
+    }
+
+    private async Task RefreshPublisherPagesAsync(CancellationToken cancellationToken)
+    {
+        ServerCapabilities server = await _capabilities
+            .GetAsync(cancellationToken)
+            .ConfigureAwait(true);
+
+        HasPublisherPages = server.Publishers.Supported;
+        GameDetail.CanOpenPublisher = HasPublisherPages;
     }
 
     /// <summary>
@@ -546,6 +671,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         OnPropertyChanged(nameof(CanPublish));
         OnPropertyChanged(nameof(MustChangePassword));
         OnPropertyChanged(nameof(CanNavigate));
+        OnPropertyChanged(nameof(CanBrowsePublishers));
 
         // The pages live as long as the window and keep what they were shown, which is right
         // for one account and wrong for the next: the dashboard was still showing the previous
@@ -555,6 +681,9 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         if (!string.Equals(accountId, _accountId, StringComparison.Ordinal))
         {
             _accountId = accountId;
+            ForgetHistory();
+            _shownGame = null;
+            _shownPublisher = null;
 
             foreach (IAccountScopedPage page in Pages)
             {

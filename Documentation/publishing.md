@@ -53,6 +53,18 @@ original key, which is the identity an application is updated under.
 The test fixtures were built with the real `aapt2` and `apksigner`. Damaged copies of them are
 thrown at the reader, since the only acceptable outcomes are an answer and an `ApkException`.
 
+## The public page and the category (D84)
+
+**My public page**, above the list of products, edits what everybody sees of the publisher: a
+picture and a short description. The limit comes from `/capabilities`, and the text is sent with
+`\n` line endings because the server refuses the carriage return a Windows text box inserts. The
+page is visible to others only with at least one public product, and the editor says so until then.
+
+A product can be marked as **not a game**. Everything about it works the same; Explore lists it only
+for somebody who turned on the filter, and the publisher's page always does.
+
+A server that does not announce these is offered neither.
+
 ## The four steps
 
 ```

@@ -318,7 +318,7 @@
     <value>Search by title</value>
   </data>
   <data name="Explore.IdentifierPlaceholder" xml:space="preserve">
-    <value>Game id or slug, for a game shared with you</value>
+    <value>Id or slug, for something shared with you</value>
   </data>
   <data name="Explore.OpenIdentifier" xml:space="preserve">
     <value>Open</value>
@@ -339,7 +339,7 @@
     <value>Loading more…</value>
   </data>
   <data name="Explore.Results" xml:space="preserve">
-    <value>{0} of {1} games</value>
+    <value>{0} of {1}</value>
   </data>
   <data name="Explore.Sort.ReleaseDate" xml:space="preserve">
     <value>Release date</value>
@@ -429,7 +429,7 @@
     <value>This installation is damaged. Install it again to repair it.</value>
   </data>
   <data name="Detail.InstallComplete" xml:space="preserve">
-    <value>Ready to play.</value>
+    <value>Ready.</value>
   </data>
   <data name="Detail.Uninstalled" xml:space="preserve">
     <value>Uninstalled, freeing {0}.</value>
@@ -465,19 +465,19 @@
     <value>{0} left</value>
   </data>
   <data name="Launch.NotInstalled" xml:space="preserve">
-    <value>That game is not installed on this machine.</value>
+    <value>It is not installed on this machine.</value>
   </data>
   <data name="Launch.NotPlayable" xml:space="preserve">
-    <value>This installation is not finished. Install it again before playing.</value>
+    <value>This installation is not finished. Install it again before starting it.</value>
   </data>
   <data name="Launch.EntrypointMissing" xml:space="preserve">
-    <value>The game's executable is missing. Install it again to repair it.</value>
+    <value>The executable is missing. Install it again to repair it.</value>
   </data>
   <data name="Launch.AlreadyRunning" xml:space="preserve">
-    <value>That game is already running.</value>
+    <value>It is already running.</value>
   </data>
   <data name="Launch.StartFailed" xml:space="preserve">
-    <value>The game could not be started.</value>
+    <value>It could not be started.</value>
   </data>
   <data name="Detail.Running" xml:space="preserve">
     <value>Running…</value>
@@ -507,10 +507,10 @@
     <value>Publish</value>
   </data>
   <data name="Publish.MyGames" xml:space="preserve">
-    <value>My games</value>
+    <value>My products</value>
   </data>
   <data name="Publish.NewGame" xml:space="preserve">
-    <value>New game</value>
+    <value>New product</value>
   </data>
   <data name="Publish.GameTitle" xml:space="preserve">
     <value>Title</value>
@@ -600,10 +600,10 @@
     <value>Build published: {0} uploaded, {1} files the server already had.</value>
   </data>
   <data name="Publish.NoGames" xml:space="preserve">
-    <value>You have not created a game yet.</value>
+    <value>You have not created anything yet.</value>
   </data>
   <data name="Publish.SelectGame" xml:space="preserve">
-    <value>Select a game to see its versions.</value>
+    <value>Select a product to see its versions.</value>
   </data>
   <data name="Publish.SelectVersion" xml:space="preserve">
     <value>A build belongs to a version, so choose one first.</value>
@@ -699,7 +699,7 @@
     <value>Builds</value>
   </data>
   <data name="Publish.TabDetails" xml:space="preserve">
-    <value>Game details</value>
+    <value>Details</value>
   </data>
   <data name="Publish.TabArtwork" xml:space="preserve">
     <value>Artwork</value>
@@ -756,7 +756,7 @@
     <value>This game has no artwork yet.</value>
   </data>
   <data name="Publish.OpenGamePage" xml:space="preserve">
-    <value>Open the game page</value>
+    <value>Open its page</value>
   </data>
   <data name="Publish.ImageUploaded" xml:space="preserve">
     <value>{0} uploaded.</value>
@@ -957,7 +957,7 @@
     <value>Keep my account</value>
   </data>
   <data name="Publish.DeleteGame" xml:space="preserve">
-    <value>Delete this game</value>
+    <value>Delete this product</value>
   </data>
   <data name="Publish.ConfirmDeleteGame" xml:space="preserve">
     <value>Delete "{0}"? Its {1} version(s) and every build, picture and devlog entry go with it, and anyone who has it installed can never update or verify it again — although what is already on their disk keeps working. To hide it instead without losing anything, set it back to draft.</value>
@@ -999,7 +999,7 @@
     <value>The install folder could not be opened.</value>
   </data>
   <data name="Detail.UpdateBeforePlaying" xml:space="preserve">
-    <value>Update this game before playing it: what is installed is no longer the newest build.</value>
+    <value>Update before starting it: what is installed is no longer the newest build.</value>
   </data>
   <data name="Detail.ChooseInstallDirectory" xml:space="preserve">
     <value>Where should {0} be installed?</value>
@@ -1039,5 +1039,74 @@
   </data>
   <data name="Error.Validation.PasswordUnchanged" xml:space="preserve">
     <value>The new password has to be different from the current one.</value>
+  </data>
+  <data name="Nav.Publishers" xml:space="preserve">
+    <value>Developers</value>
+  </data>
+  <data name="Library.Open" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="Explore.IncludeOther" xml:space="preserve">
+    <value>Include other products, not only games</value>
+  </data>
+  <data name="Category.All" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="Category.Games" xml:space="preserve">
+    <value>Games</value>
+  </data>
+  <data name="Category.Other" xml:space="preserve">
+    <value>Other</value>
+  </data>
+  <data name="Publishers.SearchPlaceholder" xml:space="preserve">
+    <value>Search by name</value>
+  </data>
+  <data name="Publishers.Empty" xml:space="preserve">
+    <value>No developer matches that search.</value>
+  </data>
+  <data name="Publishers.GameCount" xml:space="preserve">
+    <value>Games: {0}</value>
+  </data>
+  <data name="Publishers.OtherCount" xml:space="preserve">
+    <value>Other: {0}</value>
+  </data>
+  <data name="Publish.IsOther" xml:space="preserve">
+    <value>This is not a game</value>
+  </data>
+  <data name="Publish.IsOtherHint" xml:space="preserve">
+    <value>A tool, an editor, a pack: Explore lists it only for people who turn on the Other filter. It is always on your public page.</value>
+  </data>
+  <data name="Profile.Title" xml:space="preserve">
+    <value>My public page</value>
+  </data>
+  <data name="Profile.Explain" xml:space="preserve">
+    <value>What everybody on this server sees when they open your page.</value>
+  </data>
+  <data name="Profile.Bio" xml:space="preserve">
+    <value>Short description</value>
+  </data>
+  <data name="Profile.ChoosePicture" xml:space="preserve">
+    <value>Choose a picture</value>
+  </data>
+  <data name="Profile.RemovePicture" xml:space="preserve">
+    <value>Remove the picture</value>
+  </data>
+  <data name="Profile.Saved" xml:space="preserve">
+    <value>Your public page is up to date.</value>
+  </data>
+  <data name="Profile.NotPublicYet" xml:space="preserve">
+    <value>Nobody can see this page yet: it appears with your first public product.</value>
+  </data>
+  <data name="Profile.OpenPage" xml:space="preserve">
+    <value>See it as others do</value>
+  </data>
+  <data name="Profile.Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="Error.Validation.BioTooLong" xml:space="preserve">
+    <value>The description must be at most {0} characters.</value>
+  </data>
+  <data name="Error.Validation.BioInvalid" xml:space="preserve">
+    <value>The description contains characters that are not allowed.</value>
   </data>
 </root>

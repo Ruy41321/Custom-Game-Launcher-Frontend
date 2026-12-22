@@ -12,7 +12,7 @@
 
   <Grid RowDefinitions="Auto,*" Margin="24,20">
 
-    <Grid Grid.Row="0" RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto,Auto"
+    <Grid Grid.Row="0" RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="*,Auto,Auto"
           ColumnSpacing="10" Margin="0,0,0,16">
       <TextBox Grid.Row="0" Grid.Column="0" Text="{Binding SearchText}"
                PlaceholderText="{loc:Tr Explore.SearchPlaceholder}">
@@ -46,6 +46,10 @@
               HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
               Content="{loc:Tr Explore.OpenIdentifier}"
               Command="{Binding OpenIdentifierCommand}" />
+
+      <CheckBox Grid.Row="2" Grid.Column="0" Margin="0,8,0,0"
+                Content="{loc:Tr Explore.IncludeOther}" IsChecked="{Binding IncludeOther}"
+                IsVisible="{Binding CanIncludeOther}" />
     </Grid>
 
     <ProgressBar Grid.Row="1" IsIndeterminate="True" Height="2" VerticalAlignment="Top"
@@ -72,7 +76,7 @@
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="vm:StoreCardViewModel">
             <Border Classes="card" Width="300" Margin="0,0,14,14">
-              <Grid RowDefinitions="Auto,Auto,*,Auto">
+              <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
 
                 <!-- The frame is there whether or not the picture is, so a grid of cards keeps
                      its shape while the covers are still arriving. It is also the way into the
@@ -97,9 +101,14 @@
 
                 <TextBlock Grid.Row="1" Text="{Binding Title}" FontSize="16" FontWeight="SemiBold"
                            TextTrimming="CharacterEllipsis" />
-                <TextBlock Grid.Row="2" Text="{Binding Summary}" Opacity="0.7" FontSize="12"
+                <Button Grid.Row="2" Content="{Binding Game.Publisher.DisplayName}" Classes="link"
+                        FontSize="12" Padding="0,2"
+                        IsVisible="{Binding $parent[ItemsControl].((vm:ExploreViewModel)DataContext).CanOpenPublishers}"
+                        Command="{Binding $parent[ItemsControl].((vm:ExploreViewModel)DataContext).OpenPublisherCommand}"
+                        CommandParameter="{Binding}" />
+                <TextBlock Grid.Row="3" Text="{Binding Summary}" Opacity="0.7" FontSize="12"
                            TextWrapping="Wrap" Margin="0,6" MaxHeight="52" />
-                <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="8">
+                <StackPanel Grid.Row="4" Orientation="Horizontal" Spacing="8">
                   <Button Content="{loc:Tr Explore.Details}" Classes="link"
                           Command="{Binding $parent[ItemsControl].((vm:ExploreViewModel)DataContext).OpenGameCommand}"
                           CommandParameter="{Binding}" />

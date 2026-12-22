@@ -21,10 +21,19 @@ public sealed class ExploreViewModelTests
     private readonly FakeTimeProvider _clock =
         new(new DateTimeOffset(2026, 8, 5, 12, 0, 0, TimeSpan.Zero));
 
+    private readonly IServerCapabilityProvider _capabilities =
+        Substitute.For<IServerCapabilityProvider>();
+
+    public ExploreViewModelTests() => ServerSays(ServerCapabilities.Fallback);
+
+    private void ServerSays(ServerCapabilities capabilities) =>
+        _capabilities.GetAsync(Arg.Any<CancellationToken>()).Returns(capabilities);
+
     private ExploreViewModel CreateViewModel() =>
         new(
             _catalog,
             _library,
+            _capabilities,
             new ApiErrorPresenter(_localization, NullLogger<ApiErrorPresenter>.Instance),
             _localization,
             _images,
@@ -73,6 +82,60 @@ public sealed class ExploreViewModelTests
         await model.LoadAsync(TestContext.Current.CancellationToken);
 
         Assert.True(model.IsEmpty);
+    }
+
+    // The default is the server's and nothing is sent; the filter adds to the games and does not
+    // replace them.
+    [Fact]
+    public async Task WhatIsNotAGameAppearsOnlyOnceAskedFor()
+    {
+        Returns(PageOf(0, 20, 0));
+        ServerSays(new ServerCapabilities
+        {
+            Catalog = new CatalogCapabilities { Categories = ["game", "other"] },
+        });
+        ExploreViewModel model = CreateViewModel();
+
+        await model.LoadAsync(TestContext.Current.CancellationToken);
+
+        Assert.True(model.CanIncludeOther);
+        Assert.False(model.IncludeOther);
+        await _catalog.Received(1).ExploreAsync(
+            Arg.Is<GameQuery>(query => query!.Category == CategoryFilter.Unspecified),
+            Arg.Any<CancellationToken>());
+
+        model.IncludeOther = true;
+
+        await _catalog.Received(1).ExploreAsync(
+            Arg.Is<GameQuery>(query => query!.Category == CategoryFilter.All),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task AServerWithoutCategoriesOrPublisherPagesIsOfferedNeither()
+    {
+        Returns(PageOf(1, 20, 0, "Orbital Drift"));
+        ExploreViewModel model = CreateViewModel();
+
+        await model.LoadAsync(TestContext.Current.CancellationToken);
+
+        Assert.False(model.CanIncludeOther);
+        Assert.False(model.CanOpenPublishers);
+    }
+
+    [Fact]
+    public async Task TheFilterIsForgottenWithTheAccountAndAsksNothing()
+    {
+        Returns(PageOf(0, 20, 0));
+        ExploreViewModel model = CreateViewModel();
+        model.IncludeOther = true;
+        await model.LoadAsync(TestContext.Current.CancellationToken);
+        _catalog.ClearReceivedCalls();
+
+        model.ResetForAccountChange();
+
+        Assert.False(model.IncludeOther);
+        Assert.Empty(_catalog.ReceivedCalls());
     }
 
     [Fact]
@@ -562,6 +625,7 @@ public sealed class ExploreViewModelTests
         var model = new ExploreViewModel(
             _catalog,
             _library,
+            _capabilities,
             new ApiErrorPresenter(localization, NullLogger<ApiErrorPresenter>.Instance),
             localization,
             _images,

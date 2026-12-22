@@ -165,6 +165,10 @@ public static class ServiceCollectionExtensions
             .AddHttpMessageHandler<ReachabilityHandler>()
             .AddHttpMessageHandler<BearerTokenHandler>();
 
+        services.AddHttpClient<IPublisherApi, PublisherApiClient>(ConfigureClient)
+            .AddHttpMessageHandler<ReachabilityHandler>()
+            .AddHttpMessageHandler<BearerTokenHandler>();
+
         services.AddHttpClient<ILibraryApi, LibraryApiClient>(ConfigureClient)
             .AddHttpMessageHandler<ReachabilityHandler>()
             .AddHttpMessageHandler<BearerTokenHandler>();

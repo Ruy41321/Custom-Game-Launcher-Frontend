@@ -61,7 +61,60 @@ public sealed class DeveloperViewModelTests
             new GameEditorViewModel(_publishing, errors, _localization),
             new GameMediaViewModel(
                 _catalog, _publishing, _capabilities, errors, _localization, _files, _images),
-            new GameDevlogViewModel(_catalog, _publishing, errors, _localization));
+            new GameDevlogViewModel(_catalog, _publishing, errors, _localization),
+            new ProfileEditorViewModel(
+                _publishers, _capabilities, errors, _localization, _files, _images));
+    }
+
+    private readonly IPublisherApi _publishers = Substitute.For<IPublisherApi>();
+
+    /// <summary>Null is what an older server gets, which would ignore the field anyway.</summary>
+    [Theory]
+    [InlineData(false, null)]
+    [InlineData(true, GameCategory.Other)]
+    public async Task ANewProductSaysWhatItIsWhereTheServerCanTell(
+        bool supported, GameCategory? expected)
+    {
+        OwnsGames();
+        if (supported)
+        {
+            _capabilities.GetAsync(Arg.Any<CancellationToken>()).Returns(new ServerCapabilities
+            {
+                Catalog = new CatalogCapabilities { Categories = ["game", "other"] },
+            });
+        }
+
+        _publishing
+            .CreateGameAsync(Arg.Any<CreateGameRequest>(), Arg.Any<CancellationToken>())
+            .Returns(new Game { Id = "g1", Slug = "tool", Title = "Tool" });
+        DeveloperViewModel model = CreateViewModel();
+        await model.LoadAsync(TestContext.Current.CancellationToken);
+        model.NewGameTitle = "Tool";
+        model.NewGameIsOther = true;
+
+        await model.CreateGameCommand.ExecuteAsync(null);
+
+        Assert.Equal(supported, model.Editor.CanChooseCategory);
+        await _publishing.Received(1).CreateGameAsync(
+            Arg.Is<CreateGameRequest>(request => request!.Category == expected),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task TheProfileGivesWayToTheGameChosenAfterIt()
+    {
+        var game = new Game { Id = "g1", Slug = "tool", Title = "Tool" };
+        OwnsGames(game);
+        _publishers.GetOwnAsync(Arg.Any<CancellationToken>()).Returns(new PublisherProfile());
+        DeveloperViewModel model = CreateViewModel();
+        await model.LoadAsync(TestContext.Current.CancellationToken);
+
+        await model.OpenProfileCommand.ExecuteAsync(null);
+        Assert.True(model.IsProfileOpen);
+        Assert.False(model.ShowSelectGame);
+
+        model.SelectedGame = game;
+        Assert.False(model.IsProfileOpen);
     }
 
     private void OwnsGames(params Game[] games) =>

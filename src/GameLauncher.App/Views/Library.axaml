@@ -90,7 +90,11 @@
 
                 <StackPanel Grid.Row="5" Orientation="Horizontal" Spacing="8">
                   <Button Content="{loc:Tr Library.Play}" Classes="accent"
-                          IsVisible="{Binding CanPlay}"
+                          IsVisible="{Binding ShowPlay}"
+                          Command="{Binding $parent[ItemsControl].((vm:LibraryViewModel)DataContext).PlayCommand}"
+                          CommandParameter="{Binding}" />
+                  <Button Content="{loc:Tr Library.Open}" Classes="accent"
+                          IsVisible="{Binding ShowOpen}"
                           Command="{Binding $parent[ItemsControl].((vm:LibraryViewModel)DataContext).PlayCommand}"
                           CommandParameter="{Binding}" />
                   <Button Content="{loc:Tr Explore.Details}" Classes="link"

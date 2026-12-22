@@ -56,6 +56,11 @@ public sealed partial class GameCardViewModel(
     /// </summary>
     public bool CanPlay => IsInstalled && !IsRunning && !HasUpdate;
 
+    /// <summary>The same command under two words: a tool is opened, not played.</summary>
+    public bool ShowPlay => CanPlay && Game.Category != GameCategory.Other;
+
+    public bool ShowOpen => CanPlay && Game.Category == GameCategory.Other;
+
     /// <summary>
     /// Whether the game's own page is worth offering. It is not, offline: that page is built
     /// from the catalog and there is no server to answer it, so what a press produces is an
@@ -101,6 +106,8 @@ public sealed partial class GameCardViewModel(
         OnPropertyChanged(nameof(IsBroken));
         OnPropertyChanged(nameof(IsRunning));
         OnPropertyChanged(nameof(CanPlay));
+        OnPropertyChanged(nameof(ShowPlay));
+        OnPropertyChanged(nameof(ShowOpen));
         OnPropertyChanged(nameof(MustUpdateBeforePlaying));
         OnPropertyChanged(nameof(CanRemove));
         OnPropertyChanged(nameof(StatusText));

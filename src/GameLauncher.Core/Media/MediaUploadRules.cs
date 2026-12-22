@@ -78,6 +78,29 @@ public static class MediaUploadRules
             : RejectPicture(content, kind, altText, existing, limits);
     }
 
+    /// <summary>
+    /// A picture that is not a game's artwork, a publisher's own: the bytes are held to the same
+    /// rules, and there is no gallery and no description to hold to any.
+    /// </summary>
+    public static MediaRejection? RejectAvatar(
+        ReadOnlySpan<byte> content, MediaCapabilities limits) =>
+        content.Length == 0
+            ? new MediaRejection(MediaFailure.Empty)
+            : RejectImageBytes(content, limits);
+
+    private static MediaRejection? RejectImageBytes(
+        ReadOnlySpan<byte> content, MediaCapabilities limits)
+    {
+        if (content.Length > limits.MaxBytes)
+        {
+            return new MediaRejection(MediaFailure.TooLarge, limits.MaxBytes);
+        }
+
+        return ImageFormats.LooksLikeAnImage(content)
+            ? null
+            : new MediaRejection(MediaFailure.UnsupportedFormat);
+    }
+
     private static MediaRejection? RejectPicture(
         ReadOnlySpan<byte> content,
         MediaKind kind,
@@ -85,14 +108,9 @@ public static class MediaUploadRules
         int existingScreenshots,
         MediaCapabilities limits)
     {
-        if (content.Length > limits.MaxBytes)
+        if (RejectImageBytes(content, limits) is { } rejection)
         {
-            return new MediaRejection(MediaFailure.TooLarge, limits.MaxBytes);
-        }
-
-        if (!ImageFormats.LooksLikeAnImage(content))
-        {
-            return new MediaRejection(MediaFailure.UnsupportedFormat);
+            return rejection;
         }
 
         // The gallery cap applies to screenshots alone: a game has one cover, one banner and

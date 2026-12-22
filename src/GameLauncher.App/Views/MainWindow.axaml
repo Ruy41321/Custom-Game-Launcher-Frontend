@@ -27,6 +27,8 @@
                   Classes="link" IsVisible="{Binding CanNavigate}" />
           <Button Content="{loc:Tr Nav.Explore}" Command="{Binding ShowExploreCommand}"
                   Classes="link" IsVisible="{Binding CanNavigate}" />
+          <Button Content="{loc:Tr Nav.Publishers}" Command="{Binding ShowPublishersCommand}"
+                  Classes="link" IsVisible="{Binding CanBrowsePublishers}" />
           <Button Content="{loc:Tr Nav.Developer}" Command="{Binding ShowDeveloperCommand}"
                   Classes="link" IsVisible="{Binding CanPublish}" />
           <Button Content="{loc:Tr Nav.Settings}" Command="{Binding ShowSettingsCommand}"

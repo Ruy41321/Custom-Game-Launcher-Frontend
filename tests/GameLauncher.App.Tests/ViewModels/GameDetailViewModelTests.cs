@@ -350,7 +350,7 @@ public sealed class GameDetailViewModelTests
 
         Assert.True(model.IsInstalled);
         Assert.False(model.CanInstall);
-        Assert.Equal("Ready to play.", model.StatusMessage);
+        Assert.Equal("Ready.", model.StatusMessage);
         Assert.Null(model.Progress);
     }
 
@@ -377,6 +377,23 @@ public sealed class GameDetailViewModelTests
         // arrive later and look like a broken game.
         Assert.False(model.CanPlay);
         Assert.True(model.MustUpdateBeforePlaying);
+    }
+
+    [Theory]
+    [InlineData(GameCategory.Game)]
+    [InlineData(GameCategory.Other)]
+    public async Task AToolIsOpenedAndAGameIsPlayed(GameCategory category)
+    {
+        GameDetail detail = DetailWith(builds: WindowsBuild("win-1"));
+        Returns(detail with { Game = detail.Game with { Category = category } });
+        AlreadyInstalled(InstalledAt("win-1"));
+
+        GameDetailViewModel model = CreateViewModel();
+        await model.LoadAsync("orbital-drift", TestContext.Current.CancellationToken);
+
+        Assert.True(model.CanPlay);
+        Assert.Equal(category == GameCategory.Game, model.ShowPlay);
+        Assert.Equal(category == GameCategory.Other, model.ShowOpen);
     }
 
     [Fact]
@@ -713,7 +730,7 @@ public sealed class GameDetailViewModelTests
         await model.PlayCommand.ExecuteAsync(null);
 
         Assert.Equal(
-            "The game's executable is missing. Install it again to repair it.",
+            "The executable is missing. Install it again to repair it.",
             model.ErrorMessage);
     }
 
@@ -787,7 +804,7 @@ public sealed class GameDetailViewModelTests
         await model.InstallCommand.ExecuteAsync(null);
 
         Assert.True(model.IsInstalled);
-        Assert.Equal("Ready to play.", model.StatusMessage);
+        Assert.Equal("Ready.", model.StatusMessage);
         Assert.False(model.InLibrary);
         Assert.NotNull(model.ErrorMessage);
     }

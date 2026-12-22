@@ -13,8 +13,11 @@
 
     <!-- The publisher's own games, drafts included: the server decides that, not this page. -->
     <Grid Grid.Column="0" RowDefinitions="Auto,*,Auto" Margin="0,0,20,0">
-      <TextBlock Grid.Row="0" Text="{loc:Tr Publish.MyGames}" FontSize="16" FontWeight="Light"
-                 Margin="0,0,0,10" />
+      <StackPanel Grid.Row="0" Spacing="10" Margin="0,0,0,10">
+        <Button Content="{loc:Tr Profile.Title}" HorizontalAlignment="Stretch"
+                Command="{Binding OpenProfileCommand}" IsVisible="{Binding CanEditProfile}" />
+        <TextBlock Text="{loc:Tr Publish.MyGames}" FontSize="16" FontWeight="Light" />
+      </StackPanel>
 
       <ListBox Grid.Row="1" ItemsSource="{Binding Games}" SelectedItem="{Binding SelectedGame}">
         <ListBox.ItemTemplate>
@@ -38,6 +41,9 @@
           <TextBox PlaceholderText="{loc:Tr Publish.GameSummary}" Text="{Binding NewGameSummary}" />
           <ComboBox ItemsSource="{Binding Visibilities}" SelectedItem="{Binding NewGameVisibility}"
                     HorizontalAlignment="Stretch" />
+          <CheckBox Content="{loc:Tr Publish.IsOther}" IsChecked="{Binding NewGameIsOther}"
+                    ToolTip.Tip="{loc:Tr Publish.IsOtherHint}"
+                    IsVisible="{Binding CanChooseCategory}" />
           <Button Content="{loc:Tr Publish.Create}" Classes="accent"
                   Command="{Binding CreateGameCommand}" IsEnabled="{Binding CanCreateGame}" />
         </StackPanel>
@@ -70,12 +76,12 @@
         </Border>
 
         <TextBlock Text="{loc:Tr Publish.SelectGame}" Opacity="0.5" Margin="0,8"
-                   IsVisible="{Binding Selected, Converter={x:Static ObjectConverters.IsNull}}" />
+                   IsVisible="{Binding ShowSelectGame}" />
 
         <!-- The dashboard shows fields and lists; only the game's own page shows the result.
              Offered for a draft too — the server serves it to whoever may edit the game. -->
         <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,4,0,0"
-                    IsVisible="{Binding Selected, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    IsVisible="{Binding ShowGame}">
           <TextBlock Text="{Binding Selected.Game.Title}" FontSize="16" FontWeight="Light"
                      VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
 
@@ -95,10 +101,57 @@
         </StackPanel>
       </StackPanel>
 
+      <!-- The publisher's own page. In place of the game and not in a tab of it, because it
+           belongs to the person whichever game is selected. -->
+      <ScrollViewer Grid.Row="2" Margin="0,12,0,0" IsVisible="{Binding IsProfileOpen}">
+        <Border Classes="card" DataContext="{Binding Profile}" VerticalAlignment="Top">
+          <StackPanel Spacing="12" x:DataType="vm:ProfileEditorViewModel">
+            <TextBlock Text="{loc:Tr Profile.Title}" FontSize="16" FontWeight="Light" />
+            <TextBlock Text="{loc:Tr Profile.Explain}" Opacity="0.6" FontSize="12"
+                       TextWrapping="Wrap" />
+
+            <ProgressBar IsIndeterminate="True" Height="2" IsVisible="{Binding IsBusy}" />
+            <TextBlock Classes="error" Text="{Binding ErrorMessage}" TextWrapping="Wrap"
+                       IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <TextBlock Text="{Binding StatusMessage}" Opacity="0.8"
+                       IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+            <StackPanel Orientation="Horizontal" Spacing="14">
+              <Border Width="88" Height="88" CornerRadius="44" ClipToBounds="True"
+                      Background="{DynamicResource SystemChromeMediumColor}">
+                <Image Source="{Binding Avatar}" Stretch="UniformToFill" />
+              </Border>
+              <StackPanel Spacing="8" VerticalAlignment="Center">
+                <Button Content="{loc:Tr Profile.ChoosePicture}"
+                        Command="{Binding ChooseAvatarCommand}" IsEnabled="{Binding HasProfile}" />
+                <Button Content="{loc:Tr Profile.RemovePicture}" Classes="link"
+                        Command="{Binding RemoveAvatarCommand}" IsVisible="{Binding HasAvatar}" />
+              </StackPanel>
+            </StackPanel>
+
+            <TextBlock Text="{loc:Tr Profile.Bio}" FontSize="12" Opacity="0.6" />
+            <TextBox Text="{Binding Bio}" AcceptsReturn="True" Height="110" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding LengthText}" FontSize="12" Opacity="0.6"
+                       HorizontalAlignment="Right" />
+
+            <TextBlock Text="{loc:Tr Profile.NotPublicYet}" Opacity="0.6" FontSize="12"
+                       TextWrapping="Wrap" IsVisible="{Binding ShowNotPublic}" />
+
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <Button Content="{loc:Tr Publish.SaveChanges}" Classes="accent"
+                      Command="{Binding SaveCommand}" IsEnabled="{Binding CanSave}" />
+              <Button Content="{loc:Tr Profile.OpenPage}" Command="{Binding OpenPublicPageCommand}"
+                      IsVisible="{Binding IsPublic}" />
+              <Button Content="{loc:Tr Profile.Close}" Classes="link"
+                      Command="{Binding $parent[ScrollViewer].((vm:DeveloperViewModel)DataContext).CloseProfileCommand}" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
+      </ScrollViewer>
+
       <!-- Tabs rather than pages: a publisher works on one game at a time, and the selected
            game is the context all four share. Binding, not navigation, so D17 still holds. -->
-      <TabControl Grid.Row="2" Margin="0,12,0,0"
-                  IsVisible="{Binding Selected, Converter={x:Static ObjectConverters.IsNotNull}}">
+      <TabControl Grid.Row="2" Margin="0,12,0,0" IsVisible="{Binding ShowGame}">
 
         <TabItem Header="{loc:Tr Publish.TabBuilds}">
           <ScrollViewer>
@@ -280,6 +333,12 @@
                             HorizontalAlignment="Stretch" />
                 </StackPanel>
               </Grid>
+
+              <StackPanel Spacing="2" IsVisible="{Binding CanChooseCategory}">
+                <CheckBox Content="{loc:Tr Publish.IsOther}" IsChecked="{Binding IsOther}" />
+                <TextBlock Text="{loc:Tr Publish.IsOtherHint}" FontSize="12" Opacity="0.6"
+                           TextWrapping="Wrap" />
+              </StackPanel>
 
               <StackPanel Orientation="Horizontal" Spacing="12">
                 <Button Content="{loc:Tr Publish.SaveChanges}" Classes="accent"

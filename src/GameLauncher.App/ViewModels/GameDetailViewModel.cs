@@ -248,6 +248,13 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
 
     public event EventHandler? BackRequested;
 
+    /// <summary>Raised when somebody asks who published this.</summary>
+    public event EventHandler<string>? PublisherSelected;
+
+    /// <summary>Set by the shell: whether this server has publisher pages at all.</summary>
+    [ObservableProperty]
+    private bool _canOpenPublisher;
+
     public ObservableCollection<VersionCardViewModel> Versions { get; } = [];
 
     public ObservableCollection<MediaCardViewModel> Screenshots { get; } = [];
@@ -309,6 +316,13 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
     public string Description => Detail?.Game.Description ?? string.Empty;
 
     public string PublisherName => Detail?.Game.Publisher.DisplayName ?? string.Empty;
+
+    private bool IsOther => Detail?.Game.Category == GameCategory.Other;
+
+    /// <summary>The same command under two words: a tool is opened, not played.</summary>
+    public bool ShowPlay => CanPlay && !IsOther;
+
+    public bool ShowOpen => CanPlay && IsOther;
 
     public string ReleaseDate => Detail?.Game.ReleaseDate is { } date
         ? date.ToString("d", CultureInfo.CurrentCulture)
@@ -659,6 +673,16 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
         _playback.StopPlayback();
         PlayingVideo = null;
         RaiseVideoDerived();
+    }
+
+    [RelayCommand]
+    private void OpenPublisher()
+    {
+        if (Detail is { Game.Publisher.Id: { Length: > 0 } id })
+        {
+            StopVideo();
+            PublisherSelected?.Invoke(this, id);
+        }
     }
 
     [RelayCommand]
@@ -1105,6 +1129,8 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
         OnPropertyChanged(nameof(CanVerify));
         OnPropertyChanged(nameof(IsRunning));
         OnPropertyChanged(nameof(CanPlay));
+        OnPropertyChanged(nameof(ShowPlay));
+        OnPropertyChanged(nameof(ShowOpen));
         OnPropertyChanged(nameof(MustUpdateBeforePlaying));
         OnPropertyChanged(nameof(CanRemoveFromLibrary));
         OnPropertyChanged(nameof(CanOpenFolder));

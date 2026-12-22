@@ -139,6 +139,8 @@ public sealed class ApiErrorPresenter(
         "patch_note_title_too_long" => "Error.Validation.PatchNoteTitleTooLong",
         "patch_note_body_too_long" => "Error.Validation.PatchNoteBodyTooLong",
         "alt_text_too_long" => "Error.Validation.AltTextTooLong",
+        "bio_too_long" => "Error.Validation.BioTooLong",
+        "bio_invalid" => "Error.Validation.BioInvalid",
         "alt_text_invalid" => "Error.Validation.AltTextInvalid",
         _ => null,
     };

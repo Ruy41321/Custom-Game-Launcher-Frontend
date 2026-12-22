@@ -22,6 +22,16 @@ public enum GameVisibility
     Public,
 }
 
+/// <summary>
+/// Mirrors the server's <c>game_category</c>: a tool, a wallpaper pack, a level editor is
+/// <see cref="Other"/>, and is a game in every other respect.
+/// </summary>
+public enum GameCategory
+{
+    Game,
+    Other,
+}
+
 /// <summary>A catalog entry as returned by Explore, game detail and the library.</summary>
 public sealed record Game
 {
@@ -41,6 +51,9 @@ public sealed record Game
     public DateOnly? ReleaseDate { get; init; }
 
     public GameVisibility Visibility { get; init; }
+
+    /// <summary>A server older than this field has only games.</summary>
+    public GameCategory Category { get; init; } = GameCategory.Game;
 
     /// <summary>
     /// The game's cover, or an empty string when the publisher has not uploaded one. It rides

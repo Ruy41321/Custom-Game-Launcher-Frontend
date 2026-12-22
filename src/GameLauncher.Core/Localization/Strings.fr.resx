@@ -318,7 +318,7 @@
     <value>Rechercher par titre</value>
   </data>
   <data name="Explore.IdentifierPlaceholder" xml:space="preserve">
-    <value>Identifiant ou slug du jeu, pour un jeu partagé avec vous</value>
+    <value>Identifiant ou slug, pour un contenu partagé avec vous</value>
   </data>
   <data name="Explore.OpenIdentifier" xml:space="preserve">
     <value>Ouvrir</value>
@@ -339,7 +339,7 @@
     <value>Chargement de la suite…</value>
   </data>
   <data name="Explore.Results" xml:space="preserve">
-    <value>{0} jeux sur {1}</value>
+    <value>{0} sur {1}</value>
   </data>
   <data name="Explore.Sort.ReleaseDate" xml:space="preserve">
     <value>Date de sortie</value>
@@ -429,7 +429,7 @@
     <value>Cette installation est endommagée. Réinstallez-la pour la réparer.</value>
   </data>
   <data name="Detail.InstallComplete" xml:space="preserve">
-    <value>Prêt à jouer.</value>
+    <value>Prêt.</value>
   </data>
   <data name="Detail.Uninstalled" xml:space="preserve">
     <value>Désinstallé, {0} libérés.</value>
@@ -438,7 +438,7 @@
     <value>Tout est à sa place.</value>
   </data>
   <data name="Detail.VerifyBroken" xml:space="preserve">
-    <value>{0} manquants et {1} endommagés. Réinstallez le jeu pour réparer.</value>
+    <value>{0} manquants et {1} endommagés. Réinstallez pour réparer.</value>
   </data>
   <data name="Download.Planning" xml:space="preserve">
     <value>Calcul de ce qu'il faut télécharger…</value>
@@ -465,19 +465,19 @@
     <value>{0} restantes</value>
   </data>
   <data name="Launch.NotInstalled" xml:space="preserve">
-    <value>Ce jeu n'est pas installé sur cette machine.</value>
+    <value>Il n'est pas installé sur cette machine.</value>
   </data>
   <data name="Launch.NotPlayable" xml:space="preserve">
-    <value>Cette installation est incomplète. Réinstallez-la avant de jouer.</value>
+    <value>Cette installation est incomplète. Réinstallez-la avant de la lancer.</value>
   </data>
   <data name="Launch.EntrypointMissing" xml:space="preserve">
-    <value>L'exécutable du jeu est introuvable. Réinstallez-le pour réparer.</value>
+    <value>L'exécutable est introuvable. Réinstallez pour réparer.</value>
   </data>
   <data name="Launch.AlreadyRunning" xml:space="preserve">
-    <value>Ce jeu est déjà en cours d'exécution.</value>
+    <value>Il est déjà en cours d'exécution.</value>
   </data>
   <data name="Launch.StartFailed" xml:space="preserve">
-    <value>Le jeu n'a pas pu être lancé.</value>
+    <value>Impossible de le lancer.</value>
   </data>
   <data name="Detail.Running" xml:space="preserve">
     <value>En cours d'exécution…</value>
@@ -507,10 +507,10 @@
     <value>Publier</value>
   </data>
   <data name="Publish.MyGames" xml:space="preserve">
-    <value>Mes jeux</value>
+    <value>Mes produits</value>
   </data>
   <data name="Publish.NewGame" xml:space="preserve">
-    <value>Nouveau jeu</value>
+    <value>Nouveau produit</value>
   </data>
   <data name="Publish.GameTitle" xml:space="preserve">
     <value>Titre</value>
@@ -600,10 +600,10 @@
     <value>Build publié : {0} envoyés, {1} fichiers déjà présents.</value>
   </data>
   <data name="Publish.NoGames" xml:space="preserve">
-    <value>Vous n'avez pas encore créé de jeu.</value>
+    <value>Vous n'avez encore rien créé.</value>
   </data>
   <data name="Publish.SelectGame" xml:space="preserve">
-    <value>Sélectionnez un jeu pour voir ses versions.</value>
+    <value>Sélectionnez un produit pour voir ses versions.</value>
   </data>
   <data name="Publish.SelectVersion" xml:space="preserve">
     <value>Un build appartient à une version : choisissez-en une d'abord.</value>
@@ -699,7 +699,7 @@
     <value>Builds</value>
   </data>
   <data name="Publish.TabDetails" xml:space="preserve">
-    <value>Details du jeu</value>
+    <value>Détails</value>
   </data>
   <data name="Publish.TabArtwork" xml:space="preserve">
     <value>Illustrations</value>
@@ -756,7 +756,7 @@
     <value>Ce jeu n'a pas encore d'illustrations.</value>
   </data>
   <data name="Publish.OpenGamePage" xml:space="preserve">
-    <value>Ouvrir la page du jeu</value>
+    <value>Ouvrir sa page</value>
   </data>
   <data name="Publish.ImageUploaded" xml:space="preserve">
     <value>{0} televersee.</value>
@@ -957,7 +957,7 @@
     <value>Garder mon compte</value>
   </data>
   <data name="Publish.DeleteGame" xml:space="preserve">
-    <value>Supprimer ce jeu</value>
+    <value>Supprimer ce produit</value>
   </data>
   <data name="Publish.ConfirmDeleteGame" xml:space="preserve">
     <value>Supprimer « {0} » ? Ses {1} version(s) et chaque build, image et entrée de devlog disparaissent avec lui, et ceux qui l'ont installé ne pourront plus jamais le mettre à jour ni le vérifier — même si ce qui est déjà sur leur disque continue de fonctionner. Pour le masquer sans rien perdre, repassez-le en brouillon.</value>
@@ -999,7 +999,7 @@
     <value>Le dossier d'installation n'a pas pu être ouvert.</value>
   </data>
   <data name="Detail.UpdateBeforePlaying" xml:space="preserve">
-    <value>Mettez ce jeu à jour avant d'y jouer : ce qui est installé n'est plus la version la plus récente.</value>
+    <value>Mettez à jour avant de le lancer : ce qui est installé n'est plus la version la plus récente.</value>
   </data>
   <data name="Detail.ChooseInstallDirectory" xml:space="preserve">
     <value>Où installer {0} ?</value>
@@ -1039,5 +1039,74 @@
   </data>
   <data name="Error.Validation.PasswordUnchanged" xml:space="preserve">
     <value>Le nouveau mot de passe doit être différent de l'actuel.</value>
+  </data>
+  <data name="Nav.Publishers" xml:space="preserve">
+    <value>Développeurs</value>
+  </data>
+  <data name="Library.Open" xml:space="preserve">
+    <value>Ouvrir</value>
+  </data>
+  <data name="Explore.IncludeOther" xml:space="preserve">
+    <value>Afficher aussi Autre, pas seulement les jeux</value>
+  </data>
+  <data name="Category.All" xml:space="preserve">
+    <value>Tout</value>
+  </data>
+  <data name="Category.Games" xml:space="preserve">
+    <value>Jeux</value>
+  </data>
+  <data name="Category.Other" xml:space="preserve">
+    <value>Autre</value>
+  </data>
+  <data name="Publishers.SearchPlaceholder" xml:space="preserve">
+    <value>Rechercher par nom</value>
+  </data>
+  <data name="Publishers.Empty" xml:space="preserve">
+    <value>Aucun développeur ne correspond à cette recherche.</value>
+  </data>
+  <data name="Publishers.GameCount" xml:space="preserve">
+    <value>Jeux : {0}</value>
+  </data>
+  <data name="Publishers.OtherCount" xml:space="preserve">
+    <value>Autre : {0}</value>
+  </data>
+  <data name="Publish.IsOther" xml:space="preserve">
+    <value>Ce n'est pas un jeu</value>
+  </data>
+  <data name="Publish.IsOtherHint" xml:space="preserve">
+    <value>Un outil, un éditeur, un pack : Explorer ne l'affiche qu'à ceux qui activent le filtre Autre. Il est toujours sur votre page publique.</value>
+  </data>
+  <data name="Profile.Title" xml:space="preserve">
+    <value>Ma page publique</value>
+  </data>
+  <data name="Profile.Explain" xml:space="preserve">
+    <value>Ce que voit toute personne de ce serveur en ouvrant votre page.</value>
+  </data>
+  <data name="Profile.Bio" xml:space="preserve">
+    <value>Courte description</value>
+  </data>
+  <data name="Profile.ChoosePicture" xml:space="preserve">
+    <value>Choisir une image</value>
+  </data>
+  <data name="Profile.RemovePicture" xml:space="preserve">
+    <value>Retirer l'image</value>
+  </data>
+  <data name="Profile.Saved" xml:space="preserve">
+    <value>Votre page publique est à jour.</value>
+  </data>
+  <data name="Profile.NotPublicYet" xml:space="preserve">
+    <value>Personne ne voit encore cette page : elle apparaît avec votre premier produit public.</value>
+  </data>
+  <data name="Profile.OpenPage" xml:space="preserve">
+    <value>La voir comme les autres</value>
+  </data>
+  <data name="Profile.Close" xml:space="preserve">
+    <value>Fermer</value>
+  </data>
+  <data name="Error.Validation.BioTooLong" xml:space="preserve">
+    <value>La description doit comporter au plus {0} caractères.</value>
+  </data>
+  <data name="Error.Validation.BioInvalid" xml:space="preserve">
+    <value>La description contient des caractères non autorisés.</value>
   </data>
 </root>

@@ -60,6 +60,8 @@ public sealed partial class DeveloperViewModel : ViewModelBase, IAccountScopedPa
     private Game? _selectedGame;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowGame))]
+    [NotifyPropertyChangedFor(nameof(ShowSelectGame))]
     private GameDetail? _selected;
 
     [ObservableProperty]
@@ -124,7 +126,8 @@ public sealed partial class DeveloperViewModel : ViewModelBase, IAccountScopedPa
         IServerCapabilityProvider capabilities,
         GameEditorViewModel editor,
         GameMediaViewModel artwork,
-        GameDevlogViewModel devlog)
+        GameDevlogViewModel devlog,
+        ProfileEditorViewModel profile)
     {
         _catalog = catalog;
         _publishing = publishing;
@@ -140,6 +143,7 @@ public sealed partial class DeveloperViewModel : ViewModelBase, IAccountScopedPa
         Editor = editor;
         Artwork = artwork;
         Devlog = devlog;
+        Profile = profile;
 
         // The editor is the one child that can change what the list above shows, so the list
         // hears about a save rather than being reloaded wholesale for a title edit.
@@ -162,6 +166,29 @@ public sealed partial class DeveloperViewModel : ViewModelBase, IAccountScopedPa
     public GameMediaViewModel Artwork { get; }
 
     public GameDevlogViewModel Devlog { get; }
+
+    public ProfileEditorViewModel Profile { get; }
+
+    /// <summary>The profile takes the place of the selected game, which stays selected.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowGame))]
+    [NotifyPropertyChangedFor(nameof(ShowSelectGame))]
+    private bool _isProfileOpen;
+
+    /// <summary>Whether the server has publisher pages.</summary>
+    [ObservableProperty]
+    private bool _canEditProfile;
+
+    /// <summary>Whether the server tells a game from anything else.</summary>
+    [ObservableProperty]
+    private bool _canChooseCategory;
+
+    [ObservableProperty]
+    private bool _newGameIsOther;
+
+    public bool ShowGame => Selected is not null && !IsProfileOpen;
+
+    public bool ShowSelectGame => Selected is null && !IsProfileOpen;
 
     public ObservableCollection<Game> Games { get; } = [];
 
@@ -278,6 +305,10 @@ public sealed partial class DeveloperViewModel : ViewModelBase, IAccountScopedPa
                 .GetAsync(cancellationToken)
                 .ConfigureAwait(true);
 
+            CanEditProfile = server.Publishers.Supported;
+            CanChooseCategory = server.Catalog.SupportsOther;
+            Editor.CanChooseCategory = CanChooseCategory;
+
             if (server.Builds.Accepts(GamePlatform.Android)
                 && !Platforms.Contains(GamePlatform.Android))
             {
@@ -296,6 +327,16 @@ public sealed partial class DeveloperViewModel : ViewModelBase, IAccountScopedPa
     }
 
     [RelayCommand]
+    private async Task OpenProfileAsync(CancellationToken cancellationToken)
+    {
+        IsProfileOpen = true;
+        await Profile.LoadAsync(cancellationToken).ConfigureAwait(true);
+    }
+
+    [RelayCommand]
+    private void CloseProfile() => IsProfileOpen = false;
+
+    [RelayCommand]
     private async Task CreateGameAsync(CancellationToken cancellationToken)
     {
         ErrorMessage = null;
@@ -309,6 +350,9 @@ public sealed partial class DeveloperViewModel : ViewModelBase, IAccountScopedPa
                     Title = NewGameTitle.Trim(),
                     Summary = NewGameSummary.Trim(),
                     Visibility = NewGameVisibility,
+                    Category = CanChooseCategory
+                        ? NewGameIsOther ? GameCategory.Other : GameCategory.Game
+                        : null,
                 },
                 cancellationToken).ConfigureAwait(true);
 
@@ -316,6 +360,7 @@ public sealed partial class DeveloperViewModel : ViewModelBase, IAccountScopedPa
             SelectedGame = created;
             NewGameTitle = string.Empty;
             NewGameSummary = string.Empty;
+            NewGameIsOther = false;
             StatusMessage = _localization.Translate("Publish.GameCreated", created.Slug);
         }
         catch (ApiException exception)
@@ -597,6 +642,9 @@ public sealed partial class DeveloperViewModel : ViewModelBase, IAccountScopedPa
 
     partial void OnSelectedGameChanged(Game? value)
     {
+        // Choosing a game is asking to see it, and the profile is standing in its place.
+        IsProfileOpen = false;
+
         OnPropertyChanged(nameof(CanOpenGamePage));
 
         if (value is not null && !_suppressSelectionReload)
@@ -811,6 +859,9 @@ public sealed partial class DeveloperViewModel : ViewModelBase, IAccountScopedPa
     /// </summary>
     public void ResetForAccountChange()
     {
+        IsProfileOpen = false;
+        Profile.Clear();
+        NewGameIsOther = false;
         _publishCancellation?.Cancel();
 
         ClearSelection();

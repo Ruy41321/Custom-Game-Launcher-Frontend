@@ -150,6 +150,9 @@ public partial class App : Application
         // is what a user expects.
         services.AddSingleton<LoginViewModel>();
         services.AddSingleton<ExploreViewModel>();
+        services.AddSingleton<PublishersViewModel>();
+        services.AddSingleton<PublisherPageViewModel>();
+        services.AddSingleton<ProfileEditorViewModel>();
         services.AddSingleton<LibraryViewModel>();
         services.AddSingleton<GameDetailViewModel>();
         services.AddSingleton<GameEditorViewModel>();
