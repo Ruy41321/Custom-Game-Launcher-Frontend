@@ -1053,6 +1053,7 @@ public sealed class GameDetailViewModelTests
     {
         CanDownload();
         Returns(DetailWith(builds: WindowsBuild()));
+        Installs(InstalledAt("win"));
         GameDetailViewModel model = CreateViewModel();
 
         model.InstallWhenLoaded();

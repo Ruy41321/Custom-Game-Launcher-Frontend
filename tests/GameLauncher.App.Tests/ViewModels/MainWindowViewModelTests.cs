@@ -1029,6 +1029,8 @@ public sealed class MainWindowViewModelTests
     public async Task ThePhonesBackKeyWalksHomeAndThenLeaves()
     {
         MainWindowViewModel shell = CreateShell(publishes: false);
+        _catalog.GetGameAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(new GameDetail { Game = new Game { Id = "g1" } });
         Assert.False(shell.HandleBack());
 
         await shell.ShowExploreCommand.ExecuteAsync(null);
