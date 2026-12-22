@@ -641,6 +641,36 @@
   <data name="Publish.Unreadable" xml:space="preserve">
     <value>One of the files could not be read.</value>
   </data>
+  <data name="Publish.Apk" xml:space="preserve">
+    <value>Android package (.apk)</value>
+  </data>
+  <data name="Publish.BrowseApk" xml:space="preserve">
+    <value>Choose APK…</value>
+  </data>
+  <data name="Publish.ChooseApk" xml:space="preserve">
+    <value>Choose the APK to publish</value>
+  </data>
+  <data name="Publish.ApkSummary" xml:space="preserve">
+    <value>{0}, version {1} (code {2}), {3} or later</value>
+  </data>
+  <data name="Publish.ApkHint" xml:space="preserve">
+    <value>Each version needs a higher version code and the same signing key as the last, or phones refuse the update.</value>
+  </data>
+  <data name="Publish.ApkDebugKey" xml:space="preserve">
+    <value>This APK is signed with a debug key, which is different on every computer. Use your own key, or you may be unable to publish updates.</value>
+  </data>
+  <data name="Publish.Apk.NotAnApk" xml:space="preserve">
+    <value>That file is not a readable Android package.</value>
+  </data>
+  <data name="Publish.Apk.Incomplete" xml:space="preserve">
+    <value>That file is only one part of a split application. Export a single, universal APK.</value>
+  </data>
+  <data name="Publish.Apk.NotSigned" xml:space="preserve">
+    <value>That APK is not signed. Sign it before publishing: Android refuses to install it otherwise.</value>
+  </data>
+  <data name="Publish.Apk.WrongArchitecture" xml:space="preserve">
+    <value>That APK does not support arm64, which current phones need.</value>
+  </data>
   <data name="Settings.Title" xml:space="preserve">
     <value>Settings</value>
   </data>

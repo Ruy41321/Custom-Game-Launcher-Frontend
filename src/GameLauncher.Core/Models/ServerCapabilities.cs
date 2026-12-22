@@ -33,6 +33,21 @@ public sealed record ServerCapabilities
     public CrashReportCapabilities CrashReports { get; init; } = new();
 
     public MailCapabilities Mail { get; init; } = new();
+
+    public BuildCapabilities Builds { get; init; } = new();
+}
+
+public sealed record BuildCapabilities
+{
+    /// <summary>
+    /// The platforms a build may target. Text rather than <see cref="GamePlatform"/>, so a server
+    /// that learns a new one does not make this whole document unreadable. The fallback is what
+    /// every server accepted before this key existed, which did not include Android.
+    /// </summary>
+    public IReadOnlyList<string> Platforms { get; init; } = ["windows", "linux", "macos"];
+
+    public bool Accepts(GamePlatform platform) =>
+        Platforms.Contains(platform.ToString(), StringComparer.OrdinalIgnoreCase);
 }
 
 public sealed record MailCapabilities

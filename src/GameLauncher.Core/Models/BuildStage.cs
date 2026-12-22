@@ -23,6 +23,8 @@ public enum GamePlatform
     // The camelCase naming policy would spell this "macOs"; the server says "macos".
     [JsonStringEnumMemberName("macos")]
     MacOs,
+
+    Android,
 }
 
 /// <summary>Mirrors the server's <c>build_architecture</c> enum.</summary>

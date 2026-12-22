@@ -3,6 +3,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GameLauncher.App.Services;
+using GameLauncher.Core.Android;
 using GameLauncher.Core.Api;
 using GameLauncher.Core.Localization;
 using GameLauncher.Core.Models;
@@ -34,6 +35,9 @@ public sealed partial class DeveloperViewModel : ViewModelBase, IAccountScopedPa
     private readonly ILocalizationService _localization;
     private readonly IRuntimePlatform _platform;
     private readonly IFolderPicker _folders;
+    private readonly IFilePicker _files;
+    private readonly IApkInspector _apks;
+    private readonly IServerCapabilityProvider _capabilities;
 
     private CancellationTokenSource? _publishCancellation;
 
@@ -100,6 +104,13 @@ public sealed partial class DeveloperViewModel : ViewModelBase, IAccountScopedPa
     [ObservableProperty]
     private string _launchArgs = string.Empty;
 
+    [ObservableProperty]
+    private string _apkPath = string.Empty;
+
+    /// <summary>What the chosen package says about itself. Null until one has been read.</summary>
+    [ObservableProperty]
+    private ApkInfo? _apk;
+
     public DeveloperViewModel(
         ICatalogApi catalog,
         IPublishingApi publishing,
@@ -108,6 +119,9 @@ public sealed partial class DeveloperViewModel : ViewModelBase, IAccountScopedPa
         ILocalizationService localization,
         IRuntimePlatform platform,
         IFolderPicker folders,
+        IFilePicker files,
+        IApkInspector apks,
+        IServerCapabilityProvider capabilities,
         GameEditorViewModel editor,
         GameMediaViewModel artwork,
         GameDevlogViewModel devlog)
@@ -119,6 +133,9 @@ public sealed partial class DeveloperViewModel : ViewModelBase, IAccountScopedPa
         _localization = localization;
         _platform = platform;
         _folders = folders;
+        _files = files;
+        _apks = apks;
+        _capabilities = capabilities;
 
         Editor = editor;
         Artwork = artwork;
@@ -156,7 +173,12 @@ public sealed partial class DeveloperViewModel : ViewModelBase, IAccountScopedPa
 
     public IReadOnlyList<BuildStage> Stages { get; } = Enum.GetValues<BuildStage>();
 
-    public IReadOnlyList<GamePlatform> Platforms { get; } = Enum.GetValues<GamePlatform>();
+    /// <summary>
+    /// Android joins the list once the server has said it accepts it (D83): an older one would
+    /// refuse the build after the version had been created.
+    /// </summary>
+    public ObservableCollection<GamePlatform> Platforms { get; } =
+        [GamePlatform.Windows, GamePlatform.Linux, GamePlatform.MacOs];
 
     public IReadOnlyList<BuildArchitecture> Architectures { get; } =
         Enum.GetValues<BuildArchitecture>();
@@ -186,8 +208,23 @@ public sealed partial class DeveloperViewModel : ViewModelBase, IAccountScopedPa
     public bool CanPublish =>
         SelectedVersion is not null
         && !IsPublishing
-        && BuildDirectory.Trim().Length > 0
-        && Entrypoint.Trim().Length > 0;
+        && (IsAndroidBuild
+            ? Apk is not null
+            : BuildDirectory.Trim().Length > 0 && Entrypoint.Trim().Length > 0);
+
+    /// <summary>An Android build is one file, so the form asks for that and nothing else.</summary>
+    public bool IsAndroidBuild => BuildPlatform == GamePlatform.Android;
+
+    public string ApkSummary => Apk is { } apk
+        ? _localization.Translate(
+            "Publish.ApkSummary",
+            apk.Package.PackageName,
+            apk.VersionName,
+            apk.Package.VersionCode.ToString(CultureInfo.CurrentCulture),
+            AndroidVersions.NameOf(apk.Package.MinSdk))
+        : string.Empty;
+
+    public bool ShowApkDebugKeyWarning => IsAndroidBuild && Apk is { SignedWithDebugKey: true };
 
     /// <summary>
     /// Available for a draft too, which is the case worth stating: the server serves a game's
@@ -235,6 +272,16 @@ public sealed partial class DeveloperViewModel : ViewModelBase, IAccountScopedPa
             foreach (Game game in mine.Items)
             {
                 Games.Add(game);
+            }
+
+            ServerCapabilities server = await _capabilities
+                .GetAsync(cancellationToken)
+                .ConfigureAwait(true);
+
+            if (server.Builds.Accepts(GamePlatform.Android)
+                && !Platforms.Contains(GamePlatform.Android))
+            {
+                Platforms.Add(GamePlatform.Android);
             }
         }
         catch (ApiException exception)
@@ -347,6 +394,35 @@ public sealed partial class DeveloperViewModel : ViewModelBase, IAccountScopedPa
     }
 
     [RelayCommand]
+    private async Task ChooseApkAsync()
+    {
+        string? chosen = await _files
+            .PickPathAsync(_localization.Translate("Publish.ChooseApk"), ["apk"])
+            .ConfigureAwait(true);
+
+        if (chosen is null)
+        {
+            return;
+        }
+
+        ErrorMessage = null;
+        StatusMessage = null;
+        Apk = null;
+        ApkPath = chosen;
+
+        try
+        {
+            Apk = await _apks.InspectAsync(chosen).ConfigureAwait(true);
+        }
+        catch (ApkException exception)
+        {
+            ErrorMessage = Describe(exception);
+        }
+
+        RaiseDerived();
+    }
+
+    [RelayCommand]
     private async Task PublishAsync()
     {
         if (Selected is null || SelectedVersion is null)
@@ -370,17 +446,24 @@ public sealed partial class DeveloperViewModel : ViewModelBase, IAccountScopedPa
                     GameIdOrSlug = Selected.Game.Id,
                     VersionId = SelectedVersion.Id,
                     Platform = BuildPlatform,
-                    Architecture = Architecture,
+                    Architecture = IsAndroidBuild ? BuildArchitecture.Arm64 : Architecture,
                     Name = BuildName.Trim(),
-                    Directory = BuildDirectory.Trim(),
-                    Entrypoint = Entrypoint.Trim(),
-                    LaunchArgs = LaunchArgs.Trim(),
+                    Directory = IsAndroidBuild
+                        ? Path.GetDirectoryName(ApkPath) ?? string.Empty
+                        : BuildDirectory.Trim(),
+                    Entrypoint = IsAndroidBuild ? Path.GetFileName(ApkPath) : Entrypoint.Trim(),
+                    LaunchArgs = IsAndroidBuild ? string.Empty : LaunchArgs.Trim(),
                 },
                 new Progress<PublishProgress>(report => Progress = report),
                 cancellation.Token).ConfigureAwait(true);
 
             Builds.Insert(0, result.Build);
             BuildName = string.Empty;
+
+            // The package goes with it: publishing the same one twice is always a refusal, since
+            // the next version needs a higher version code.
+            ApkPath = string.Empty;
+            Apk = null;
 
             // The row above has just gained a build, and it is the thing the publisher is
             // looking at. Refreshed in place rather than by rebuilding the list, which would
@@ -392,7 +475,8 @@ public sealed partial class DeveloperViewModel : ViewModelBase, IAccountScopedPa
                 result.BlobsAlreadyPresent.ToString(CultureInfo.CurrentCulture));
         }
         catch (Exception exception) when (
-            exception is ApiException or PublishingException or OperationCanceledException)
+            exception is ApiException or PublishingException or ApkException
+                or OperationCanceledException)
         {
             ErrorMessage = Describe(exception);
         }
@@ -491,6 +575,7 @@ public sealed partial class DeveloperViewModel : ViewModelBase, IAccountScopedPa
     {
         PublishingException publishing =>
             _localization.Translate("Publish." + publishing.Reason) + " " + publishing.Message,
+        ApkException apk => _localization.Translate("Publish.Apk." + apk.Problem),
         _ => _errors.Describe(exception),
     };
 
@@ -750,6 +835,8 @@ public sealed partial class DeveloperViewModel : ViewModelBase, IAccountScopedPa
         BuildDirectory = string.Empty;
         Entrypoint = string.Empty;
         LaunchArgs = string.Empty;
+        ApkPath = string.Empty;
+        Apk = null;
         BuildPlatform = _platform.Platform;
         Architecture = _platform.Architecture;
 
@@ -841,8 +928,13 @@ public sealed partial class DeveloperViewModel : ViewModelBase, IAccountScopedPa
 
     partial void OnEntrypointChanged(string value) => OnPropertyChanged(nameof(CanPublish));
 
+    partial void OnBuildPlatformChanged(GamePlatform value) => RaiseDerived();
+
     private void RaiseDerived()
     {
+        OnPropertyChanged(nameof(IsAndroidBuild));
+        OnPropertyChanged(nameof(ApkSummary));
+        OnPropertyChanged(nameof(ShowApkDebugKeyWarning));
         OnPropertyChanged(nameof(HasPendingDeletion));
         OnPropertyChanged(nameof(IsPublishing));
         OnPropertyChanged(nameof(CanCreateGame));

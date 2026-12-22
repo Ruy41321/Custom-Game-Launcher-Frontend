@@ -1,5 +1,6 @@
 using GameLauncher.App.Services;
 using GameLauncher.App.ViewModels;
+using GameLauncher.Core.Android;
 using GameLauncher.Core.Api;
 using GameLauncher.Core.Authentication;
 using GameLauncher.Core.Configuration;
@@ -176,6 +177,9 @@ public sealed class MainWindowViewModelTests
             _localization,
             runtime,
             Substitute.For<IFolderPicker>(),
+            Substitute.For<IFilePicker>(),
+            Substitute.For<IApkInspector>(),
+            capabilities,
             new GameEditorViewModel(publishing, errors, _localization),
             new GameMediaViewModel(
                 _catalog,

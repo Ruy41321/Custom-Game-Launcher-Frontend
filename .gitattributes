@@ -3,6 +3,7 @@
 * text=auto eol=lf
 
 *.png  binary
+*.apk  binary
 *.jpg  binary
 *.ico  binary
 *.icns binary

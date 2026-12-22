@@ -80,4 +80,7 @@ public sealed record GameBuild
     /// <summary>Null until the manifest lands and the build becomes downloadable.</summary>
     [JsonConverter(typeof(OptionalDateTimeOffsetConverter))]
     public DateTimeOffset? ReadyAt { get; init; }
+
+    /// <summary>Present on a finished Android build and on nothing else.</summary>
+    public AndroidPackage? Android { get; init; }
 }

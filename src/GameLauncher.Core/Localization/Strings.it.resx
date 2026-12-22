@@ -641,6 +641,36 @@
   <data name="Publish.Unreadable" xml:space="preserve">
     <value>Uno dei file non può essere letto.</value>
   </data>
+  <data name="Publish.Apk" xml:space="preserve">
+    <value>Pacchetto Android (.apk)</value>
+  </data>
+  <data name="Publish.BrowseApk" xml:space="preserve">
+    <value>Scegli APK…</value>
+  </data>
+  <data name="Publish.ChooseApk" xml:space="preserve">
+    <value>Scegli l'APK da pubblicare</value>
+  </data>
+  <data name="Publish.ApkSummary" xml:space="preserve">
+    <value>{0}, versione {1} (codice {2}), {3} o successivo</value>
+  </data>
+  <data name="Publish.ApkHint" xml:space="preserve">
+    <value>Ogni versione deve avere un codice più alto e la stessa chiave di firma della precedente, altrimenti i telefoni rifiutano l'aggiornamento.</value>
+  </data>
+  <data name="Publish.ApkDebugKey" xml:space="preserve">
+    <value>Questo APK è firmato con una chiave di debug, diversa su ogni computer. Usa una chiave tua, o potresti non riuscire a pubblicare aggiornamenti.</value>
+  </data>
+  <data name="Publish.Apk.NotAnApk" xml:space="preserve">
+    <value>Questo file non è un pacchetto Android leggibile.</value>
+  </data>
+  <data name="Publish.Apk.Incomplete" xml:space="preserve">
+    <value>Questo file è solo una parte di un'applicazione divisa. Esporta un APK unico e universale.</value>
+  </data>
+  <data name="Publish.Apk.NotSigned" xml:space="preserve">
+    <value>Questo APK non è firmato. Firmalo prima di pubblicarlo: altrimenti Android non lo installa.</value>
+  </data>
+  <data name="Publish.Apk.WrongArchitecture" xml:space="preserve">
+    <value>Questo APK non supporta arm64, necessario per i telefoni attuali.</value>
+  </data>
   <data name="Settings.Title" xml:space="preserve">
     <value>Impostazioni</value>
   </data>

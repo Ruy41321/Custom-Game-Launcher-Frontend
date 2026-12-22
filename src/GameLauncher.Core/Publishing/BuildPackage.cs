@@ -129,6 +129,9 @@ public sealed record BuildPackage
 
     public required string Entrypoint { get; init; }
 
+    /// <summary>Set for an Android build, which is a single APK.</summary>
+    public AndroidPackage? Android { get; init; }
+
     /// <summary>The build as installed. Paths are the unit here.</summary>
     public long TotalBytes => Files.Sum(file => file.Size);
 
@@ -159,6 +162,7 @@ public sealed record BuildPackage
         ],
         Entrypoint = Entrypoint,
         LaunchArgs = launchArgs,
+        Android = Android,
     };
 }
 

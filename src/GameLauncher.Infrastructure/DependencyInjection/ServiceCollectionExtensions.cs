@@ -1,4 +1,5 @@
 using System.Net.Http.Headers;
+using GameLauncher.Core.Android;
 using GameLauncher.Core.Api;
 using GameLauncher.Core.Authentication;
 using GameLauncher.Core.Configuration;
@@ -217,6 +218,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ICrashReportUploader, CrashReportUploader>();
         services.AddSingleton<IInstallationService, InstallationService>();
         services.AddSingleton<IGameLauncher, ProcessGameLauncher>();
+        services.AddSingleton<IApkInspector, ApkInspector>();
         services.AddSingleton<IBuildPackager, DirectoryBuildPackager>();
         services.AddSingleton<IBuildPublisher, BuildPublisher>();
 

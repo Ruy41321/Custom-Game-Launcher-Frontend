@@ -25,6 +25,15 @@ public interface IFilePicker
         string title,
         IReadOnlyList<string> extensions,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The one case where a path is right: an application package is hundreds of megabytes and is
+    /// streamed from disk by the publisher, so reading it here would only hold it in memory.
+    /// </summary>
+    Task<string?> PickPathAsync(
+        string title,
+        IReadOnlyList<string> extensions,
+        CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -45,6 +54,36 @@ public sealed class StorageProviderFilePicker(Application application) : IFilePi
         string title,
         IReadOnlyList<string> extensions,
         CancellationToken cancellationToken = default)
+    {
+        if (await ChooseAsync(title, extensions).ConfigureAwait(true) is not { } file)
+        {
+            return null;
+        }
+
+        try
+        {
+            await using Stream contents = await file.OpenReadAsync().ConfigureAwait(true);
+            using MemoryStream buffer = new();
+
+            await CopyCappedAsync(contents, buffer, cancellationToken).ConfigureAwait(true);
+            return new PickedFile(file.Name, buffer.ToArray());
+        }
+        catch (Exception exception) when (
+            exception is IOException or UnauthorizedAccessException)
+        {
+            // A file that cannot be read is the same to the caller as no file chosen: there is
+            // nothing to upload either way, and the picker is not the place to explain a disk.
+            return null;
+        }
+    }
+
+    public async Task<string?> PickPathAsync(
+        string title,
+        IReadOnlyList<string> extensions,
+        CancellationToken cancellationToken = default) =>
+        (await ChooseAsync(title, extensions).ConfigureAwait(true))?.Path.LocalPath;
+
+    private async Task<IStorageFile?> ChooseAsync(string title, IReadOnlyList<string> extensions)
     {
         if (application.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop
             || desktop.MainWindow is not { StorageProvider: { } storage })
@@ -69,28 +108,7 @@ public sealed class StorageProviderFilePicker(Application application) : IFilePi
             })
             .ConfigureAwait(true);
 
-        if (chosen.Count == 0)
-        {
-            return null;
-        }
-
-        IStorageFile file = chosen[0];
-
-        try
-        {
-            await using Stream contents = await file.OpenReadAsync().ConfigureAwait(true);
-            using MemoryStream buffer = new();
-
-            await CopyCappedAsync(contents, buffer, cancellationToken).ConfigureAwait(true);
-            return new PickedFile(file.Name, buffer.ToArray());
-        }
-        catch (Exception exception) when (
-            exception is IOException or UnauthorizedAccessException)
-        {
-            // A file that cannot be read is the same to the caller as no file chosen: there is
-            // nothing to upload either way, and the picker is not the place to explain a disk.
-            return null;
-        }
+        return chosen.Count == 0 ? null : chosen[0];
     }
 
     private static async Task CopyCappedAsync(

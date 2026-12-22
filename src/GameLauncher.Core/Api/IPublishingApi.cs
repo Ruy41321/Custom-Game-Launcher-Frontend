@@ -135,6 +135,9 @@ public sealed record ManifestSubmission
     public required string Entrypoint { get; init; }
 
     public string? LaunchArgs { get; init; }
+
+    /// <summary>Required for an Android build, refused by the server for any other.</summary>
+    public AndroidPackage? Android { get; init; }
 }
 
 /// <summary>

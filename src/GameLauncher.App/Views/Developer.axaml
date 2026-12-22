@@ -70,7 +70,7 @@
         </Border>
 
         <TextBlock Text="{loc:Tr Publish.SelectGame}" Opacity="0.5" Margin="0,8"
-                   IsVisible="{Binding !!!Selected}" />
+                   IsVisible="{Binding Selected, Converter={x:Static ObjectConverters.IsNull}}" />
 
         <!-- The dashboard shows fields and lists; only the game's own page shows the result.
              Offered for a draft too — the server serves it to whoever may edit the game. -->
@@ -162,25 +162,41 @@
                          Margin="0,8,0,0" />
 
               <TextBlock Text="{loc:Tr Publish.SelectVersion}" Opacity="0.5" FontSize="12"
-                         IsVisible="{Binding !!!SelectedVersion}" />
+                         IsVisible="{Binding SelectedVersion, Converter={x:Static ObjectConverters.IsNull}}" />
 
               <Border Classes="card">
                 <StackPanel Spacing="8">
                   <TextBox PlaceholderText="{loc:Tr Publish.BuildName}" Text="{Binding BuildName}" />
-                  <Grid ColumnDefinitions="*,Auto">
-                    <TextBox Grid.Column="0" Margin="0,0,8,0"
-                             PlaceholderText="{loc:Tr Publish.Directory}" Text="{Binding BuildDirectory}" />
-                    <Button Grid.Column="1" Content="{loc:Tr Publish.Browse}"
-                            Command="{Binding ChooseDirectoryCommand}" />
-                  </Grid>
-                  <TextBox PlaceholderText="{loc:Tr Publish.Entrypoint}" Text="{Binding Entrypoint}" />
-                  <TextBox PlaceholderText="{loc:Tr Publish.LaunchArgs}" Text="{Binding LaunchArgs}" />
-                  <Grid ColumnDefinitions="*,*">
-                    <ComboBox Grid.Column="0" Margin="0,0,8,0" ItemsSource="{Binding Platforms}"
-                              SelectedItem="{Binding BuildPlatform}" HorizontalAlignment="Stretch" />
-                    <ComboBox Grid.Column="1" ItemsSource="{Binding Architectures}"
+                  <ComboBox ItemsSource="{Binding Platforms}" SelectedItem="{Binding BuildPlatform}"
+                            HorizontalAlignment="Stretch" />
+
+                  <StackPanel Spacing="8" IsVisible="{Binding !IsAndroidBuild}">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBox Grid.Column="0" Margin="0,0,8,0"
+                               PlaceholderText="{loc:Tr Publish.Directory}" Text="{Binding BuildDirectory}" />
+                      <Button Grid.Column="1" Content="{loc:Tr Publish.Browse}"
+                              Command="{Binding ChooseDirectoryCommand}" />
+                    </Grid>
+                    <TextBox PlaceholderText="{loc:Tr Publish.Entrypoint}" Text="{Binding Entrypoint}" />
+                    <TextBox PlaceholderText="{loc:Tr Publish.LaunchArgs}" Text="{Binding LaunchArgs}" />
+                    <ComboBox ItemsSource="{Binding Architectures}"
                               SelectedItem="{Binding Architecture}" HorizontalAlignment="Stretch" />
-                  </Grid>
+                  </StackPanel>
+
+                  <StackPanel Spacing="8" IsVisible="{Binding IsAndroidBuild}">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBox Grid.Column="0" Margin="0,0,8,0" IsReadOnly="True"
+                               PlaceholderText="{loc:Tr Publish.Apk}" Text="{Binding ApkPath}" />
+                      <Button Grid.Column="1" Content="{loc:Tr Publish.BrowseApk}"
+                              Command="{Binding ChooseApkCommand}" />
+                    </Grid>
+                    <TextBlock Text="{Binding ApkSummary}" TextWrapping="Wrap" FontSize="12"
+                               IsVisible="{Binding ApkSummary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <TextBlock Text="{loc:Tr Publish.ApkDebugKey}" TextWrapping="Wrap" FontSize="12"
+                               Opacity="0.7" IsVisible="{Binding ShowApkDebugKeyWarning}" />
+                    <TextBlock Text="{loc:Tr Publish.ApkHint}" TextWrapping="Wrap" FontSize="12"
+                               Opacity="0.5" />
+                  </StackPanel>
 
                   <StackPanel Orientation="Horizontal" Spacing="10">
                     <Button Content="{loc:Tr Publish.Start}" Classes="accent"

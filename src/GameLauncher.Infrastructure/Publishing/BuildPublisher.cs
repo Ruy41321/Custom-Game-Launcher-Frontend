@@ -54,19 +54,23 @@ public sealed class BuildPublisher(
 
         int chunkBytes = ChunkSizeFor(limits);
 
-        BuildPackage package = await packager.PackageAsync(
-            request.Directory,
-            request.Entrypoint,
-            new Relay<PackagingProgress>(report =>
-            {
-                state = state with
+        BuildPackage package = request.Platform == GamePlatform.Android
+            ? await packager.PackageApkAsync(
+                Path.Combine(request.Directory, request.Entrypoint),
+                cancellationToken).ConfigureAwait(false)
+            : await packager.PackageAsync(
+                request.Directory,
+                request.Entrypoint,
+                new Relay<PackagingProgress>(report =>
                 {
-                    FilesHashed = report.FilesHashed,
-                    TotalFiles = report.TotalFiles,
-                };
-                progress?.Report(state);
-            }),
-            cancellationToken).ConfigureAwait(false);
+                    state = state with
+                    {
+                        FilesHashed = report.FilesHashed,
+                        TotalFiles = report.TotalFiles,
+                    };
+                    progress?.Report(state);
+                }),
+                cancellationToken).ConfigureAwait(false);
 
         GameBuild build = await api.CreateBuildAsync(
             request.GameIdOrSlug,
