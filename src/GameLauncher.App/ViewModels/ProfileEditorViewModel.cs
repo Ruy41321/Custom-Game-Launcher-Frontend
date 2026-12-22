@@ -7,6 +7,8 @@ using GameLauncher.Core.Api;
 using GameLauncher.Core.Localization;
 using GameLauncher.Core.Media;
 using GameLauncher.Core.Models;
+using GameLauncher.UI.Services;
+using GameLauncher.UI.ViewModels;
 
 namespace GameLauncher.App.ViewModels;
 

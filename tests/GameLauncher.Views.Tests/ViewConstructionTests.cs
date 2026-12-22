@@ -1,9 +1,12 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
-using GameLauncher.App.Localization;
+using GameLauncher.App;
+using GameLauncher.App.ViewModels;
 using GameLauncher.App.Views;
 using GameLauncher.Core.Localization;
+using GameLauncher.UI.Localization;
+using GameLauncher.UI.ViewModels;
 
 namespace GameLauncher.Views.Tests;
 
@@ -42,6 +45,26 @@ public sealed class ViewConstructionTests
         object? built = Activator.CreateInstance(view);
 
         Assert.IsAssignableFrom<Control>(built);
+    }
+
+    /// <summary>
+    /// The locator names its pairs, so a page can be added to the shell and forgotten there. What
+    /// a person would see is one line of text where the page should be.
+    /// </summary>
+    [Fact]
+    public void EveryPageOfTheShellHasAView()
+    {
+        DesktopViewLocator locator = new();
+
+        IEnumerable<Type> pages = typeof(MainWindowViewModel)
+            .GetProperties()
+            .Where(property => property.Name is not (
+                nameof(MainWindowViewModel.CurrentPage) or nameof(MainWindowViewModel.Developer)))
+            .Select(property => property.PropertyType)
+            .Where(type => type.IsAssignableTo(typeof(ViewModelBase)))
+            .Append(typeof(DeveloperViewModel));
+
+        Assert.Empty(pages.Except(locator.Mapped));
     }
 }
 

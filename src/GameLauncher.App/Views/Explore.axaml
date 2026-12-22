@@ -2,10 +2,10 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:loc="clr-namespace:GameLauncher.App.Localization"
-             xmlns:vm="clr-namespace:GameLauncher.App.ViewModels"
+             xmlns:loc="clr-namespace:GameLauncher.UI.Localization;assembly=GameLauncher.UI"
+             xmlns:vm="clr-namespace:GameLauncher.UI.ViewModels;assembly=GameLauncher.UI"
              xmlns:models="clr-namespace:GameLauncher.Core.Models;assembly=GameLauncher.Core"
-             xmlns:views="clr-namespace:GameLauncher.App.Views"
+             xmlns:views="clr-namespace:GameLauncher.UI.Controls;assembly=GameLauncher.UI"
              mc:Ignorable="d"
              x:Class="GameLauncher.App.Views.Explore"
              x:DataType="vm:ExploreViewModel">

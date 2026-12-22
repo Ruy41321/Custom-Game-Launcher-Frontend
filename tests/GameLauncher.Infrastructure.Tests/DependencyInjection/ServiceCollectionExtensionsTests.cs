@@ -13,6 +13,7 @@ using GameLauncher.Core.Publishing;
 using GameLauncher.Core.Updates;
 using GameLauncher.Infrastructure.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
 
 namespace GameLauncher.Infrastructure.Tests.DependencyInjection;
 
@@ -147,5 +148,42 @@ public sealed class ServiceCollectionExtensionsTests
         Assert.Same(
             provider.GetRequiredService<LauncherConfiguration>(),
             provider.GetRequiredService<LauncherConfiguration>());
+    }
+
+    /// <summary>
+    /// Another head brings its own of these and nothing more. A service that quietly starts
+    /// needing a desktop one shows up here rather than on a phone.
+    /// </summary>
+    [Fact]
+    public void AHeadThatAnswersForItsPlatformGetsEverythingElse()
+    {
+        ServiceCollection services = new();
+        services.AddLogging();
+        services.AddPlayerInfrastructure();
+
+        Type[] platform =
+        [
+            typeof(IPathProvider), typeof(IRuntimePlatform), typeof(IDiskSpaceProbe),
+            typeof(IFileBrowser), typeof(ILauncherConfigurationProvider), typeof(ITokenStore),
+            typeof(IInstallationService), typeof(IGameLauncher), typeof(IUpdateInstaller),
+        ];
+
+        foreach (Type service in platform)
+        {
+            Assert.DoesNotContain(services, descriptor => descriptor.ServiceType == service);
+            services.AddSingleton(service, Substitute.For([service], []));
+        }
+
+        Assert.DoesNotContain(
+            services, descriptor => descriptor.ServiceType == typeof(IPublishingApi));
+
+        // With a real configuration, since every client reads its address on the way up.
+        services.AddSingleton(new LauncherConfiguration { ApiBaseUrl = "https://example.test" });
+
+        using ServiceProvider provider = services.BuildServiceProvider(
+            new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
+
+        Assert.NotNull(provider.GetRequiredService<ILibraryApi>());
+        Assert.NotNull(provider.GetRequiredService<IUpdateChecker>());
     }
 }

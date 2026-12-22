@@ -9,12 +9,12 @@ have in common, and it is the one to read first.
 
 ---
 
-## Three projects and one direction
+## The projects and one direction
 
 ```
 GameLauncher.App  ──►  GameLauncher.Infrastructure  ──►  GameLauncher.Core
        │                                                        ▲
-       └────────────────────────────────────────────────────────┘
+       └─────────────►  GameLauncher.UI  ───────────────────────┘
 
 GameLauncher.Updater  ──►  GameLauncher.Core
 ```
@@ -23,7 +23,8 @@ GameLauncher.Updater  ──►  GameLauncher.Core
 |---|---|---|
 | `GameLauncher.Core` | Domain models, service interfaces, configuration contracts, localization contracts, the pure logic — `LaunchPlanner`, `ManifestPathRules`, `PathSafety`, `TransferRateEstimator`, `ByteSize` | nothing |
 | `GameLauncher.Infrastructure` | The implementations: API clients, download engine, SQLite store, token store, image cache, platform paths, logging | Core |
-| `GameLauncher.App` | Avalonia views, view models, `App.axaml.cs` — the composition root | Core and Infrastructure |
+| `GameLauncher.UI` | What every head shares above the services: the player's view models and the shell, `{loc:Tr}`, common controls and styles, start-up steps | Core |
+| `GameLauncher.App` | The desktop: views, windows, file dialogs, LibVLC, publishing, `App.axaml.cs` — the composition root | Core, Infrastructure and UI |
 | `GameLauncher.Updater` | A standalone executable that replaces the installation while the launcher is closed, and puts the old one back if the new one does not start | Core |
 
 **Core references nothing.** No Avalonia, no `HttpClient`, no `System.Data.Sqlite`, no file
@@ -36,7 +37,7 @@ runs into first: **if a type needs `HttpClient`, Avalonia or the file system, it
 Core — an interface for it goes in Core and the type goes in Infrastructure or App.**
 `IImageLoader` is in Core and `CachingImageLoader` is in Infrastructure. `IGameLauncher` is in
 Core and `ProcessGameLauncher` is in Infrastructure. `IFolderPicker`, `IFilePicker` and
-`IImageProvider` are in App rather than Core, because what they wrap — Avalonia's storage
+`IImageProvider` are in UI or App rather than Core, because what they wrap — Avalonia's storage
 provider, a decoded `Bitmap` — is an Avalonia type, and pushing them down would drag Avalonia
 into Core to save one file.
 
@@ -58,9 +59,10 @@ has to hold.
   `INotifyPropertyChanged` by hand.
 - Dependencies arrive through the **constructor**. There is no service locator and no static
   access from a view model; that is what makes them plain objects in a test.
-- `ViewLocator` maps `…ViewModels.FooViewModel` to `…Views.Foo` by convention. Note that it
-  strips the literal text `ViewModel`, so the view class is `Login`, **not** `LoginView` —
-  naming it `LoginView` compiles and renders "View not found" at run time.
+- Each head names its pairs of view model and view in a class deriving from `ViewLocator`
+  (`DesktopViewLocator` here). A page missing from it fails `EveryPageOfTheShellHasAView`.
+- Publishing is the desktop's. The shell knows it as an optional `PublisherDashboard`, and a head
+  that registers none has no Publish tab.
 
 **Navigation is one-directional (D17):** the shell knows its children, and the children raise
 events. `MainWindowViewModel` constructs the pages and subscribes; a page that wants to open

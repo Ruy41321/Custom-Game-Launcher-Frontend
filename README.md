@@ -137,7 +137,8 @@ it, and what is deliberately not implemented.
 |---|---|
 | `src/GameLauncher.Core` | Domain models, service interfaces, configuration, localization. No UI, no I/O. |
 | `src/GameLauncher.Infrastructure` | API client, download engine, local storage, logging |
-| `src/GameLauncher.App` | Avalonia views, view models, composition root |
+| `src/GameLauncher.UI` | View models, localization in XAML, controls and styles shared by every head |
+| `src/GameLauncher.App` | The desktop launcher: views, publishing, composition root |
 | `src/GameLauncher.Updater` | Standalone self-update helper: replaces the installation and rolls it back |
 | `tests/` | xUnit test projects |
 | `Documentation/` | One document per module — see the table above |

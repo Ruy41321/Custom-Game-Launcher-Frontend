@@ -13,6 +13,8 @@ using GameLauncher.Core.Models;
 using GameLauncher.Core.Platform;
 using GameLauncher.Core.Publishing;
 using GameLauncher.Core.Updates;
+using GameLauncher.UI.Services;
+using GameLauncher.UI.ViewModels;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
@@ -74,7 +76,7 @@ public sealed class MainWindowViewModelTests
             .Returns(ServerCapabilities.Fallback);
     }
 
-    private MainWindowViewModel CreateShell()
+    private MainWindowViewModel CreateShell(bool publishes = true)
     {
         _settings.LoadAsync(Arg.Any<CancellationToken>()).Returns(new UserSettings());
         _library.GetLibraryAsync(Arg.Any<CancellationToken>()).Returns([]);
@@ -151,7 +153,6 @@ public sealed class MainWindowViewModelTests
                 Substitute.For<IFolderPicker>(),
                 _settings,
                 TimeProvider.System),
-            DeveloperPage(errors, runtime),
             new SettingsViewModel(
                 _settings,
                 Substitute.For<IPathProvider>(),
@@ -162,8 +163,12 @@ public sealed class MainWindowViewModelTests
                 _authentication,
                 errors,
                 _localization),
-            new ChangePasswordViewModel(_account, errors, _localization));
+            new ChangePasswordViewModel(_account, errors, _localization),
+            publishes ? DeveloperPage(errors, runtime) : null);
     }
+
+    private static DeveloperViewModel Dashboard(MainWindowViewModel shell) =>
+        Assert.IsType<DeveloperViewModel>(shell.Developer);
 
     /// <summary>
     /// The dashboard and its three children. Assembled here because the shell only needs it to
@@ -513,9 +518,9 @@ public sealed class MainWindowViewModelTests
 
         MainWindowViewModel shell = CreateShell();
         await shell.ShowDeveloperCommand.ExecuteAsync(null);
-        shell.Developer.SelectedGame = draft;
+        Dashboard(shell).SelectedGame = draft;
 
-        shell.Developer.OpenGamePageCommand.Execute(null);
+        Dashboard(shell).OpenGamePageCommand.Execute(null);
         Assert.Same(shell.GameDetail, shell.CurrentPage);
 
         shell.GameDetail.BackCommand.Execute(null);
@@ -746,10 +751,10 @@ public sealed class MainWindowViewModelTests
 
         Assert.Empty(shell.Library.Games);
         Assert.Empty(shell.Explore.Games);
-        Assert.Empty(shell.Developer.Games);
-        Assert.Null(shell.Developer.Selected);
-        Assert.Null(shell.Developer.SelectedGame);
-        Assert.Empty(shell.Developer.Devlog.Entries);
+        Assert.Empty(Dashboard(shell).Games);
+        Assert.Null(Dashboard(shell).Selected);
+        Assert.Null(Dashboard(shell).SelectedGame);
+        Assert.Empty(Dashboard(shell).Devlog.Entries);
         Assert.Null(shell.GameDetail.Detail);
         Assert.Empty(shell.Settings.DeletePassword);
         Assert.Empty(shell.Login.Password);
@@ -765,7 +770,7 @@ public sealed class MainWindowViewModelTests
         _authentication.SessionChanged += Raise.EventWith(new SessionChangedEventArgs(null));
 
         Assert.Empty(shell.Library.Games);
-        Assert.Empty(shell.Developer.Games);
+        Assert.Empty(Dashboard(shell).Games);
         Assert.Same(shell.Login, shell.CurrentPage);
     }
 
@@ -781,8 +786,8 @@ public sealed class MainWindowViewModelTests
             new SessionChangedEventArgs(SessionFor("user-1")));
 
         Assert.NotEmpty(shell.Library.Games);
-        Assert.NotEmpty(shell.Developer.Games);
-        Assert.NotNull(shell.Developer.Selected);
+        Assert.NotEmpty(Dashboard(shell).Games);
+        Assert.NotNull(Dashboard(shell).Selected);
     }
 
     // The list is what gets reset, so a page missing from it is a page that keeps somebody
@@ -806,6 +811,22 @@ public sealed class MainWindowViewModelTests
                 page is IAccountScopedPage scoped && shell.Pages.Contains(scoped),
                 property.Name + " is not reset when the account changes");
         }
+    }
+
+    // The phone's shell: a publisher signed in there is a player like any other.
+    [Fact]
+    public async Task AShellWithoutADashboardOffersNoPublishing()
+    {
+        MainWindowViewModel shell = CreateShell(publishes: false);
+        _authentication.IsAuthenticated.Returns(true);
+        _authentication.HasPermission(Permissions.GamePublish).Returns(true);
+
+        await shell.ShowLibraryCommand.ExecuteAsync(null);
+        await shell.ShowDeveloperCommand.ExecuteAsync(null);
+
+        Assert.False(shell.CanPublish);
+        Assert.Same(shell.Library, shell.CurrentPage);
+        Assert.DoesNotContain(null, shell.Pages);
     }
 
     // --- a session on somebody else's password ------------------------------------------
@@ -983,7 +1004,7 @@ public sealed class MainWindowViewModelTests
         await shell.ShowLibraryCommand.ExecuteAsync(null);
         await shell.ShowExploreCommand.ExecuteAsync(null);
         await shell.ShowDeveloperCommand.ExecuteAsync(null);
-        shell.Developer.SelectedGame = shell.Developer.Games[0];
+        Dashboard(shell).SelectedGame = Dashboard(shell).Games[0];
         await Task.Yield();
 
         shell.Explore.OpenGameCommand.Execute(new StoreCardViewModel(game));
@@ -995,8 +1016,8 @@ public sealed class MainWindowViewModelTests
 
         Assert.NotEmpty(shell.Library.Games);
         Assert.NotEmpty(shell.Explore.Games);
-        Assert.NotEmpty(shell.Developer.Games);
-        Assert.NotNull(shell.Developer.Selected);
+        Assert.NotEmpty(Dashboard(shell).Games);
+        Assert.NotNull(Dashboard(shell).Selected);
         Assert.NotNull(shell.GameDetail.Detail);
 
         return shell;

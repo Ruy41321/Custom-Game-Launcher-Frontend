@@ -9,6 +9,8 @@ using GameLauncher.Core.Localization;
 using GameLauncher.Core.Models;
 using GameLauncher.Core.Platform;
 using GameLauncher.Core.Publishing;
+using GameLauncher.UI.Services;
+using GameLauncher.UI.ViewModels;
 
 namespace GameLauncher.App.ViewModels;
 
@@ -26,7 +28,7 @@ namespace GameLauncher.App.ViewModels;
 /// Every rule this page appears to enforce is enforced again server-side. What it does here is
 /// avoid offering an action that would be refused (D8).
 /// </summary>
-public sealed partial class DeveloperViewModel : ViewModelBase, IAccountScopedPage
+public sealed partial class DeveloperViewModel : PublisherDashboard
 {
     private readonly ICatalogApi _catalog;
     private readonly IPublishingApi _publishing;
@@ -158,7 +160,13 @@ public sealed partial class DeveloperViewModel : ViewModelBase, IAccountScopedPa
     /// shell listens, exactly as it listens to Explore and the library (D17) — this page does
     /// not know the game page exists.
     /// </summary>
-    public event EventHandler<string>? GameSelected;
+    public override event EventHandler<string>? GameSelected;
+
+    public override event EventHandler<string>? PublicPageRequested
+    {
+        add => Profile.PublicPageRequested += value;
+        remove => Profile.PublicPageRequested -= value;
+    }
 
     /// <summary>The selected game's own fields — title, summary, release date, visibility.</summary>
     public GameEditorViewModel Editor { get; }
@@ -282,7 +290,7 @@ public sealed partial class DeveloperViewModel : ViewModelBase, IAccountScopedPa
             : string.Empty;
 
     [RelayCommand]
-    public async Task LoadAsync(CancellationToken cancellationToken)
+    public override async Task LoadAsync(CancellationToken cancellationToken)
     {
         IsBusy = true;
         ErrorMessage = null;
@@ -857,7 +865,7 @@ public sealed partial class DeveloperViewModel : ViewModelBase, IAccountScopedPa
     /// The platform and architecture go back to what this machine is, which is where the
     /// constructor puts them, because those describe the computer rather than the publisher.
     /// </summary>
-    public void ResetForAccountChange()
+    public override void ResetForAccountChange()
     {
         IsProfileOpen = false;
         Profile.Clear();

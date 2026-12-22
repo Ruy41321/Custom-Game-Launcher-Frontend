@@ -1,7 +1,7 @@
 using Avalonia;
 using Avalonia.Data;
-using GameLauncher.App.Localization;
 using GameLauncher.Core.Localization;
+using GameLauncher.UI.Localization;
 
 namespace GameLauncher.App.Tests.Localization;
 

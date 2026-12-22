@@ -1,5 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using GameLauncher.Core.Models;
+using GameLauncher.UI.Services;
+using GameLauncher.UI.ViewModels;
 
 namespace GameLauncher.App.ViewModels;
 

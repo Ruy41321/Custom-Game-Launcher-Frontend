@@ -38,9 +38,11 @@ src/GameLauncher.Infrastructure  Implementations: API client, download engine, S
                                  install store, token store, file system, platform paths.
                                  References Core only.
 
-src/GameLauncher.App             Avalonia UI: App.axaml, Views/, ViewModels/, Assets/,
-                                 Localization/. Composition root — the only project that
-                                 knows about both Core and Infrastructure.
+src/GameLauncher.UI              What every head shares: the player's view models and the
+                                 shell, {loc:Tr}, controls, styles, start-up. Core only.
+
+src/GameLauncher.App             The desktop: Views/, windows, dialogs, LibVLC, publishing.
+                                 Composition root.
 
 src/GameLauncher.Updater         Small standalone executable that replaces the installation
                                  while the launcher is closed, relaunches it, and puts the
@@ -54,7 +56,7 @@ tests/GameLauncher.Updater.Tests        The swap against real directories, with 
                                         launcher substituted.
 ```
 
-Dependency direction is strictly `App → {Core, Infrastructure} → Core`. **Core never
+Dependency direction is strictly `App → {UI, Infrastructure} → Core`. **Core never
 references anything outward.** If a class needs `HttpClient`, Avalonia or the file system, it
 belongs in Infrastructure behind an interface declared in Core.
 
@@ -65,7 +67,7 @@ belongs in Infrastructure behind an interface declared in Core.
   generators — `[ObservableProperty]`, `[RelayCommand]`. No hand-written `INotifyPropertyChanged`.
 - ViewModels take their dependencies through the **constructor**; nothing is resolved from a
   static locator. `App.axaml.cs` builds an `IServiceProvider`
-  (`Microsoft.Extensions.DependencyInjection`) and a `ViewLocator` maps ViewModel → View.
+  (`Microsoft.Extensions.DependencyInjection`) and `DesktopViewLocator` names each ViewModel → View pair.
 - ViewModels never touch `HttpClient`, the file system, or SQLite directly — always a Core
   interface. That is what makes them unit-testable without a UI.
 
@@ -159,6 +161,7 @@ belongs in Infrastructure behind an interface declared in Core.
 | D82 | **.NET 10, which supersedes the framework half of D10** | .NET 9 left support on 2026-11-10, and `Avalonia.Android` 12.1.1 ships for `net10.0-android` only, so the phone client could not share these assemblies otherwise. Avalonia stays on 12.1.1: moving the framework and the toolkit in one step would leave two suspects for every regression. The 10.0.4xx analyzers bring CA1873, which wants a guard around every log call with a non-constant argument; it is off for the reason CA1848 is. | Staying on .NET 9 (unsupported, and no Android); multi-targeting both (two builds of every library for a framework nobody would run); guarding each log call (a dozen `if`s for a cost a desktop client cannot measure) |
 | D83 | **The publishing form reads an APK itself, and asks for Android builds by name** | The server takes an Android build's package, version code and signer as declared (its D66), so something has to read them, and typing a certificate hash is not something a person does. `ApkReader` is a few hundred lines in Core over a `Stream`, tested against packages the real Android tools made and against damaged copies of them. It never verifies the signature: the phone does that on the real file. `GET /games/{id}` now says which platforms this client can parse, because a server that sent an Android build to an older launcher would make the whole document unreadable to it. `BuildCapabilities.Platforms` is text for the same reason. | Shelling out to `aapt2` and `apksigner` (an Android SDK on every publisher's PC); a NuGet APK parser (a dependency for four fields, none maintained); fields typed by hand (a hash nobody can check); reading unknown enum names as a default (a build shown under the wrong platform) |
 | D84 | **Publisher pages: one paged list under three pages, a way back that can ask again, and nothing offered that the server did not name** | Explore's paging rules (supersede, debounce, append without clearing, read the end from the total) are what a second list gets wrong, so they moved to `PagedListViewModel` and the publishers and a publisher's products use the same ones. A game leads to its publisher and a publisher to another game, and each is one page showing whatever it was last asked, so "back" is a stack of ways to return rather than a remembered page. The section, the author's link, the profile editor and the category choice exist only where `/capabilities` names them, because an older server would ignore a category and list a tool as a game. | A copy of the paging per page (three implementations of D51); a page instance per visit (loses the event wiring and the state D70 resets); sending the category always (silently ignored by an older server) |
+| D85 | **The shared half of the UI is `GameLauncher.UI`, and publishing reaches the shell as something that may not be there** | The phone needs the player's view models and none of the dashboard, the dialogs or LibVLC. The shell was the one place that knew both, so it now takes an optional `PublisherDashboard`, and a head that registers none has no tab and no route to one. `AddLauncherInfrastructure()` is the desktop's composition of `AddPlayerInfrastructure()` with the platform's own services, which a test lists by name. Views are paired with view models explicitly: `Type.GetType` on a rewritten name cannot see another assembly and does not survive trimming. | Linking the source files into a second project (two compilations of one type); a second shell for the phone (two copies of the session and navigation rules); `if (Android)` in the shared view models (each head's difference hidden in the other's code) |
 
 ---
 
@@ -363,7 +366,6 @@ a different key and one holding none.
 | **`.editorconfig` naming rules are first-match-wins** | The `const` and `static readonly` PascalCase rules must stay *above* the private-field `_camelCase` rule, or every constant is reported as a violation |
 | `dotnet format` checks line endings | `.gitattributes` normalises everything to LF; a file written with CRLF fails the format gate |
 | **`Set-Content -Encoding utf8` in Windows PowerShell 5.1 writes a BOM** | `dotnet format` then fails the file with `error CHARSET`, which reads like a corrupt file rather than a byte order mark. Rewrite a source file with `[System.IO.File]::WriteAllText($path, $text, (New-Object System.Text.UTF8Encoding $false))`, which also leaves the line endings alone |
-| **The `ViewLocator` strips the literal text `ViewModel`, not the suffix** | `ViewModels.LoginViewModel` resolves to `Views.Login`. The view class is therefore `Login`, **not** `LoginView`; naming it `LoginView` compiles and silently renders "View not found" at runtime |
 | **A C# record compares a collection member by reference** | `AuthSession`, `GameDetail` and `PagedResult<T>` all carry lists, so `==` on two of them is not a content comparison. Assert field by field instead; a round-trip test that used record equality passed for the wrong reason until it did not |
 | **`Assert.SkipWhen` does not satisfy the platform analyzer** | CA1416 only understands `OperatingSystem.IsWindows()`. A Unix-only assertion needs the skip *and* a real `if`, or `TreatWarningsAsErrors` turns it into a failed build on every platform |
 | **`SHA256.HashData` does not exist in Windows PowerShell 5.1** | It runs on .NET Framework, so the static helpers added in .NET 5 are absent. Use `[System.Security.Cryptography.SHA256]::Create().ComputeHash($bytes)` when hand-driving the upload protocol against a local server |

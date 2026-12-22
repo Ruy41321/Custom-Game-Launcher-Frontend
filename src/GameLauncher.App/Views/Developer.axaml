@@ -2,8 +2,9 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:loc="clr-namespace:GameLauncher.App.Localization"
+             xmlns:loc="clr-namespace:GameLauncher.UI.Localization;assembly=GameLauncher.UI"
              xmlns:vm="clr-namespace:GameLauncher.App.ViewModels"
+             xmlns:shared="clr-namespace:GameLauncher.UI.ViewModels;assembly=GameLauncher.UI"
              xmlns:models="clr-namespace:GameLauncher.Core.Models;assembly=GameLauncher.Core"
              mc:Ignorable="d"
              x:Class="GameLauncher.App.Views.Developer"
@@ -410,7 +411,7 @@
 
               <ItemsControl ItemsSource="{Binding Identity}">
                 <ItemsControl.ItemTemplate>
-                  <DataTemplate x:DataType="vm:MediaCardViewModel">
+                  <DataTemplate x:DataType="shared:MediaCardViewModel">
                     <Border Classes="card" Margin="0,0,0,6">
                       <Grid ColumnDefinitions="Auto,Auto,*,Auto">
                         <!-- The picture itself. Until this was here a publisher arranged their
@@ -443,7 +444,7 @@
 
               <ListBox ItemsSource="{Binding Gallery}" SelectedItem="{Binding Selected}">
                 <ListBox.ItemTemplate>
-                  <DataTemplate x:DataType="vm:MediaCardViewModel">
+                  <DataTemplate x:DataType="shared:MediaCardViewModel">
                     <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto">
                       <Border Grid.Column="0" Width="96" Height="54" CornerRadius="4"
                               ClipToBounds="True" Margin="0,4,12,4"
@@ -484,7 +485,7 @@
               <ListBox ItemsSource="{Binding Videos}" SelectedItem="{Binding Selected}"
                        IsVisible="{Binding SupportsVideo}">
                 <ListBox.ItemTemplate>
-                  <DataTemplate x:DataType="vm:MediaCardViewModel">
+                  <DataTemplate x:DataType="shared:MediaCardViewModel">
                     <Grid ColumnDefinitions="Auto,*,Auto">
                       <!-- No thumbnail frame here: the server stores the container and nothing
                            else, so there is no picture to put in one. -->
