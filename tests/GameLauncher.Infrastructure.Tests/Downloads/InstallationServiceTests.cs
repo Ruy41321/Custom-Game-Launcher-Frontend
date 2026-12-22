@@ -643,7 +643,7 @@ public sealed class InstallationServiceTests : IDisposable
     [Fact]
     public async Task StagingFromYesterdayIsKeptSoADownloadStillResumes()
     {
-        string staged = StageBlob("recent", DateTime.UtcNow.AddDays(-1));
+        string staged = StageBlob("recent", Now.UtcDateTime.AddDays(-1));
 
         RecoveryReport report = await _service.RecoverAsync(
             TestContext.Current.CancellationToken);
@@ -655,7 +655,7 @@ public sealed class InstallationServiceTests : IDisposable
     [Fact]
     public async Task StagingNobodyCameBackForIsReclaimed()
     {
-        string staged = StageBlob("ancient", DateTime.UtcNow.AddDays(-30));
+        string staged = StageBlob("ancient", Now.UtcDateTime.AddDays(-30));
 
         RecoveryReport report = await _service.RecoverAsync(
             TestContext.Current.CancellationToken);
