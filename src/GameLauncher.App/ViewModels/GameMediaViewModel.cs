@@ -102,6 +102,20 @@ public sealed partial class GameMediaViewModel : ViewModelBase
 
     public ObservableCollection<MediaCardViewModel> Identity { get; } = [];
 
+    /// <summary>The three pictures a product has one of, each in its own place on the page.</summary>
+    public IReadOnlyList<ArtworkSlotViewModel> Slots =>
+    [
+        .. new[] { MediaKind.Cover, MediaKind.Banner, MediaKind.Logo }.Select(
+            kind => new ArtworkSlotViewModel(kind, OfKind(kind))),
+    ];
+
+    public MediaCardViewModel? Cover => OfKind(MediaKind.Cover);
+
+    public MediaCardViewModel? Banner => OfKind(MediaKind.Banner);
+
+    private MediaCardViewModel? OfKind(MediaKind kind) =>
+        Identity.FirstOrDefault(card => card.Kind == kind);
+
     /// <summary>
     /// What may be uploaded here. Video is offered only where the server said it stores one:
     /// a deployment that names no video limits cannot take one, and an option whose only
@@ -216,6 +230,17 @@ public sealed partial class GameMediaViewModel : ViewModelBase
 
         await ReloadAsync(cancellationToken).ConfigureAwait(true);
     }
+
+    /// <summary>The place a picture goes into says what it is, so nobody chooses a kind first.</summary>
+    [RelayCommand]
+    private Task UploadAsAsync(MediaKind kind, CancellationToken cancellationToken)
+    {
+        UploadKind = kind;
+        return UploadAsync(cancellationToken);
+    }
+
+    [RelayCommand]
+    private void Select(MediaCardViewModel? card) => Selected = card;
 
     [RelayCommand]
     private async Task UploadAsync(CancellationToken cancellationToken)
@@ -574,6 +599,8 @@ public sealed partial class GameMediaViewModel : ViewModelBase
     {
         OnPropertyChanged(nameof(HasGame));
         OnPropertyChanged(nameof(HasArtwork));
+        OnPropertyChanged(nameof(Slots));
+        OnPropertyChanged(nameof(Banner));
         OnPropertyChanged(nameof(CanUpload));
         OnPropertyChanged(nameof(CanSaveDescription));
         OnPropertyChanged(nameof(LimitsText));

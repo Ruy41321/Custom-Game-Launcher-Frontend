@@ -4,166 +4,258 @@
              xmlns:vm="clr-namespace:GameLauncher.UI.ViewModels;assembly=GameLauncher.UI"
              xmlns:controls="clr-namespace:GameLauncher.UI.Controls;assembly=GameLauncher.UI"
              x:Class="GameLauncher.Mobile.Views.GameDetail"
+             x:Name="Page"
              x:DataType="vm:GameDetailViewModel">
 
   <Panel>
     <ScrollViewer>
-      <StackPanel>
-        <Panel>
-          <Image Source="{Binding Hero}" Height="220" Stretch="UniformToFill" IsVisible="{Binding HasHero}" />
-          <Button Classes="back" Margin="12" AutomationProperties.Name="{loc:Tr Detail.Back}" Command="{Binding BackCommand}">
-          <Path />
-        </Button>
+      <Panel>
+        <Panel Height="430" VerticalAlignment="Top" IsVisible="{Binding Detail, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <controls:GameArt Source="{Binding Hero}" Seed="{Binding Title}" />
+          <Border Background="{DynamicResource ScrimBottomBrush}" />
         </Panel>
 
-        <StackPanel Margin="16,8,16,0">
-          <TextBlock Classes="error" Text="{Binding ErrorMessage}" IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-        </StackPanel>
+        <!-- A page that never loaded has nothing to put its reason next to. -->
+        <TextBlock Classes="error" Text="{Binding ErrorMessage}" Margin="20,96,20,0"
+                   IsVisible="{Binding Detail, Converter={x:Static ObjectConverters.IsNull}}" />
 
-        <StackPanel Spacing="18" Margin="16,12,16,28"
+        <StackPanel Spacing="16" Margin="20,300,20,28"
                     IsVisible="{Binding Detail, Converter={x:Static ObjectConverters.IsNotNull}}">
-
           <StackPanel Spacing="6">
-            <TextBlock Classes="page" Text="{Binding Title}" />
-            <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" Opacity="0.85" IsVisible="{Binding Summary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <TextBlock Classes="display" Text="{Binding Title}" FontSize="36" LineHeight="40" />
+            <TextBlock Classes="soft" Text="{Binding Summary}" FontSize="15" TextWrapping="Wrap" IsVisible="{Binding Summary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
           </StackPanel>
 
-          <Button Classes="bare" Command="{Binding OpenPublisherCommand}" IsEnabled="{Binding CanOpenPublisher}"
-                  AutomationProperties.Name="{Binding PublisherName}">
-            <StackPanel Spacing="2" MinHeight="48">
-              <TextBlock Classes="note" Text="{loc:Tr Detail.Publisher}" />
-              <TextBlock Classes="name" Text="{Binding PublisherName}" />
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+            <StackPanel Spacing="10">
+            <Button Classes="accent wide large" Command="{Binding PlayCommand}" IsVisible="{Binding ShowPlay}"
+                    AutomationProperties.Name="{loc:Tr Library.Play}">
+              <StackPanel Orientation="Horizontal" Spacing="12">
+                <controls:Icon Kind="Play" Size="18" />
+                <TextBlock Text="{loc:Tr Library.Play}" />
+              </StackPanel>
+            </Button>
+            <Button Classes="accent wide large" Command="{Binding PlayCommand}" IsVisible="{Binding ShowOpen}"
+                    AutomationProperties.Name="{loc:Tr Library.Open}">
+              <StackPanel Orientation="Horizontal" Spacing="12">
+                <controls:Icon Kind="Play" Size="18" />
+                <TextBlock Text="{loc:Tr Library.Open}" />
+              </StackPanel>
+            </Button>
+              <Button Classes="accent wide large" Content="{Binding InstallLabel}" Command="{Binding InstallCommand}" IsVisible="{Binding CanInstall}" />
+            <Button Classes="accent wide large" Command="{Binding InstallCommand}" IsVisible="{Binding CanUpdate}"
+                    AutomationProperties.Name="{loc:Tr Library.Update}">
+              <StackPanel Orientation="Horizontal" Spacing="12">
+                <controls:Icon Kind="Download" Size="18" />
+                <TextBlock Text="{loc:Tr Library.Update}" />
+              </StackPanel>
+            </Button>
+              <Button Classes="wide large" Content="{loc:Tr Detail.CancelDownload}" Command="{Binding CancelInstallCommand}"
+                      IsVisible="{Binding IsWorking}" />
+              <Button Classes="wide" Content="{loc:Tr Explore.AddToLibrary}" Command="{Binding AddToLibraryCommand}" IsVisible="{Binding !InLibrary}" />
             </StackPanel>
-          </Button>
+            <Button Grid.Column="1" Classes="icon tall" VerticalAlignment="Top" AutomationProperties.Name="{loc:Tr Library.MoreActions}">
+              <Button.IsVisible>
+                <MultiBinding Converter="{x:Static BoolConverters.Or}">
+                  <Binding Path="CanUninstall" />
+                  <Binding Path="CanRemoveFromLibrary" />
+                </MultiBinding>
+              </Button.IsVisible>
+              <Button.Flyout>
+                <MenuFlyout Placement="BottomEdgeAlignedRight">
+                  <MenuItem Command="{Binding UninstallCommand}" IsVisible="{Binding CanUninstall}">
+                    <MenuItem.Header>
+                      <StackPanel Spacing="4" MaxWidth="260">
+                        <TextBlock Text="{loc:Tr Library.Uninstall}" />
+                        <TextBlock Classes="note" Text="{loc:Tr Detail.UninstallLosesSaves}" />
+                      </StackPanel>
+                    </MenuItem.Header>
+                  </MenuItem>
+                  <MenuItem Header="{loc:Tr Library.Remove}" Command="{Binding RemoveFromLibraryCommand}"
+                            IsVisible="{Binding CanRemoveFromLibrary}" />
+                </MenuFlyout>
+              </Button.Flyout>
+              <controls:Icon Kind="More" />
+            </Button>
+          </Grid>
 
-          <StackPanel Spacing="10">
-            <Button Classes="accent wide" Content="{Binding InstallLabel}" Command="{Binding InstallCommand}" IsVisible="{Binding CanInstall}" />
-            <Button Classes="accent wide" Content="{loc:Tr Library.Play}" Command="{Binding PlayCommand}" IsVisible="{Binding ShowPlay}" />
-            <Button Classes="accent wide" Content="{loc:Tr Library.Open}" Command="{Binding PlayCommand}" IsVisible="{Binding ShowOpen}" />
-            <TextBlock Text="{loc:Tr Detail.Broken}" Classes="error" IsVisible="{Binding IsBroken}" />
-            <TextBlock Classes="note" Text="{loc:Tr Detail.UpdateBeforePlaying}" IsVisible="{Binding MustUpdateBeforePlaying}" />
-            <Button Classes="accent wide" Content="{loc:Tr Library.Update}" Command="{Binding InstallCommand}" IsVisible="{Binding CanUpdate}" />
-            <TextBlock Classes="note" Text="{loc:Tr Detail.OtherInstallRunning}" IsVisible="{Binding MustWaitForAnother}" />
-            <TextBlock Classes="note" Text="{loc:Tr Detail.NoBuildForPlatform}" IsVisible="{Binding !HasInstallableBuild}" />
-
-            <StackPanel Spacing="10" IsVisible="{Binding IsWorking}">
-              <TextBlock Text="{Binding PhaseText}" />
-              <ProgressBar Minimum="0" Maximum="1" Value="{Binding ProgressFraction}" Height="6"
-                           IsIndeterminate="{Binding IsProgressIndeterminate}" />
-              <TextBlock Classes="note" Text="{Binding ProgressDetail}" IsVisible="{Binding ProgressDetail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-              <TextBlock Classes="note" Text="{loc:Tr Detail.ConfirmInstall}" IsVisible="{Binding IsApplying}" />
-              <Button Classes="wide" Content="{loc:Tr Detail.CancelDownload}" Command="{Binding CancelInstallCommand}" />
-            </StackPanel>
-
-            <TextBlock Text="{Binding StatusMessage}" TextWrapping="Wrap" IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-            <TextBlock Classes="note" Text="{Binding InstalledVersion}" IsVisible="{Binding IsInstalled}" />
-
-            <Button Classes="wide" Content="{loc:Tr Explore.AddToLibrary}" Command="{Binding AddToLibraryCommand}" IsVisible="{Binding !InLibrary}" />
-            <Button Classes="wide" Content="{loc:Tr Library.Remove}" Command="{Binding RemoveFromLibraryCommand}" IsVisible="{Binding CanRemoveFromLibrary}" />
-            <StackPanel Spacing="6" IsVisible="{Binding CanUninstall}">
-              <Button Classes="wide" Content="{loc:Tr Library.Uninstall}" Command="{Binding UninstallCommand}" />
-              <TextBlock Classes="note" Text="{loc:Tr Detail.UninstallLosesSaves}" />
-            </StackPanel>
+          <StackPanel Spacing="8" IsVisible="{Binding IsWorking}">
+            <TextBlock Text="{Binding PhaseText}" FontWeight="SemiBold" />
+            <ProgressBar Minimum="0" Maximum="1" Value="{Binding ProgressFraction}" Height="6"
+                         IsIndeterminate="{Binding IsProgressIndeterminate}" />
+            <TextBlock Classes="note" Text="{Binding ProgressDetail}" IsVisible="{Binding ProgressDetail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <TextBlock Classes="note" Text="{loc:Tr Detail.ConfirmInstall}" IsVisible="{Binding IsApplying}" />
           </StackPanel>
 
-          <StackPanel Spacing="8" IsVisible="{Binding Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-            <TextBlock Classes="section" Text="{loc:Tr Detail.About}" />
-            <TextBlock Text="{Binding Description}" TextWrapping="Wrap" Opacity="0.85" />
-          </StackPanel>
+          <TextBlock Classes="error" Text="{loc:Tr Detail.Broken}" IsVisible="{Binding IsBroken}" />
+          <TextBlock Classes="pending" Text="{loc:Tr Detail.UpdateBeforePlaying}" TextWrapping="Wrap" IsVisible="{Binding MustUpdateBeforePlaying}" />
+          <TextBlock Classes="note" Text="{loc:Tr Detail.OtherInstallRunning}" IsVisible="{Binding MustWaitForAnother}" />
+          <TextBlock Classes="note" Text="{loc:Tr Detail.NoBuildForPlatform}" IsVisible="{Binding !HasInstallableBuild}" />
+          <TextBlock Classes="soft" Text="{Binding StatusMessage}" TextWrapping="Wrap" IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <TextBlock Classes="error" Text="{Binding ErrorMessage}" IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
-          <StackPanel Spacing="8" IsVisible="{Binding HasScreenshots}">
-            <TextBlock Classes="section" Text="{loc:Tr Detail.Screenshots}" />
-            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Margin="-16,0">
-              <ItemsControl ItemsSource="{Binding Screenshots}" Margin="16,0">
-                <ItemsControl.ItemsPanel>
-                  <ItemsPanelTemplate>
-                    <StackPanel Orientation="Horizontal" Spacing="10" />
-                  </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
+          <TabControl Classes="page" SelectedIndex="{Binding SelectedTab}">
+            <TabItem Header="{loc:Tr Detail.Overview}">
+              <StackPanel Spacing="22" Margin="0,18,0,0">
+                <TextBlock Classes="soft" Text="{Binding Description}" FontSize="15" LineHeight="23" TextWrapping="Wrap"
+                           IsVisible="{Binding Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" Margin="-20,0"
+                              IsVisible="{Binding HasScreenshots}">
+                  <ItemsControl ItemsSource="{Binding Screenshots}" Margin="20,0">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" Spacing="10" />
+                      </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:MediaCardViewModel">
+                        <Button Classes="bare" Width="220" Height="124" AutomationProperties.Name="{Binding AltText}"
+                                Command="{Binding #Page.((vm:GameDetailViewModel)DataContext).OpenScreenshotCommand}" CommandParameter="{Binding}">
+                          <Border Classes="frame">
+                            <controls:GameArt Source="{Binding Image}" Seed="{Binding Id}" />
+                          </Border>
+                        </Button>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </ScrollViewer>
+
+                <StackPanel Spacing="12" IsVisible="{Binding HasVideos}">
+                  <TextBlock Classes="section" Text="{loc:Tr Detail.Videos}" />
+                  <TextBlock Classes="error" Text="{Binding VideoError}" IsVisible="{Binding VideoError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                  <ItemsControl ItemsSource="{Binding Videos}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:MediaCardViewModel">
+                        <Button Classes="bare" Margin="0,0,0,8" AutomationProperties.Name="{Binding AltText}"
+                                Command="{Binding #Page.((vm:GameDetailViewModel)DataContext).PlayVideoCommand}" CommandParameter="{Binding}">
+                          <Border Classes="card" Padding="16">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                              <controls:Icon Kind="Play" Foreground="{DynamicResource AccentTextBrush}" />
+                              <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Classes="name" Text="{loc:Tr Detail.PlayVideo}" />
+                                <TextBlock Classes="note" Text="{Binding AltText}" IsVisible="{Binding AltText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                              </StackPanel>
+                            </Grid>
+                          </Border>
+                        </Button>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <TextBlock Classes="note" Text="{loc:Tr Detail.VideoUnavailable}" IsVisible="{Binding ShowVideoUnavailable}" />
+                </StackPanel>
+
+                <Border Classes="card">
+                  <StackPanel Spacing="14">
+                    <Button Classes="bare" MinHeight="24" FontSize="14" Command="{Binding OpenPublisherCommand}" IsEnabled="{Binding CanOpenPublisher}"
+                            AutomationProperties.Name="{Binding PublisherName}">
+                      <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+                        <TextBlock Classes="muted" Text="{loc:Tr Detail.Publisher}" />
+                        <TextBlock Grid.Column="1" Classes="name" FontSize="14" Text="{Binding PublisherName}" />
+                        <controls:Icon Grid.Column="2" Kind="Right" Size="16" Foreground="{DynamicResource MutedBrush}"
+                                       IsVisible="{Binding CanOpenPublisher}" />
+                      </Grid>
+                    </Button>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                      <TextBlock Classes="muted" Text="{loc:Tr Detail.ReleaseDate}" />
+                      <TextBlock Grid.Column="1" Text="{Binding ReleaseDate}" />
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" IsVisible="{Binding HasCurrentVersion}">
+                      <TextBlock Classes="muted" Text="{loc:Tr Detail.Version}" />
+                      <TextBlock Grid.Column="1" Text="{Binding CurrentVersion}" />
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" IsVisible="{Binding HasSizeOnDisk}">
+                      <TextBlock Classes="muted" Text="{loc:Tr Detail.SizeOnDisk}" />
+                      <TextBlock Grid.Column="1" Text="{Binding SizeOnDisk}" />
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" IsVisible="{Binding ShowDownloadSize}">
+                      <TextBlock Classes="muted" Text="{loc:Tr Detail.DownloadSize}" />
+                      <TextBlock Grid.Column="1" Text="{Binding DownloadSize}" />
+                    </Grid>
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+            </TabItem>
+
+            <TabItem Header="{loc:Tr Detail.Devlog}">
+              <StackPanel Spacing="12" Margin="0,18,0,0">
+                <TextBlock Classes="note" Text="{loc:Tr Detail.DevlogEmpty}" IsVisible="{Binding DevlogIsEmpty}" />
+                <TextBlock Classes="error" Text="{Binding DevlogError}" IsVisible="{Binding DevlogError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <ItemsControl ItemsSource="{Binding Devlog}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:PatchNoteCardViewModel">
+                      <Border Classes="card" Margin="0,0,0,12">
+                        <StackPanel Spacing="10">
+                          <Button Classes="bare" MinHeight="48" Command="{Binding ToggleCommand}" AutomationProperties.Name="{Binding Title}">
+                            <StackPanel Spacing="4">
+                              <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
+                              <WrapPanel ItemSpacing="10">
+                                <TextBlock Classes="note" Text="{Binding VersionLabel}" IsVisible="{Binding ShowVersion}" />
+                                <TextBlock Classes="note" Text="{Binding PublishedOn}" />
+                                <TextBlock Classes="note" Text="{Binding Author}" />
+                              </WrapPanel>
+                            </StackPanel>
+                          </Button>
+                          <TextBlock Classes="note one" Text="{Binding Preview}" IsVisible="{Binding !IsExpanded}" />
+                          <controls:MarkdownPresenter Markdown="{Binding Body}" IsVisible="{Binding IsExpanded}" />
+                        </StackPanel>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Button Classes="wide" Content="{loc:Tr Detail.DevlogMore}" Command="{Binding LoadMoreDevlogCommand}"
+                        IsVisible="{Binding HasMoreDevlog}" />
+              </StackPanel>
+            </TabItem>
+
+            <TabItem Header="{loc:Tr Detail.Versions}">
+              <ItemsControl ItemsSource="{Binding Versions}" Margin="0,18,0,0">
                 <ItemsControl.ItemTemplate>
-                  <DataTemplate x:DataType="vm:MediaCardViewModel">
-                    <Border Classes="frame" Height="180" MinWidth="120">
-                      <Image Source="{Binding Image}" Stretch="Uniform" AutomationProperties.Name="{Binding AltText}" />
+                  <DataTemplate x:DataType="vm:VersionCardViewModel">
+                    <Border Classes="card" Margin="0,0,0,12">
+                      <StackPanel Spacing="6">
+                        <WrapPanel ItemSpacing="10">
+                          <TextBlock Text="{Binding Semver}" FontSize="16" FontWeight="SemiBold" />
+                          <TextBlock Classes="note" Text="{Binding Stage}" IsVisible="{Binding ShowStage}" VerticalAlignment="Center" />
+                          <TextBlock Classes="note" Text="{Binding PublishedOn}" VerticalAlignment="Center" />
+                        </WrapPanel>
+                        <TextBlock Classes="soft" Text="{Binding ReleaseNotes}" TextWrapping="Wrap" IsVisible="{Binding HasReleaseNotes}" />
+                      </StackPanel>
                     </Border>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
-            </ScrollViewer>
-          </StackPanel>
-
-          <StackPanel Spacing="8" IsVisible="{Binding HasVideos}">
-            <TextBlock Classes="section" Text="{loc:Tr Detail.Videos}" />
-
-            <TextBlock Classes="error" Text="{Binding VideoError}" IsVisible="{Binding VideoError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-
-            <ItemsControl ItemsSource="{Binding Videos}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:MediaCardViewModel">
-                  <Button Classes="wide" Margin="0,0,0,8" AutomationProperties.Name="{Binding AltText}"
-                          Command="{Binding $parent[ItemsControl].((vm:GameDetailViewModel)DataContext).PlayVideoCommand}" CommandParameter="{Binding}">
-                    <StackPanel>
-                      <TextBlock Text="{loc:Tr Detail.PlayVideo}" HorizontalAlignment="Center" />
-                      <TextBlock Classes="note" Text="{Binding AltText}" IsVisible="{Binding AltText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                    </StackPanel>
-                  </Button>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-            <TextBlock Classes="note" Text="{loc:Tr Detail.VideoUnavailable}" IsVisible="{Binding ShowVideoUnavailable}" />
-          </StackPanel>
-
-          <StackPanel Spacing="8">
-            <TextBlock Classes="section" Text="{loc:Tr Detail.Devlog}" />
-            <TextBlock Classes="note" Text="{loc:Tr Detail.DevlogEmpty}" IsVisible="{Binding DevlogIsEmpty}" />
-            <TextBlock Classes="error" Text="{Binding DevlogError}" IsVisible="{Binding DevlogError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-            <ItemsControl ItemsSource="{Binding Devlog}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:PatchNoteCardViewModel">
-                  <Border Classes="card" Margin="0,0,0,10">
-                    <StackPanel Spacing="8">
-                      <Button Classes="bare" MinHeight="48" Command="{Binding ToggleCommand}" AutomationProperties.Name="{Binding Title}">
-                        <StackPanel Spacing="4">
-                          <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                          <WrapPanel ItemSpacing="10">
-                            <TextBlock Classes="note" Text="{Binding VersionLabel}" IsVisible="{Binding ShowVersion}" />
-                            <TextBlock Classes="note" Text="{Binding PublishedOn}" />
-                            <TextBlock Classes="note" Text="{Binding Author}" />
-                          </WrapPanel>
-                        </StackPanel>
-                      </Button>
-                      <TextBlock Classes="note" Text="{Binding Preview}" TextTrimming="CharacterEllipsis" MaxLines="1"
-                                 IsVisible="{Binding !IsExpanded}" />
-                      <controls:MarkdownPresenter Markdown="{Binding Body}" IsVisible="{Binding IsExpanded}" />
-                    </StackPanel>
-                  </Border>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-            <Button Classes="wide" Content="{loc:Tr Detail.DevlogMore}" Command="{Binding LoadMoreDevlogCommand}"
-                    IsVisible="{Binding HasMoreDevlog}" />
-          </StackPanel>
-
-          <StackPanel Spacing="8">
-            <TextBlock Classes="section" Text="{loc:Tr Detail.Versions}" />
-            <ItemsControl ItemsSource="{Binding Versions}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:VersionCardViewModel">
-                  <StackPanel Spacing="4" Margin="0,0,0,12">
-                    <WrapPanel ItemSpacing="10">
-                      <TextBlock Text="{Binding Semver}" FontWeight="SemiBold" />
-                      <TextBlock Classes="note" Text="{Binding Stage}" IsVisible="{Binding ShowStage}" />
-                      <TextBlock Classes="note" Text="{Binding PublishedOn}" />
-                    </WrapPanel>
-                    <TextBlock Classes="note" Text="{Binding ReleaseNotes}" IsVisible="{Binding HasReleaseNotes}" />
-                  </StackPanel>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-          </StackPanel>
+            </TabItem>
+          </TabControl>
         </StackPanel>
-      </StackPanel>
+      </Panel>
     </ScrollViewer>
+
+    <Button Classes="round" Margin="16" HorizontalAlignment="Left" VerticalAlignment="Top"
+            AutomationProperties.Name="{loc:Tr Detail.Back}" Command="{Binding BackCommand}">
+      <controls:Icon Kind="Back" />
+    </Button>
     <ProgressBar IsIndeterminate="True" Height="3" VerticalAlignment="Top" IsVisible="{Binding IsBusy}" />
+
+    <!-- One picture over everything. -->
+    <Panel Background="#F20F0D0F" IsVisible="{Binding IsViewingScreenshot}" IsEnabled="{Binding IsViewingScreenshot}">
+      <Image Source="{Binding SelectedScreenshot.Image}" Stretch="Uniform" />
+      <TextBlock Text="{Binding SelectedScreenshot.AltText}" Foreground="#F5F1EE" TextWrapping="Wrap" TextAlignment="Center"
+                 VerticalAlignment="Bottom" Margin="20,0,20,96" />
+      <Button Classes="round" Margin="16" HorizontalAlignment="Right" VerticalAlignment="Top"
+              Command="{Binding CloseScreenshotCommand}" AutomationProperties.Name="{loc:Tr Detail.CloseImage}">
+        <controls:Icon Kind="Close" />
+      </Button>
+      <StackPanel Orientation="Horizontal" Spacing="24" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,28"
+                  IsVisible="{Binding HasManyScreenshots}">
+        <Button Classes="round" Command="{Binding PreviousScreenshotCommand}" AutomationProperties.Name="{loc:Tr Detail.PreviousImage}">
+          <controls:Icon Kind="Left" />
+        </Button>
+        <Button Classes="round" Command="{Binding NextScreenshotCommand}" AutomationProperties.Name="{loc:Tr Detail.NextImage}">
+          <controls:Icon Kind="Right" />
+        </Button>
+      </StackPanel>
+    </Panel>
 
     <!-- Over the page rather than in it: a native surface does not scroll with the page and is
          not cut off by the bar below. Null until something plays, because it exists from the
@@ -176,12 +268,12 @@
 
     <!-- Said before Android's own page, which does not mention games. -->
     <Border Background="#A6000000" IsVisible="{Binding NeedsInstallPermission}">
-      <Border VerticalAlignment="Bottom" CornerRadius="14,14,0,0" Padding="16,24,16,28"
-              Background="{DynamicResource SystemChromeMediumColor}">
-        <StackPanel Spacing="12">
-          <TextBlock Text="{loc:Tr Detail.PermissionTitle}" FontSize="20" FontWeight="SemiBold" />
-          <TextBlock Text="{loc:Tr Detail.PermissionExplain}" TextWrapping="Wrap" />
-          <Button Classes="accent wide" Content="{loc:Tr Detail.PermissionContinue}" Command="{Binding GrantInstallPermissionCommand}" />
+      <Border VerticalAlignment="Bottom" CornerRadius="16,16,0,0" Padding="20,26,20,28"
+              Background="{DynamicResource SurfaceBrush}">
+        <StackPanel Spacing="14">
+          <TextBlock Classes="section" Text="{loc:Tr Detail.PermissionTitle}" TextWrapping="Wrap" />
+          <TextBlock Classes="soft" Text="{loc:Tr Detail.PermissionExplain}" TextWrapping="Wrap" />
+          <Button Classes="accent wide large" Content="{loc:Tr Detail.PermissionContinue}" Command="{Binding GrantInstallPermissionCommand}" />
           <Button Classes="wide" Content="{loc:Tr Detail.PermissionLater}" Command="{Binding DeclineInstallPermissionCommand}" />
         </StackPanel>
       </Border>

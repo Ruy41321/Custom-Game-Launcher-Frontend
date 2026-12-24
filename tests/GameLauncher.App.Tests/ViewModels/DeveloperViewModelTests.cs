@@ -65,7 +65,8 @@ public sealed class DeveloperViewModelTests
                 _catalog, _publishing, _capabilities, errors, _localization, _files, _images),
             new GameDevlogViewModel(_catalog, _publishing, errors, _localization),
             new ProfileEditorViewModel(
-                _publishers, _capabilities, errors, _localization, _files, _images));
+                _publishers, _capabilities, errors, _localization, _files, _images),
+            _images);
     }
 
     private readonly IPublisherApi _publishers = Substitute.For<IPublisherApi>();
@@ -1024,5 +1025,67 @@ public sealed class DeveloperViewModelTests
 
         Assert.Contains(expected, model.ErrorMessage, StringComparison.Ordinal);
         Assert.False(model.CanPublish);
+    }
+
+    [Fact]
+    public async Task TheListBesideThePageFollowsTheSelection()
+    {
+        OwnsGames(GameNamed("Orbital Drift"), GameNamed("Deep Cut"));
+        Detail(new GameDetail());
+        DeveloperViewModel model = CreateViewModel();
+        await model.LoadAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(2, model.Products.Count);
+
+        model.StartGameCommand.Execute(null);
+        Assert.True(model.IsCreatingGame);
+        Assert.False(model.ShowGame);
+
+        model.SelectProductCommand.Execute(model.Products[1]);
+
+        Assert.False(model.IsCreatingGame);
+        Assert.Equal("Deep Cut", model.SelectedGame?.Title);
+        Assert.Equal("Deep Cut", Assert.Single(model.Products, product => product.IsSelected).Title);
+        Assert.Same(model.Products[1], model.SelectedProduct);
+    }
+
+    [Fact]
+    public async Task TheVersionFormClosesOnceTheVersionExists()
+    {
+        DeveloperViewModel model = await WithSelectedGameAsync([], []);
+        _publishing
+            .CreateVersionAsync(
+                Arg.Any<string>(), Arg.Any<CreateVersionRequest>(), Arg.Any<CancellationToken>())
+            .Returns(Version("v1", "0.3.0"));
+
+        model.StartVersionCommand.Execute(null);
+        Assert.True(model.IsCreatingVersion);
+        model.NewVersionSemver = "0.3.0";
+        await model.CreateVersionCommand.ExecuteAsync(null);
+
+        Assert.False(model.IsCreatingVersion);
+    }
+
+    [Fact]
+    public async Task ANewCoverReachesTheListWithoutReloadingIt()
+    {
+        DeveloperViewModel model = await WithSelectedGameAsync([], []);
+        Detail(new GameDetail
+        {
+            Game = model.SelectedGame!,
+            Media = [new GameMedia { Id = "m1", Kind = MediaKind.Cover, Url = "https://f/new.png" }],
+        });
+        _publishing
+            .UploadMediaAsync(
+                Arg.Any<string>(), Arg.Any<MediaUpload>(), Arg.Any<CancellationToken>())
+            .Returns(new GameMedia { Id = "m1", Kind = MediaKind.Cover, Url = "https://f/new.png" });
+        _files.PickAsync(
+                Arg.Any<string>(), Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>())
+            .Returns(new PickedFile(
+                "c.png", [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0]));
+
+        await model.Artwork.UploadAsCommand.ExecuteAsync(MediaKind.Cover);
+
+        Assert.Equal("https://f/new.png", Assert.Single(model.Products).Game.CoverUrl);
+        Assert.Equal("https://f/new.png", model.SelectedGame?.CoverUrl);
     }
 }

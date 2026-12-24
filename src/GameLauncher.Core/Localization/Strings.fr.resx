@@ -68,9 +68,6 @@
   <data name="Nav.Settings" xml:space="preserve">
     <value>Paramètres</value>
   </data>
-  <data name="Common.Search" xml:space="preserve">
-    <value>Rechercher</value>
-  </data>
   <data name="Common.Cancel" xml:space="preserve">
     <value>Annuler</value>
   </data>
@@ -326,14 +323,8 @@
   <data name="Explore.Empty" xml:space="preserve">
     <value>Aucun résultat pour cette recherche.</value>
   </data>
-  <data name="Explore.Details" xml:space="preserve">
-    <value>Détails</value>
-  </data>
   <data name="Explore.AddToLibrary" xml:space="preserve">
     <value>Ajouter à la bibliothèque</value>
-  </data>
-  <data name="Explore.EndOfResults" xml:space="preserve">
-    <value>C’est tout</value>
   </data>
   <data name="Explore.LoadingMore" xml:space="preserve">
     <value>Chargement de la suite…</value>
@@ -364,9 +355,6 @@
   </data>
   <data name="Detail.DownloadSize" xml:space="preserve">
     <value>Taille du téléchargement</value>
-  </data>
-  <data name="Detail.Screenshots" xml:space="preserve">
-    <value>Captures d'écran</value>
   </data>
   <data name="Detail.Devlog" xml:space="preserve">
     <value>Devlog</value>
@@ -752,9 +740,6 @@
   <data name="Publish.MoveDown" xml:space="preserve">
     <value>Deplacer apres</value>
   </data>
-  <data name="Publish.NoArtwork" xml:space="preserve">
-    <value>Ce jeu n'a pas encore d'illustrations.</value>
-  </data>
   <data name="Publish.OpenGamePage" xml:space="preserve">
     <value>Ouvrir sa page</value>
   </data>
@@ -1100,9 +1085,6 @@
   <data name="Profile.OpenPage" xml:space="preserve">
     <value>La voir comme les autres</value>
   </data>
-  <data name="Profile.Close" xml:space="preserve">
-    <value>Fermer</value>
-  </data>
   <data name="Error.Validation.BioTooLong" xml:space="preserve">
     <value>La description doit comporter au plus {0} caractères.</value>
   </data>
@@ -1157,20 +1139,11 @@
   <data name="Detail.UninstallLosesSaves" xml:space="preserve">
     <value>La désinstallation supprime aussi les sauvegardes conservées sur ce téléphone.</value>
   </data>
-  <data name="Detail.About" xml:space="preserve">
-    <value>Description</value>
-  </data>
   <data name="Explore.OnlyAndroid" xml:space="preserve">
     <value>Android uniquement</value>
   </data>
   <data name="Explore.NotForAndroid" xml:space="preserve">
     <value>PC uniquement</value>
-  </data>
-  <data name="Library.OnThisPhone" xml:space="preserve">
-    <value>Sur ce téléphone</value>
-  </data>
-  <data name="Library.NotInstalled" xml:space="preserve">
-    <value>À installer</value>
   </data>
   <data name="Notification.Channel" xml:space="preserve">
     <value>Téléchargements</value>
@@ -1194,6 +1167,102 @@
     <value>Clair</value>
   </data>
   <data name="Settings.Theme.System" xml:space="preserve">
-    <value>Comme le téléphone</value>
+    <value>Comme le système</value>
+  </data>
+  <data name="Library.Elsewhere" xml:space="preserve">
+    <value>Pas disponible pour cet appareil</value>
+  </data>
+  <data name="Library.NotHere" xml:space="preserve">
+    <value>Non installé</value>
+  </data>
+  <data name="Library.UpdateAvailable" xml:space="preserve">
+    <value>Mise à jour disponible</value>
+  </data>
+  <data name="Library.InstalledVersion" xml:space="preserve">
+    <value>Installé, {0}</value>
+  </data>
+  <data name="Library.OnThisPc" xml:space="preserve">
+    <value>Sur ce PC</value>
+  </data>
+  <data name="Library.Yours" xml:space="preserve">
+    <value>Votre bibliothèque</value>
+  </data>
+  <data name="Library.Search" xml:space="preserve">
+    <value>Chercher dans la bibliothèque</value>
+  </data>
+  <data name="Library.NoMatches" xml:space="preserve">
+    <value>Aucun jeu de votre bibliothèque ne porte ce nom.</value>
+  </data>
+  <data name="Library.GamePage" xml:space="preserve">
+    <value>Page du jeu</value>
+  </data>
+  <data name="Library.MoreActions" xml:space="preserve">
+    <value>Autres actions</value>
+  </data>
+  <data name="Explore.AllCatalog" xml:space="preserve">
+    <value>Tout le catalogue</value>
+  </data>
+  <data name="Explore.OpenById" xml:space="preserve">
+    <value>Ouvrir avec un ID</value>
+  </data>
+  <data name="Explore.InLibrary" xml:space="preserve">
+    <value>Dans votre bibliothèque</value>
+  </data>
+  <data name="Explore.SortBy" xml:space="preserve">
+    <value>Trier par</value>
+  </data>
+  <data name="Detail.Overview" xml:space="preserve">
+    <value>Aperçu</value>
+  </data>
+  <data name="Detail.Version" xml:space="preserve">
+    <value>Version</value>
+  </data>
+  <data name="Detail.SizeOnDisk" xml:space="preserve">
+    <value>Espace disque</value>
+  </data>
+  <data name="Detail.CloseImage" xml:space="preserve">
+    <value>Fermer l'image</value>
+  </data>
+  <data name="Detail.NextImage" xml:space="preserve">
+    <value>Image suivante</value>
+  </data>
+  <data name="Detail.PreviousImage" xml:space="preserve">
+    <value>Image précédente</value>
+  </data>
+  <data name="Publish.CopyIdentifier" xml:space="preserve">
+    <value>Copier l'identifiant</value>
+  </data>
+  <data name="Visibility.Draft" xml:space="preserve">
+    <value>Brouillon</value>
+  </data>
+  <data name="Visibility.Unlisted" xml:space="preserve">
+    <value>Non répertorié</value>
+  </data>
+  <data name="Visibility.Public" xml:space="preserve">
+    <value>Public</value>
+  </data>
+  <data name="Platform.Windows" xml:space="preserve">
+    <value>Windows</value>
+  </data>
+  <data name="Platform.Linux" xml:space="preserve">
+    <value>Linux</value>
+  </data>
+  <data name="Platform.MacOs" xml:space="preserve">
+    <value>macOS</value>
+  </data>
+  <data name="Platform.Android" xml:space="preserve">
+    <value>Android</value>
+  </data>
+  <data name="Publish.IsPublished" xml:space="preserve">
+    <value>Publiée</value>
+  </data>
+  <data name="Publish.NotPublished" xml:space="preserve">
+    <value>Non publiée</value>
+  </data>
+  <data name="Publish.NewImageText" xml:space="preserve">
+    <value>Description de la prochaine image</value>
+  </data>
+  <data name="Publish.NewImageTextHint" xml:space="preserve">
+    <value>Facultative. Elle accompagne le prochain fichier ajouté et peut être modifiée ensuite.</value>
   </data>
 </root>

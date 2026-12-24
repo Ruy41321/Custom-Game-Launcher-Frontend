@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GameLauncher.Core.Api;
@@ -109,6 +110,47 @@ public sealed partial class GameCardViewModel(
 
     public bool HasStatus => Install is not null;
 
+    /// <summary>
+    /// The one line under a cover. Unlike <see cref="StatusText"/> it always says something, and
+    /// an update that is waiting comes before the version it would replace.
+    /// </summary>
+    public string StateLine => Install switch
+    {
+        null => localization.Translate(IsElsewhere ? "Library.Elsewhere" : "Library.NotHere"),
+        _ when IsRunning => localization.Translate("Detail.Running"),
+        { State: InstallState.Installed } when HasUpdate =>
+            localization.Translate("Library.UpdateAvailable"),
+        { State: InstallState.Installed } => localization.Translate(
+            "Library.InstalledVersion", Install.VersionSemver),
+        _ => StatusText,
+    };
+
+    /// <summary>Something here is waiting for somebody: an update, or a repair.</summary>
+    public bool NeedsAttention => MustUpdateBeforePlaying || IsBroken;
+
+    /// <summary>Its page is the one showing, so the list beside it marks it.</summary>
+    [ObservableProperty]
+    private bool _isOpen;
+
+    /// <summary>The wide picture, loaded only for the game the library opens on.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Backdrop))]
+    private Bitmap? _banner;
+
+    public Bitmap? Backdrop => Banner ?? Cover;
+
+    /// <summary>Where the wide picture is, once the game's detail has been read.</summary>
+    internal string BannerUrl { get; set; } = string.Empty;
+
+    public async Task LoadBannerAsync(
+        IImageProvider images, CancellationToken cancellationToken = default)
+    {
+        if (Banner is null && BannerUrl.Length > 0)
+        {
+            Banner = await images.GetAsync(BannerUrl, cancellationToken).ConfigureAwait(true);
+        }
+    }
+
     /// <summary>Called when something outside the card changed what it says.</summary>
     public void Refresh()
     {
@@ -125,7 +167,11 @@ public sealed partial class GameCardViewModel(
         OnPropertyChanged(nameof(CanRemove));
         OnPropertyChanged(nameof(StatusText));
         OnPropertyChanged(nameof(HasStatus));
+        OnPropertyChanged(nameof(StateLine));
+        OnPropertyChanged(nameof(NeedsAttention));
     }
+
+    protected override void OnCoverLoaded() => OnPropertyChanged(nameof(Backdrop));
 
     partial void OnInstallChanged(InstalledGame? value) => Refresh();
 
@@ -162,6 +208,23 @@ public sealed partial class LibraryViewModel : ViewModelBase, IAccountScopedPage
     /// </summary>
     [ObservableProperty]
     private bool _isOffline;
+
+    /// <summary>Filters what is already here: the whole library is in memory, so nobody is asked.</summary>
+    [ObservableProperty]
+    private string _searchText = string.Empty;
+
+    /// <summary>Whether the phone shows the search box, which has no room to stay open.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowFeatured))]
+    private bool _isSearching;
+
+    /// <summary>The game the page opens on: the last one played, or the nearest thing to it.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasFeatured))]
+    [NotifyPropertyChangedFor(nameof(ShowFeatured))]
+    private GameCardViewModel? _featured;
+
+    private string? _openGame;
 
     private bool _hasLoaded;
 
@@ -213,6 +276,15 @@ public sealed partial class LibraryViewModel : ViewModelBase, IAccountScopedPage
             }
         });
 
+        // What a card says is built in code, so nothing else says it again in another language.
+        _localization.LanguageChanged += (_, _) =>
+        {
+            foreach (GameCardViewModel card in Games)
+            {
+                card.Refresh();
+            }
+        };
+
         // A game exits on a thread that is not the UI's, and only its own card changes.
         _games.GameExited += (_, args) => OnUiThread(() =>
         {
@@ -237,12 +309,21 @@ public sealed partial class LibraryViewModel : ViewModelBase, IAccountScopedPage
     public IReadOnlyList<GameCardViewModel> OnThisDevice =>
         [.. Games.Where(card => card.Install is not null)];
 
-    public IReadOnlyList<GameCardViewModel> NotOnThisDevice =>
-        [.. Games.Where(card => card.Install is null)];
+    /// <summary>What the search leaves, which is everything while nothing is typed.</summary>
+    public IReadOnlyList<GameCardViewModel> Shown => SearchText.Trim() is { Length: > 0 } wanted
+        ? [.. Games.Where(card => card.Title.Contains(wanted, StringComparison.CurrentCultureIgnoreCase))]
+        : [.. Games];
+
+    public bool HasGames => Games.Count > 0;
+
+    public bool HasNoMatches => HasGames && Shown.Count == 0;
+
+    /// <summary>What somebody is looking for is not the game they played last.</summary>
+    public bool ShowFeatured => HasFeatured && !IsSearching;
+
+    public bool HasFeatured => Featured is not null;
 
     public bool HasGamesHere => Games.Any(card => card.Install is not null);
-
-    public bool HasGamesToInstall => Games.Any(card => card.Install is null);
 
     public bool IsEmpty => !IsBusy && Games.Count == 0 && ErrorMessage is null && _hasLoaded;
 
@@ -269,7 +350,7 @@ public sealed partial class LibraryViewModel : ViewModelBase, IAccountScopedPage
             IsBusy = false;
             OnPropertyChanged(nameof(IsEmpty));
 
-            await LoadCoversAsync(cancellationToken).ConfigureAwait(true);
+            await LoadPicturesAsync(cancellationToken).ConfigureAwait(true);
             return;
         }
 
@@ -306,7 +387,7 @@ public sealed partial class LibraryViewModel : ViewModelBase, IAccountScopedPage
             OnPropertyChanged(nameof(IsEmpty));
         }
 
-        await LoadCoversAsync(cancellationToken).ConfigureAwait(true);
+        await LoadPicturesAsync(cancellationToken).ConfigureAwait(true);
         await CheckForUpdatesAsync(cancellationToken).ConfigureAwait(true);
     }
 
@@ -345,6 +426,10 @@ public sealed partial class LibraryViewModel : ViewModelBase, IAccountScopedPage
         }
 
         RaiseLists();
+        if (Featured is { } featured)
+        {
+            await featured.LoadBannerAsync(_images, cancellationToken).ConfigureAwait(true);
+        }
     }
 
     /// <summary>
@@ -352,7 +437,7 @@ public sealed partial class LibraryViewModel : ViewModelBase, IAccountScopedPage
     /// pictures are what arrives once the page is already usable. Offline is no different: the
     /// install row carries the URL and the artwork cache answers from disk.
     /// </summary>
-    private async Task LoadCoversAsync(CancellationToken cancellationToken)
+    private async Task LoadPicturesAsync(CancellationToken cancellationToken)
     {
         foreach (GameCardViewModel card in Games.ToList())
         {
@@ -403,6 +488,14 @@ public sealed partial class LibraryViewModel : ViewModelBase, IAccountScopedPage
                 // No build for this machine is not an update: the publisher has shipped
                 // nothing here since, and what is installed stays playable.
                 card.HasUpdate = newest is not null && !install.Is(newest.Id);
+
+                // The same answer carries the wide picture, so the page's opening costs nothing
+                // beyond what this loop already asks.
+                card.BannerUrl = detail.Artwork(MediaKind.Banner)?.Url ?? string.Empty;
+                if (card == Featured)
+                {
+                    await card.LoadBannerAsync(_images, cancellationToken).ConfigureAwait(true);
+                }
             }
             catch (ApiException)
             {
@@ -513,6 +606,9 @@ public sealed partial class LibraryViewModel : ViewModelBase, IAccountScopedPage
     public void ResetForAccountChange()
     {
         Games.Clear();
+        IsSearching = false;
+        SearchText = string.Empty;
+        _openGame = null;
         ErrorMessage = null;
         IsBusy = false;
         IsOffline = false;
@@ -520,13 +616,51 @@ public sealed partial class LibraryViewModel : ViewModelBase, IAccountScopedPage
         RaiseLists();
     }
 
+    /// <summary>Which game's page is showing, by id or slug, or null for none of them.</summary>
+    public void MarkOpen(string? idOrSlug)
+    {
+        _openGame = idOrSlug;
+        foreach (GameCardViewModel card in Games)
+        {
+            card.IsOpen = idOrSlug is not null
+                && (card.Game.Id == idOrSlug || card.Game.Slug == idOrSlug);
+        }
+    }
+
+    /// <summary>
+    /// Played last, then installed last, then simply first: a new account still opens on a game
+    /// rather than on a list.
+    /// </summary>
+    private GameCardViewModel? ChooseFeatured() => Games
+        .OrderByDescending(card => card.Install is not null)
+        .ThenByDescending(card => card.Install?.LastPlayedAt ?? DateTimeOffset.MinValue)
+        .ThenByDescending(card => card.Install?.InstalledAt ?? DateTimeOffset.MinValue)
+        .FirstOrDefault();
+
+    partial void OnIsSearchingChanged(bool value)
+    {
+        if (!value)
+        {
+            SearchText = string.Empty;
+        }
+    }
+
+    partial void OnSearchTextChanged(string value)
+    {
+        OnPropertyChanged(nameof(Shown));
+        OnPropertyChanged(nameof(HasNoMatches));
+    }
+
     private void RaiseLists()
     {
+        Featured = ChooseFeatured();
+        MarkOpen(_openGame);
+        OnPropertyChanged(nameof(Shown));
+        OnPropertyChanged(nameof(HasGames));
+        OnPropertyChanged(nameof(HasNoMatches));
         OnPropertyChanged(nameof(IsEmpty));
         OnPropertyChanged(nameof(OnThisDevice));
-        OnPropertyChanged(nameof(NotOnThisDevice));
         OnPropertyChanged(nameof(HasGamesHere));
-        OnPropertyChanged(nameof(HasGamesToInstall));
     }
 
     partial void OnIsOfflineChanged(bool value)

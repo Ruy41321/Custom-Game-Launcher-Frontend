@@ -271,4 +271,32 @@ public sealed class GameDetailVideoTests
         Assert.False(model.IsPlayingVideo);
         Assert.Empty(model.Videos);
     }
+
+    [Fact]
+    public async Task ScreenshotsGoRoundAndTheViewerClosesWithThePage()
+    {
+        GameDetailViewModel model = await ShowingAsync(Shot("a"), Shot("b"));
+
+        model.OpenScreenshotCommand.Execute(model.Screenshots[0]);
+        Assert.True(model.IsViewingScreenshot);
+
+        model.PreviousScreenshotCommand.Execute(null);
+        Assert.Same(model.Screenshots[1], model.SelectedScreenshot);
+        model.NextScreenshotCommand.Execute(null);
+        Assert.Same(model.Screenshots[0], model.SelectedScreenshot);
+
+        model.BackCommand.Execute(null);
+        Assert.False(model.IsViewingScreenshot);
+    }
+
+    [Fact]
+    public async Task EveryGameOpensOnTheFirstTab()
+    {
+        GameDetailViewModel model = await ShowingAsync(Shot("a"));
+        model.SelectedTab = 2;
+
+        await model.LoadAsync("g1", TestContext.Current.CancellationToken);
+
+        Assert.Equal(0, model.SelectedTab);
+    }
 }

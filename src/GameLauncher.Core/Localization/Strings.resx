@@ -68,9 +68,6 @@
   <data name="Nav.Settings" xml:space="preserve">
     <value>Settings</value>
   </data>
-  <data name="Common.Search" xml:space="preserve">
-    <value>Search</value>
-  </data>
   <data name="Common.Cancel" xml:space="preserve">
     <value>Cancel</value>
   </data>
@@ -326,14 +323,8 @@
   <data name="Explore.Empty" xml:space="preserve">
     <value>Nothing matches that search.</value>
   </data>
-  <data name="Explore.Details" xml:space="preserve">
-    <value>Details</value>
-  </data>
   <data name="Explore.AddToLibrary" xml:space="preserve">
     <value>Add to library</value>
-  </data>
-  <data name="Explore.EndOfResults" xml:space="preserve">
-    <value>That is everything</value>
   </data>
   <data name="Explore.LoadingMore" xml:space="preserve">
     <value>Loading more…</value>
@@ -364,9 +355,6 @@
   </data>
   <data name="Detail.DownloadSize" xml:space="preserve">
     <value>Download size</value>
-  </data>
-  <data name="Detail.Screenshots" xml:space="preserve">
-    <value>Screenshots</value>
   </data>
   <data name="Detail.Devlog" xml:space="preserve">
     <value>Devlog</value>
@@ -752,9 +740,6 @@
   <data name="Publish.MoveDown" xml:space="preserve">
     <value>Move later</value>
   </data>
-  <data name="Publish.NoArtwork" xml:space="preserve">
-    <value>This game has no artwork yet.</value>
-  </data>
   <data name="Publish.OpenGamePage" xml:space="preserve">
     <value>Open its page</value>
   </data>
@@ -1100,9 +1085,6 @@
   <data name="Profile.OpenPage" xml:space="preserve">
     <value>See it as others do</value>
   </data>
-  <data name="Profile.Close" xml:space="preserve">
-    <value>Close</value>
-  </data>
   <data name="Error.Validation.BioTooLong" xml:space="preserve">
     <value>The description must be at most {0} characters.</value>
   </data>
@@ -1157,20 +1139,11 @@
   <data name="Detail.UninstallLosesSaves" xml:space="preserve">
     <value>Uninstalling also deletes the saves kept on this phone.</value>
   </data>
-  <data name="Detail.About" xml:space="preserve">
-    <value>Description</value>
-  </data>
   <data name="Explore.OnlyAndroid" xml:space="preserve">
     <value>Android only</value>
   </data>
   <data name="Explore.NotForAndroid" xml:space="preserve">
     <value>PC only</value>
-  </data>
-  <data name="Library.OnThisPhone" xml:space="preserve">
-    <value>On this phone</value>
-  </data>
-  <data name="Library.NotInstalled" xml:space="preserve">
-    <value>Not installed</value>
   </data>
   <data name="Notification.Channel" xml:space="preserve">
     <value>Downloads</value>
@@ -1194,6 +1167,102 @@
     <value>Light</value>
   </data>
   <data name="Settings.Theme.System" xml:space="preserve">
-    <value>Like the phone</value>
+    <value>Like the system</value>
+  </data>
+  <data name="Library.Elsewhere" xml:space="preserve">
+    <value>Not available for this device</value>
+  </data>
+  <data name="Library.NotHere" xml:space="preserve">
+    <value>Not installed</value>
+  </data>
+  <data name="Library.UpdateAvailable" xml:space="preserve">
+    <value>Update available</value>
+  </data>
+  <data name="Library.InstalledVersion" xml:space="preserve">
+    <value>Installed, {0}</value>
+  </data>
+  <data name="Library.OnThisPc" xml:space="preserve">
+    <value>On this PC</value>
+  </data>
+  <data name="Library.Yours" xml:space="preserve">
+    <value>Your library</value>
+  </data>
+  <data name="Library.Search" xml:space="preserve">
+    <value>Search your library</value>
+  </data>
+  <data name="Library.NoMatches" xml:space="preserve">
+    <value>No game in your library has that name.</value>
+  </data>
+  <data name="Library.GamePage" xml:space="preserve">
+    <value>Game page</value>
+  </data>
+  <data name="Library.MoreActions" xml:space="preserve">
+    <value>More actions</value>
+  </data>
+  <data name="Explore.AllCatalog" xml:space="preserve">
+    <value>The whole catalog</value>
+  </data>
+  <data name="Explore.OpenById" xml:space="preserve">
+    <value>Open with an ID</value>
+  </data>
+  <data name="Explore.InLibrary" xml:space="preserve">
+    <value>In your library</value>
+  </data>
+  <data name="Explore.SortBy" xml:space="preserve">
+    <value>Sort by</value>
+  </data>
+  <data name="Detail.Overview" xml:space="preserve">
+    <value>Overview</value>
+  </data>
+  <data name="Detail.Version" xml:space="preserve">
+    <value>Version</value>
+  </data>
+  <data name="Detail.SizeOnDisk" xml:space="preserve">
+    <value>Size on disk</value>
+  </data>
+  <data name="Detail.CloseImage" xml:space="preserve">
+    <value>Close the image</value>
+  </data>
+  <data name="Detail.NextImage" xml:space="preserve">
+    <value>Next image</value>
+  </data>
+  <data name="Detail.PreviousImage" xml:space="preserve">
+    <value>Previous image</value>
+  </data>
+  <data name="Publish.CopyIdentifier" xml:space="preserve">
+    <value>Copy the identifier</value>
+  </data>
+  <data name="Visibility.Draft" xml:space="preserve">
+    <value>Draft</value>
+  </data>
+  <data name="Visibility.Unlisted" xml:space="preserve">
+    <value>Unlisted</value>
+  </data>
+  <data name="Visibility.Public" xml:space="preserve">
+    <value>Public</value>
+  </data>
+  <data name="Platform.Windows" xml:space="preserve">
+    <value>Windows</value>
+  </data>
+  <data name="Platform.Linux" xml:space="preserve">
+    <value>Linux</value>
+  </data>
+  <data name="Platform.MacOs" xml:space="preserve">
+    <value>macOS</value>
+  </data>
+  <data name="Platform.Android" xml:space="preserve">
+    <value>Android</value>
+  </data>
+  <data name="Publish.IsPublished" xml:space="preserve">
+    <value>Published</value>
+  </data>
+  <data name="Publish.NotPublished" xml:space="preserve">
+    <value>Not published</value>
+  </data>
+  <data name="Publish.NewImageText" xml:space="preserve">
+    <value>Description of the next image</value>
+  </data>
+  <data name="Publish.NewImageTextHint" xml:space="preserve">
+    <value>Optional. It goes with the next file you add, and you can change it afterwards.</value>
   </data>
 </root>

@@ -3,84 +3,69 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:loc="clr-namespace:GameLauncher.UI.Localization;assembly=GameLauncher.UI"
+             xmlns:controls="clr-namespace:GameLauncher.UI.Controls;assembly=GameLauncher.UI"
              xmlns:vm="clr-namespace:GameLauncher.UI.ViewModels;assembly=GameLauncher.UI"
-             xmlns:models="clr-namespace:GameLauncher.Core.Models;assembly=GameLauncher.Core"
-             xmlns:views="clr-namespace:GameLauncher.UI.Controls;assembly=GameLauncher.UI"
              mc:Ignorable="d"
              x:Class="GameLauncher.App.Views.Publishers"
+             x:Name="Page"
              x:DataType="vm:PublishersViewModel">
 
-  <Grid RowDefinitions="Auto,*" Margin="24,20">
+  <Panel>
+    <ScrollViewer controls:InfiniteScroll.Command="{Binding LoadMoreCommand}"
+                  controls:InfiniteScroll.Items="{Binding Items}">
+      <StackPanel Margin="36,44,36,40" Spacing="24">
+        <TextBox MaxWidth="440" HorizontalAlignment="Left" Width="440" Height="44" Text="{Binding SearchText}"
+                 PlaceholderText="{loc:Tr Publishers.SearchPlaceholder}">
+          <TextBox.KeyBindings>
+            <KeyBinding Gesture="Enter" Command="{Binding SearchCommand}" />
+          </TextBox.KeyBindings>
+          <TextBox.InnerLeftContent>
+            <controls:Icon Kind="Search" Size="18" Margin="14,0,0,0"
+                           Foreground="{DynamicResource MutedBrush}" />
+          </TextBox.InnerLeftContent>
+        </TextBox>
 
-    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="10" Margin="0,0,0,16">
-      <TextBox Grid.Column="0" Text="{Binding SearchText}"
-               PlaceholderText="{loc:Tr Publishers.SearchPlaceholder}">
-        <TextBox.KeyBindings>
-          <KeyBinding Gesture="Enter" Command="{Binding SearchCommand}" />
-        </TextBox.KeyBindings>
-      </TextBox>
-      <Button Grid.Column="1" Content="{loc:Tr Common.Search}" Command="{Binding SearchCommand}" />
-    </Grid>
+        <TextBlock Classes="title" Text="{loc:Tr Nav.Publishers}" />
+        <TextBlock Classes="error" Text="{Binding ErrorMessage}" IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <TextBlock Classes="muted" Text="{loc:Tr Publishers.Empty}" IsVisible="{Binding IsEmpty}" />
 
-    <ProgressBar Grid.Row="1" IsIndeterminate="True" Height="2" VerticalAlignment="Top"
-                 IsVisible="{Binding IsBusy}" />
-
-    <TextBlock Grid.Row="1" Classes="error" Text="{Binding ErrorMessage}"
-               HorizontalAlignment="Center" VerticalAlignment="Center"
-               IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-
-    <TextBlock Grid.Row="1" Text="{loc:Tr Publishers.Empty}" Opacity="0.5"
-               HorizontalAlignment="Center" VerticalAlignment="Center"
-               IsVisible="{Binding IsEmpty}" />
-
-    <ScrollViewer Grid.Row="1"
-                  views:InfiniteScroll.Command="{Binding LoadMoreCommand}"
-                  views:InfiniteScroll.Items="{Binding Items}">
-      <StackPanel>
         <ItemsControl ItemsSource="{Binding Items}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <controls:CardGrid MinItemWidth="320" Spacing="16" RowSpacing="16" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="vm:PublisherCardViewModel">
-              <Button Classes="bare" Margin="0,0,0,10"
-                      AutomationProperties.Name="{Binding DisplayName}"
-                      Command="{Binding $parent[ItemsControl].((vm:PublishersViewModel)DataContext).OpenPublisherCommand}"
+              <Button Classes="bare" AutomationProperties.Name="{Binding DisplayName}"
+                      Command="{Binding #Page.((vm:PublishersViewModel)DataContext).OpenPublisherCommand}"
                       CommandParameter="{Binding}">
-                <Border Classes="card">
-                  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
-                    <Border Width="48" Height="48" CornerRadius="24" ClipToBounds="True"
-                            VerticalAlignment="Top" Background="{DynamicResource SystemChromeMediumColor}">
-                      <Panel>
-                        <TextBlock Text="{Binding Initial}" FontSize="20" Opacity="0.4"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center"
-                                   IsVisible="{Binding !HasAvatar}" />
-                        <Image Source="{Binding Avatar}" Stretch="UniformToFill"
-                               IsVisible="{Binding HasAvatar}" />
-                      </Panel>
-                    </Border>
+                <Border Classes="card" MinHeight="104">
+                  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+              <Border Classes="avatar" Width="60" Height="60" CornerRadius="30" VerticalAlignment="Center">
+                <Panel>
+                  <TextBlock Text="{Binding Initial}" FontSize="24" IsVisible="{Binding !HasAvatar}" />
+                  <Image Source="{Binding Avatar}" Stretch="UniformToFill" IsVisible="{Binding HasAvatar}" />
+                </Panel>
+              </Border>
                     <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
-                      <TextBlock Text="{Binding DisplayName}" FontSize="16" FontWeight="SemiBold"
+                      <TextBlock Text="{Binding DisplayName}" FontSize="17" FontWeight="SemiBold"
                                  TextTrimming="CharacterEllipsis" />
-                      <TextBlock Text="{Binding Bio}" Opacity="0.7" FontSize="12"
-                                 TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
-                                 IsVisible="{Binding Bio, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                      <TextBlock Classes="muted" Text="{Binding Products}" FontSize="13" />
+                      <TextBlock Classes="soft" Text="{Binding Bio}" FontSize="13" TextWrapping="Wrap"
+                                 MaxLines="2" TextTrimming="CharacterEllipsis" IsVisible="{Binding Bio, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                     </StackPanel>
-                    <TextBlock Grid.Column="2" Text="{Binding Products}" Opacity="0.6" FontSize="12"
-                               VerticalAlignment="Center" />
                   </Grid>
                 </Border>
               </Button>
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
-
-        <StackPanel Spacing="6" Margin="0,4,0,12" HorizontalAlignment="Center">
-          <ProgressBar IsIndeterminate="True" Width="160" Height="2"
-                       IsVisible="{Binding IsLoadingMore}" />
-          <TextBlock Text="{loc:Tr Explore.EndOfResults}" Opacity="0.45" FontSize="12"
-                     HorizontalAlignment="Center" IsVisible="{Binding HasEnded}" />
-        </StackPanel>
+        <ProgressBar IsIndeterminate="True" Width="160" HorizontalAlignment="Center"
+                     IsVisible="{Binding IsLoadingMore}" />
       </StackPanel>
     </ScrollViewer>
-
-  </Grid>
+    <ProgressBar IsIndeterminate="True" Height="3" VerticalAlignment="Top" IsVisible="{Binding IsBusy}" />
+  </Panel>
 
 </UserControl>

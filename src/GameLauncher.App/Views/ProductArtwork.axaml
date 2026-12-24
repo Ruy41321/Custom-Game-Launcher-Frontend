@@ -1,0 +1,205 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:loc="clr-namespace:GameLauncher.UI.Localization;assembly=GameLauncher.UI"
+             xmlns:controls="clr-namespace:GameLauncher.UI.Controls;assembly=GameLauncher.UI"
+             xmlns:vm="clr-namespace:GameLauncher.App.ViewModels"
+             xmlns:shared="clr-namespace:GameLauncher.UI.ViewModels;assembly=GameLauncher.UI"
+             xmlns:models="clr-namespace:GameLauncher.Core.Models;assembly=GameLauncher.Core"
+             mc:Ignorable="d"
+             x:Class="GameLauncher.App.Views.ProductArtwork"
+             x:Name="Page"
+             x:DataType="vm:GameMediaViewModel">
+
+  <Grid ColumnDefinitions="*,300" ColumnSpacing="28" Margin="0,22,0,0">
+    <StackPanel Spacing="16">
+      <TextBlock Classes="error" Text="{Binding ErrorMessage}"
+                 IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <TextBlock Classes="soft" Text="{Binding StatusMessage}" TextWrapping="Wrap"
+                 IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <!-- A deletion says what disappears before it happens, and nothing is sent until the second
+           button is pressed. -->
+      <Border Classes="card" IsVisible="{Binding PendingDeletion, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <StackPanel Spacing="14">
+          <TextBlock Text="{Binding PendingDeletion.Prompt}" TextWrapping="Wrap" />
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <Button Classes="strong" Height="40" Content="{loc:Tr Publish.KeepIt}"
+                    Command="{Binding CancelDeletionCommand}" />
+            <Button Classes="danger" Height="40" Content="{loc:Tr Publish.ConfirmDelete}"
+                    Command="{Binding ConfirmDeletionCommand}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <TextBlock Classes="section" Text="{loc:Tr Publish.Identity}" />
+      <ItemsControl ItemsSource="{Binding Slots}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <UniformGrid Rows="1" ColumnSpacing="16" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:ArtworkSlotViewModel">
+            <StackPanel Spacing="8">
+              <Button Classes="bare" CommandParameter="{Binding Kind}" IsEnabled="{Binding #Page.((vm:GameMediaViewModel)DataContext).CanUpload}"
+                      ToolTip.Tip="{loc:Tr Publish.ChooseImage}"
+                      AutomationProperties.Name="{loc:Tr Publish.ChooseImage}"
+                      Command="{Binding #Page.((vm:GameMediaViewModel)DataContext).UploadAsCommand}">
+                <Border Classes="frame">
+                  <controls:AspectBox Ratio="1.7778">
+                    <Panel>
+                      <controls:Icon Kind="Plus" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                     Foreground="{DynamicResource MutedBrush}" />
+                      <Image Source="{Binding Card.Image}" Stretch="Uniform" />
+                    </Panel>
+                  </controls:AspectBox>
+                </Border>
+              </Button>
+              <Grid ColumnDefinitions="*,Auto" MinHeight="40">
+                <Button Classes="link" Padding="0" VerticalAlignment="Center" HorizontalAlignment="Left" IsEnabled="{Binding IsFilled}"
+                        Command="{Binding #Page.((vm:GameMediaViewModel)DataContext).SelectCommand}" CommandParameter="{Binding Card}">
+                  <controls:EnumLabel Group="Publish.Kind" Value="{Binding Kind}" />
+                </Button>
+                <Panel Grid.Column="1">
+              <Button Classes="quiet icon" ToolTip.Tip="{loc:Tr Publish.Delete}" IsVisible="{Binding IsFilled}"
+                      AutomationProperties.Name="{loc:Tr Publish.Delete}" CommandParameter="{Binding Card}"
+                      Command="{Binding #Page.((vm:GameMediaViewModel)DataContext).AskToDeleteCommand}">
+                <controls:Icon Kind="Trash" Size="18" />
+              </Button>
+                </Panel>
+              </Grid>
+            </StackPanel>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="0,8,0,0">
+        <TextBlock Classes="section" Text="{loc:Tr Publish.Gallery}" VerticalAlignment="Center" />
+        <TextBlock Grid.Column="1" Classes="muted" Text="{Binding GalleryCountText}" VerticalAlignment="Center" />
+        <Button Grid.Column="2" Height="40" CommandParameter="{x:Static models:MediaKind.Screenshot}"
+                AutomationProperties.Name="{loc:Tr Publish.AddImage}"
+                Command="{Binding UploadAsCommand}" IsEnabled="{Binding CanUpload}">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <controls:Icon Kind="Plus" Size="16" />
+            <TextBlock Text="{loc:Tr Publish.AddImage}" />
+          </StackPanel>
+        </Button>
+      </Grid>
+
+      <!-- What this deployment accepts, said before a file is chosen rather than after an upload
+           is refused. -->
+      <TextBlock Classes="muted" Text="{Binding LimitsText}" FontSize="13" TextWrapping="Wrap" />
+
+      <ListBox Classes="pictures" ItemsSource="{Binding Gallery}" SelectedItem="{Binding Selected}">
+        <ListBox.ItemsPanel>
+          <ItemsPanelTemplate>
+            <controls:CardGrid MinItemWidth="160" Spacing="14" RowSpacing="14" />
+          </ItemsPanelTemplate>
+        </ListBox.ItemsPanel>
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="shared:MediaCardViewModel">
+            <Border Classes="frame" ToolTip.Tip="{Binding AltText}">
+              <controls:AspectBox Ratio="1.7778">
+                <controls:GameArt Source="{Binding Image}" Seed="{Binding Id}" />
+              </controls:AspectBox>
+            </Border>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+
+      <!-- Offered only where the server said it stores videos: the whole section goes rather than
+           standing there producing refusals. -->
+      <StackPanel Spacing="14" IsVisible="{Binding SupportsVideo}">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="0,8,0,0">
+          <TextBlock Classes="section" Text="{loc:Tr Publish.Videos}" VerticalAlignment="Center" />
+          <TextBlock Grid.Column="1" Classes="muted" Text="{Binding VideoCountText}" VerticalAlignment="Center" />
+          <Button Grid.Column="2" Height="40" Content="{loc:Tr Publish.ChooseVideo}"
+                  CommandParameter="{x:Static models:MediaKind.Video}"
+                  Command="{Binding UploadAsCommand}" IsEnabled="{Binding CanUpload}" />
+        </Grid>
+        <TextBlock Classes="muted" Text="{Binding VideoLimitsText}" FontSize="13" TextWrapping="Wrap" />
+        <ItemsControl ItemsSource="{Binding Videos}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="shared:MediaCardViewModel">
+              <Border Classes="card" Padding="16,8" CornerRadius="8" Margin="0,0,0,8">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                  <!-- No thumbnail: the server stores the container and nothing else. -->
+                  <controls:Icon Kind="Play" Size="18" />
+                  <Button Grid.Column="1" Classes="bare" Command="{Binding #Page.((vm:GameMediaViewModel)DataContext).SelectCommand}"
+                          VerticalAlignment="Center" CommandParameter="{Binding}"
+                          AutomationProperties.Name="{loc:Tr Publish.AltText}">
+                    <Panel>
+                      <TextBlock Text="{Binding AltText}" TextTrimming="CharacterEllipsis" IsVisible="{Binding AltText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                      <TextBlock Classes="muted" Text="{loc:Tr Publish.AltText}"
+                                 IsVisible="{Binding AltText, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+                    </Panel>
+                  </Button>
+                  <Panel Grid.Column="2">
+              <Button Classes="quiet icon" ToolTip.Tip="{loc:Tr Publish.Delete}"
+                      AutomationProperties.Name="{loc:Tr Publish.Delete}" CommandParameter="{Binding}"
+                      Command="{Binding #Page.((vm:GameMediaViewModel)DataContext).AskToDeleteCommand}">
+                <controls:Icon Kind="Trash" Size="18" />
+              </Button>
+                  </Panel>
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </StackPanel>
+
+    <StackPanel Grid.Column="1" Spacing="16">
+      <Border Classes="card">
+        <StackPanel Spacing="10">
+          <TextBlock Text="{loc:Tr Publish.NewImageText}" FontWeight="SemiBold" />
+          <TextBox PlaceholderText="{loc:Tr Publish.AltText}" Text="{Binding UploadAltText}"
+                   MaxLength="{Binding MaxAltTextLength}" TextWrapping="Wrap" />
+          <TextBlock Classes="muted" Text="{loc:Tr Publish.NewImageTextHint}" FontSize="13" TextWrapping="Wrap" />
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card" IsVisible="{Binding Selected, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <StackPanel Spacing="14">
+          <Border Classes="frame" IsVisible="{Binding Selected.HasImage}">
+            <controls:AspectBox Ratio="1.7778">
+              <Image Source="{Binding Selected.Image}" Stretch="Uniform" />
+            </controls:AspectBox>
+          </Border>
+          <StackPanel>
+            <TextBlock Classes="label" Text="{loc:Tr Publish.AltText}" />
+            <TextBox Text="{Binding EditedAltText}" MaxLength="{Binding MaxAltTextLength}" TextWrapping="Wrap" />
+          </StackPanel>
+          <Button Classes="strong" Height="40" HorizontalAlignment="Stretch"
+                  Content="{loc:Tr Publish.SaveDescription}" Command="{Binding SaveDescriptionCommand}"
+                  IsEnabled="{Binding CanSaveDescription}" />
+
+          <!-- Two buttons rather than a drag: a swap is two deterministic PATCHes, and a command
+               is something a test can press. -->
+          <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="8">
+            <Button Height="40" HorizontalAlignment="Stretch" Command="{Binding MoveUpCommand}"
+                    CommandParameter="{Binding Selected}" IsEnabled="{Binding Selected.IsScreenshot}"
+                    ToolTip.Tip="{loc:Tr Publish.MoveUp}" AutomationProperties.Name="{loc:Tr Publish.MoveUp}">
+              <controls:Icon Kind="Left" Size="18" />
+            </Button>
+            <Button Grid.Column="1" Height="40" HorizontalAlignment="Stretch" Command="{Binding MoveDownCommand}"
+                    CommandParameter="{Binding Selected}" IsEnabled="{Binding Selected.IsScreenshot}"
+                    ToolTip.Tip="{loc:Tr Publish.MoveDown}" AutomationProperties.Name="{loc:Tr Publish.MoveDown}">
+              <controls:Icon Kind="Right" Size="18" />
+            </Button>
+            <Panel Grid.Column="2">
+              <Button Classes="quiet icon" ToolTip.Tip="{loc:Tr Publish.Delete}"
+                      AutomationProperties.Name="{loc:Tr Publish.Delete}" CommandParameter="{Binding Selected}"
+                      Command="{Binding #Page.((vm:GameMediaViewModel)DataContext).AskToDeleteCommand}">
+                <controls:Icon Kind="Trash" Size="18" />
+              </Button>
+            </Panel>
+          </Grid>
+          <TextBlock Classes="muted" Text="{loc:Tr Publish.NoReplaceInPlace}" FontSize="12" TextWrapping="Wrap" />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </Grid>
+
+</UserControl>

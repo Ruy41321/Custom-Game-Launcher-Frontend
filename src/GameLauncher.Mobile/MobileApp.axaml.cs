@@ -94,7 +94,7 @@ public partial class MobileApp : Application
         _services = services.BuildServiceProvider();
 
         LauncherConfiguration configuration = LauncherStartup.ApplyPreferences(this, _services);
-        ApplyAccent(configuration.Theme.AccentColor);
+        AccentPalette.Apply(this, configuration.Theme.AccentColor);
 
         MainWindowViewModel shell = _services.GetRequiredService<MainWindowViewModel>();
         shell.Logo = LoadLogo(configuration.Branding.LogoPath);
@@ -116,20 +116,6 @@ public partial class MobileApp : Application
                 Log.Error(exception, "{Failure}", failure);
             }
         });
-
-    private void ApplyAccent(string configured)
-    {
-        if (Color.TryParse(configured, out Color accent))
-        {
-            Resources["SystemAccentColor"] = accent;
-
-            // White on a light accent cannot be read, and the accent is whatever a fork chose.
-            double luminance =
-                ((0.299 * accent.R) + (0.587 * accent.G) + (0.114 * accent.B)) / 255;
-            Resources["OnAccentBrush"] = new SolidColorBrush(
-                luminance > 0.6 ? Color.Parse("#1B1B1B") : Colors.White);
-        }
-    }
 
     /// <summary>Every way this fails means no logo, as on the desktop.</summary>
     private Bitmap? LoadLogo(string? configuredPath)

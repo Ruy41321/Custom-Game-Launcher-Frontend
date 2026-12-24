@@ -432,4 +432,29 @@ public sealed class GameMediaViewModelTests
         Assert.Equal(
             ServerCapabilities.Fallback.Media.MaxAltTextLength, model.MaxAltTextLength);
     }
+
+    // The places are there before the pictures, because they are what is pressed to fill them.
+    [Fact]
+    public async Task EveryPictureAProductHasOneOfHasItsPlace()
+    {
+        GameMediaViewModel model = await ShowingAsync(Shot("c", 0) with { Kind = MediaKind.Cover });
+
+        Assert.Equal(3, model.Slots.Count);
+        Assert.Equal(MediaKind.Cover, Assert.Single(model.Slots, slot => slot.IsFilled).Kind);
+        Assert.Equal("c", model.Cover?.Id);
+        Assert.Null(model.Banner);
+    }
+
+    [Fact]
+    public async Task ThePlaceSaysWhatThePictureIs()
+    {
+        GameMediaViewModel model = await ShowingAsync();
+        UserPicks(Png());
+
+        await model.UploadAsCommand.ExecuteAsync(MediaKind.Banner);
+
+        await _publishing.Received(1).UploadMediaAsync(
+            "g1", Arg.Is<MediaUpload>(upload => upload!.Kind == MediaKind.Banner),
+            Arg.Any<CancellationToken>());
+    }
 }

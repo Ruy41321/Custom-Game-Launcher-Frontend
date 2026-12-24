@@ -2,81 +2,84 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:loc="clr-namespace:GameLauncher.UI.Localization;assembly=GameLauncher.UI"
              xmlns:vm="clr-namespace:GameLauncher.UI.ViewModels;assembly=GameLauncher.UI"
+             xmlns:controls="clr-namespace:GameLauncher.UI.Controls;assembly=GameLauncher.UI"
              xmlns:views="clr-namespace:GameLauncher.Mobile.Views"
              xmlns:core="clr-namespace:GameLauncher.Core.Localization;assembly=GameLauncher.Core"
              x:Class="GameLauncher.Mobile.Views.Settings"
+             x:Name="Page"
              x:DataType="vm:SettingsViewModel">
 
   <ScrollViewer>
-    <StackPanel Spacing="22" Margin="16,20">
-      <TextBlock Classes="page" Text="{loc:Tr Settings.Title}" />
-
-      <StackPanel Spacing="6">
-        <TextBlock Text="{loc:Tr Common.Language}" />
-        <ComboBox ItemsSource="{Binding $parent[views:MobileShell].((vm:MainWindowViewModel)DataContext).Languages}" SelectedItem="{Binding $parent[views:MobileShell].((vm:MainWindowViewModel)DataContext).SelectedLanguage}"
-                  AutomationProperties.Name="{loc:Tr Common.Language}">
-          <ComboBox.ItemTemplate>
-            <DataTemplate x:DataType="core:LanguageOption">
-              <TextBlock Text="{Binding NativeName}" />
-            </DataTemplate>
-          </ComboBox.ItemTemplate>
-        </ComboBox>
-      </StackPanel>
-
-      <StackPanel Spacing="6">
-        <TextBlock Text="{loc:Tr Settings.Theme}" />
-        <Grid ColumnDefinitions="*,*,1.7*" ColumnSpacing="6">
-          <Button Grid.Column="0" Classes="wide" Padding="4,8" FontSize="14" Content="{loc:Tr Settings.Theme.Dark}" CommandParameter="dark"
-                  Classes.accent="{Binding ThemeVariant, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=dark}"
-                  Command="{Binding ChooseThemeCommand}" />
-          <Button Grid.Column="1" Classes="wide" Padding="4,8" FontSize="14" Content="{loc:Tr Settings.Theme.Light}" CommandParameter="light"
-                  Classes.accent="{Binding ThemeVariant, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=light}"
-                  Command="{Binding ChooseThemeCommand}" />
-          <Button Grid.Column="2" Classes="wide" Padding="4,8" FontSize="14" Content="{loc:Tr Settings.Theme.System}" CommandParameter="system"
-                  Classes.accent="{Binding ThemeVariant, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=system}"
-                  Command="{Binding ChooseThemeCommand}" />
-        </Grid>
-      </StackPanel>
-
-      <StackPanel>
-        <CheckBox Content="{loc:Tr Settings.WifiOnly}" IsChecked="{Binding DownloadOnWifiOnly}" />
-        <TextBlock Classes="note" Text="{loc:Tr Settings.WifiOnlyExplain}" />
-      </StackPanel>
-
-      <StackPanel>
-        <CheckBox Content="{loc:Tr Settings.SendCrashReports}" IsChecked="{Binding SendCrashReports}" />
-        <TextBlock Classes="note" Text="{loc:Tr Settings.SendCrashReportsExplain}" />
-      </StackPanel>
-
+    <StackPanel Spacing="14" Margin="20,22,20,28">
+      <TextBlock Classes="page" Text="{loc:Tr Settings.Title}" Margin="0,0,0,6" />
       <TextBlock Classes="note" Text="{Binding StatusMessage}" IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
-      <StackPanel Spacing="12">
-        <TextBlock Classes="section" Text="{loc:Tr Settings.Account}" />
-        <TextBlock Text="{Binding $parent[views:MobileShell].((vm:MainWindowViewModel)DataContext).AccountName}" TextWrapping="Wrap" />
-        <Button Classes="wide" Content="{loc:Tr Account.ChangePassword}" Command="{Binding $parent[views:MobileShell].((vm:MainWindowViewModel)DataContext).ShowChangePasswordCommand}" />
-        <Button Classes="wide" Content="{loc:Tr Auth.SignOut}" Command="{Binding $parent[views:MobileShell].((vm:MainWindowViewModel)DataContext).SignOutCommand}" />
-      </StackPanel>
+      <Border Classes="card">
+        <StackPanel Spacing="16">
+          <TextBlock Classes="section" Text="{loc:Tr Settings.Account}" />
+          <TextBlock Text="{Binding $parent[views:MobileShell].((vm:MainWindowViewModel)DataContext).AccountName}" TextWrapping="Wrap" />
+          <Button Classes="wide" Content="{loc:Tr Account.ChangePassword}" Command="{Binding $parent[views:MobileShell].((vm:MainWindowViewModel)DataContext).ShowChangePasswordCommand}" />
+          <Button Classes="wide" Content="{loc:Tr Auth.SignOut}" Command="{Binding $parent[views:MobileShell].((vm:MainWindowViewModel)DataContext).SignOutCommand}" />
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="12">
+          <TextBlock Classes="section" Text="{loc:Tr Common.Language}" />
+          <ComboBox ItemsSource="{Binding $parent[views:MobileShell].((vm:MainWindowViewModel)DataContext).Languages}"
+                    SelectedItem="{Binding $parent[views:MobileShell].((vm:MainWindowViewModel)DataContext).SelectedLanguage}"
+                    AutomationProperties.Name="{loc:Tr Common.Language}">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="core:LanguageOption">
+                <TextBlock Text="{Binding NativeName}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+          <TextBlock Classes="section" Text="{loc:Tr Settings.Theme}" Margin="0,8,0,0" />
+          <Grid ColumnDefinitions="*,*,1.7*" ColumnSpacing="6">
+          <Button Grid.Column="0" Classes="wide" Padding="4,8" FontSize="14" Content="{loc:Tr Settings.Theme.Dark}"
+                  CommandParameter="dark" Command="{Binding ChooseThemeCommand}"
+                  Classes.strong="{Binding ThemeVariant, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=dark}" />
+          <Button Grid.Column="1" Classes="wide" Padding="4,8" FontSize="14" Content="{loc:Tr Settings.Theme.Light}"
+                  CommandParameter="light" Command="{Binding ChooseThemeCommand}"
+                  Classes.strong="{Binding ThemeVariant, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=light}" />
+          <Button Grid.Column="2" Classes="wide" Padding="4,8" FontSize="14" Content="{loc:Tr Settings.Theme.System}"
+                  CommandParameter="system" Command="{Binding ChooseThemeCommand}"
+                  Classes.strong="{Binding ThemeVariant, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=system}" />
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel>
+          <CheckBox Content="{loc:Tr Settings.WifiOnly}" IsChecked="{Binding DownloadOnWifiOnly}" />
+          <TextBlock Classes="note" Text="{loc:Tr Settings.WifiOnlyExplain}" />
+          <Border Height="14" />
+          <CheckBox Content="{loc:Tr Settings.SendCrashReports}" IsChecked="{Binding SendCrashReports}" />
+          <TextBlock Classes="note" Text="{loc:Tr Settings.SendCrashReportsExplain}" />
+        </StackPanel>
+      </Border>
 
       <!-- Last, and behind two presses: the first says what disappears, the second sends it. -->
-      <StackPanel Spacing="12" Margin="0,16,0,0">
-        <TextBlock Classes="section" Text="{loc:Tr Settings.DeleteAccount}" />
-        <TextBlock Classes="note" Text="{loc:Tr Settings.DeleteAccountExplain}" />
-        <TextBox PasswordChar="•" PlaceholderText="{loc:Tr Settings.DeletePassword}" Text="{Binding DeletePassword}"
-                 TextInputOptions.ContentType="Password" AutomationProperties.Name="{loc:Tr Settings.DeletePassword}" />
-        <TextBox PlaceholderText="{loc:Tr Settings.DeleteReason}" Text="{Binding DeleteReason}"
-                 AutomationProperties.Name="{loc:Tr Settings.DeleteReason}" />
-        <Button Classes="wide" Content="{loc:Tr Settings.DeleteAccount}" Command="{Binding AskToDeleteAccountCommand}"
-                IsEnabled="{Binding CanDeleteAccount}" />
-        <Border Classes="card" IsVisible="{Binding HasPendingDeletion}">
-          <StackPanel Spacing="10">
+      <Border Classes="card">
+        <StackPanel Spacing="12">
+          <TextBlock Classes="section" Text="{loc:Tr Settings.DeleteAccount}" />
+          <TextBlock Classes="note" Text="{loc:Tr Settings.DeleteAccountExplain}" />
+          <TextBox PasswordChar="•" PlaceholderText="{loc:Tr Settings.DeletePassword}" Text="{Binding DeletePassword}"
+                   TextInputOptions.ContentType="Password" AutomationProperties.Name="{loc:Tr Settings.DeletePassword}" />
+          <TextBox PlaceholderText="{loc:Tr Settings.DeleteReason}" Text="{Binding DeleteReason}"
+                   AutomationProperties.Name="{loc:Tr Settings.DeleteReason}" />
+          <Button Classes="danger wide" Content="{loc:Tr Settings.DeleteAccount}" Command="{Binding AskToDeleteAccountCommand}"
+                  IsEnabled="{Binding CanDeleteAccount}" />
+          <StackPanel Spacing="12" Margin="0,8,0,0" IsVisible="{Binding HasPendingDeletion}">
             <TextBlock Text="{Binding PendingDeletion.Prompt}" TextWrapping="Wrap" />
-            <Button Classes="accent wide" Content="{loc:Tr Settings.KeepAccount}" Command="{Binding CancelDeletionCommand}" />
-            <Button Classes="wide" Content="{loc:Tr Settings.ConfirmDeleteAccountButton}" Command="{Binding ConfirmDeletionCommand}" />
+            <Button Classes="strong wide" Content="{loc:Tr Settings.KeepAccount}" Command="{Binding CancelDeletionCommand}" />
+            <Button Classes="danger wide" Content="{loc:Tr Settings.ConfirmDeleteAccountButton}" Command="{Binding ConfirmDeletionCommand}" />
           </StackPanel>
-        </Border>
-        <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding IsDeleting}" />
-        <TextBlock Classes="error" Text="{Binding ErrorMessage}" IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-      </StackPanel>
+          <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding IsDeleting}" />
+          <TextBlock Classes="error" Text="{Binding ErrorMessage}" IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        </StackPanel>
+      </Border>
     </StackPanel>
   </ScrollViewer>
 

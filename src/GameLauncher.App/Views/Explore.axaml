@@ -3,141 +3,185 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:loc="clr-namespace:GameLauncher.UI.Localization;assembly=GameLauncher.UI"
+             xmlns:controls="clr-namespace:GameLauncher.UI.Controls;assembly=GameLauncher.UI"
              xmlns:vm="clr-namespace:GameLauncher.UI.ViewModels;assembly=GameLauncher.UI"
-             xmlns:models="clr-namespace:GameLauncher.Core.Models;assembly=GameLauncher.Core"
-             xmlns:views="clr-namespace:GameLauncher.UI.Controls;assembly=GameLauncher.UI"
              mc:Ignorable="d"
              x:Class="GameLauncher.App.Views.Explore"
+             x:Name="Page"
              x:DataType="vm:ExploreViewModel">
 
-  <Grid RowDefinitions="Auto,*" Margin="24,20">
+  <Panel>
+    <ScrollViewer controls:InfiniteScroll.Command="{Binding LoadMoreCommand}"
+                  controls:InfiniteScroll.Items="{Binding Games}">
+      <StackPanel Margin="36,44,36,40" Spacing="26">
 
-    <Grid Grid.Row="0" RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="*,Auto,Auto"
-          ColumnSpacing="10" Margin="0,0,0,16">
-      <TextBox Grid.Row="0" Grid.Column="0" Text="{Binding SearchText}"
-               PlaceholderText="{loc:Tr Explore.SearchPlaceholder}">
-        <TextBox.KeyBindings>
-          <KeyBinding Gesture="Enter" Command="{Binding SearchCommand}" />
-        </TextBox.KeyBindings>
-      </TextBox>
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+          <TextBox Width="440" HorizontalAlignment="Left" Height="44" Text="{Binding SearchText}"
+                   PlaceholderText="{loc:Tr Explore.SearchPlaceholder}" Margin="0">
+            <TextBox.KeyBindings>
+              <KeyBinding Gesture="Enter" Command="{Binding SearchCommand}" />
+            </TextBox.KeyBindings>
+            <TextBox.InnerLeftContent>
+              <controls:Icon Kind="Search" Size="18" Margin="14,0,0,0"
+                             Foreground="{DynamicResource MutedBrush}" />
+            </TextBox.InnerLeftContent>
+          </TextBox>
 
-      <ComboBox Grid.Row="0" Grid.Column="1" MinWidth="170"
-                ItemsSource="{Binding SortOptions}" SelectedItem="{Binding SelectedSort}">
-        <ComboBox.ItemTemplate>
-          <DataTemplate x:DataType="vm:SortOption">
-            <TextBlock Text="{Binding Name}" />
-          </DataTemplate>
-        </ComboBox.ItemTemplate>
-      </ComboBox>
+          <!-- The search never finds an unlisted game: the server lists only public ones. This
+               one takes the identifier the publisher shared and opens it directly. -->
+          <Button Grid.Column="1" Height="44" Padding="18,0"
+                  AutomationProperties.Name="{loc:Tr Explore.OpenById}">
+            <Button.Flyout>
+              <Flyout Placement="BottomEdgeAlignedRight">
+                <StackPanel Spacing="10" Width="320">
+                  <TextBox Text="{Binding IdentifierText}"
+                           PlaceholderText="{loc:Tr Explore.IdentifierPlaceholder}">
+                    <TextBox.KeyBindings>
+                      <KeyBinding Gesture="Enter" Command="{Binding OpenIdentifierCommand}" />
+                    </TextBox.KeyBindings>
+                  </TextBox>
+                  <Button Classes="accent" Height="40" HorizontalAlignment="Stretch"
+                          Content="{loc:Tr Explore.OpenIdentifier}"
+                          Command="{Binding OpenIdentifierCommand}" />
+                </StackPanel>
+              </Flyout>
+            </Button.Flyout>
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <controls:Icon Kind="Hash" Size="18" />
+              <TextBlock Text="{loc:Tr Explore.OpenById}" />
+            </StackPanel>
+          </Button>
+        </Grid>
 
-      <Button Grid.Row="0" Grid.Column="2"
-              Content="{loc:Tr Common.Search}" Command="{Binding SearchCommand}" />
-
-      <!-- The search box above never finds an unlisted game: the server lists only public ones.
-           This one takes the identifier the publisher shared and opens it directly. -->
-      <TextBox Grid.Row="1" Grid.Column="0" Margin="0,8,0,0" Text="{Binding IdentifierText}"
-               PlaceholderText="{loc:Tr Explore.IdentifierPlaceholder}">
-        <TextBox.KeyBindings>
-          <KeyBinding Gesture="Enter" Command="{Binding OpenIdentifierCommand}" />
-        </TextBox.KeyBindings>
-      </TextBox>
-
-      <Button Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,8,0,0"
-              HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-              Content="{loc:Tr Explore.OpenIdentifier}"
-              Command="{Binding OpenIdentifierCommand}" />
-
-      <CheckBox Grid.Row="2" Grid.Column="0" Margin="0,8,0,0"
-                Content="{loc:Tr Explore.IncludeOther}" IsChecked="{Binding IncludeOther}"
-                IsVisible="{Binding CanIncludeOther}" />
-    </Grid>
-
-    <ProgressBar Grid.Row="1" IsIndeterminate="True" Height="2" VerticalAlignment="Top"
-                 IsVisible="{Binding IsBusy}" />
-
-    <TextBlock Grid.Row="1" Classes="error" Text="{Binding ErrorMessage}"
-               HorizontalAlignment="Center" VerticalAlignment="Center"
-               IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-
-    <TextBlock Grid.Row="1" Text="{loc:Tr Explore.Empty}" Opacity="0.5"
-               HorizontalAlignment="Center" VerticalAlignment="Center"
-               IsVisible="{Binding IsEmpty}" />
-
-    <ScrollViewer Grid.Row="1"
-                  views:InfiniteScroll.Command="{Binding LoadMoreCommand}"
-                  views:InfiniteScroll.Items="{Binding Games}">
-      <StackPanel>
-      <ItemsControl ItemsSource="{Binding Games}">
-        <ItemsControl.ItemsPanel>
-          <ItemsPanelTemplate>
-            <WrapPanel />
-          </ItemsPanelTemplate>
-        </ItemsControl.ItemsPanel>
-        <ItemsControl.ItemTemplate>
-          <DataTemplate x:DataType="vm:StoreCardViewModel">
-            <Border Classes="card" Width="300" Margin="0,0,14,14">
-              <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
-
-                <!-- The frame is there whether or not the picture is, so a grid of cards keeps
-                     its shape while the covers are still arriving. It is also the way into the
-                     game, which is where a pointer goes first: the button carries the title as
-                     its automation name because its content is a picture and would otherwise
-                     be announced as the panel it is made of. -->
-                <Button Grid.Row="0" Classes="bare" Margin="0,0,0,8"
-                        AutomationProperties.Name="{Binding Title}"
-                        Command="{Binding $parent[ItemsControl].((vm:ExploreViewModel)DataContext).OpenGameCommand}"
+        <StackPanel Spacing="16" IsVisible="{Binding ShowRecent}">
+          <TextBlock Classes="section" Text="{loc:Tr Explore.Sort.Recent}" />
+          <Grid ColumnDefinitions="1.75*,*" ColumnSpacing="20" Height="320">
+            <Button Classes="bare" AutomationProperties.Name="{Binding Newest.Title}"
+                        VerticalAlignment="Stretch"
+                        Command="{Binding #Page.((vm:ExploreViewModel)DataContext).OpenGameCommand}"
+                        CommandParameter="{Binding Newest}">
+                <Border Classes="frame" CornerRadius="12">
+                  <Panel>
+                    <controls:GameArt Source="{Binding Newest.Cover}" Seed="{Binding Newest.Title}" />
+                    <Border Background="{DynamicResource ScrimBottomBrush}" />
+                    <StackPanel VerticalAlignment="Bottom" Margin="24" Spacing="4">
+                      <TextBlock Classes="display" Text="{Binding Newest.Title}" FontSize="30" MaxLines="1"
+                                 TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Classes="soft" Text="{Binding Newest.Summary}" TextWrapping="Wrap" MaxLines="2"
+                                 MaxWidth="460" HorizontalAlignment="Left" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                  </Panel>
+                </Border>
+              </Button>
+            <ItemsControl Grid.Column="1" ItemsSource="{Binding AlsoRecent}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <UniformGrid Rows="2" Columns="1" RowSpacing="20" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:StoreCardViewModel">
+              <Button Classes="bare" AutomationProperties.Name="{Binding Title}"
+                        VerticalAlignment="Stretch"
+                        Command="{Binding #Page.((vm:ExploreViewModel)DataContext).OpenGameCommand}"
                         CommandParameter="{Binding}">
-                  <Border Height="150" CornerRadius="4" ClipToBounds="True"
-                          Background="{DynamicResource SystemChromeMediumColor}">
-                    <Panel>
-                      <TextBlock Text="{Binding CoverPlaceholder}" FontSize="44" Opacity="0.25"
-                                 HorizontalAlignment="Center" VerticalAlignment="Center"
-                                 IsVisible="{Binding !HasCover}" />
-                      <Image Source="{Binding Cover}" Stretch="UniformToFill"
-                             IsVisible="{Binding HasCover}" />
-                    </Panel>
+                <Border Classes="frame" CornerRadius="12">
+                  <Panel>
+                    <controls:GameArt Source="{Binding Cover}" Seed="{Binding Title}" />
+                    <Border Background="{DynamicResource ScrimBottomBrush}" />
+                    <StackPanel VerticalAlignment="Bottom" Margin="16" Spacing="4">
+                      <TextBlock Classes="display" Text="{Binding Title}" FontSize="18" MaxLines="1"
+                                 TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Classes="muted" Text="{Binding Game.Publisher.DisplayName}" FontSize="13" />
+                    </StackPanel>
+                  </Panel>
+                </Border>
+              </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </Grid>
+        </StackPanel>
+
+        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+          <TextBlock Classes="section" Text="{loc:Tr Explore.AllCatalog}" VerticalAlignment="Center" />
+          <ToggleButton Grid.Column="1" Classes="chip" Content="{loc:Tr Explore.IncludeOther}"
+                        IsChecked="{Binding IncludeOther}" IsVisible="{Binding CanIncludeOther}" />
+          <ComboBox Grid.Column="2" MinWidth="190" ItemsSource="{Binding SortOptions}"
+                    SelectedItem="{Binding SelectedSort}"
+                    AutomationProperties.Name="{loc:Tr Explore.SortBy}">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:SortOption">
+                <TextBlock Text="{Binding Name}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+        </Grid>
+
+        <TextBlock Classes="error" Text="{Binding ErrorMessage}" IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <TextBlock Classes="muted" Text="{loc:Tr Explore.Empty}" IsVisible="{Binding IsEmpty}" />
+
+        <ItemsControl ItemsSource="{Binding Games}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <controls:CardGrid MinItemWidth="210" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:StoreCardViewModel">
+              <StackPanel Spacing="10">
+                <Button Classes="bare" AutomationProperties.Name="{Binding Title}"
+                        Command="{Binding #Page.((vm:ExploreViewModel)DataContext).OpenGameCommand}"
+                        CommandParameter="{Binding}">
+                  <Border Classes="frame">
+                    <controls:AspectBox Ratio="1.7778">
+                      <controls:GameArt Source="{Binding Cover}" Seed="{Binding Title}" />
+                    </controls:AspectBox>
                   </Border>
                 </Button>
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel Spacing="2">
+                    <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold"
+                               TextTrimming="CharacterEllipsis" />
+                    <Button Content="{Binding Game.Publisher.DisplayName}" Classes="link" FontSize="13"
+                            FontWeight="Normal" Padding="0,2" HorizontalAlignment="Left"
+                            Foreground="{DynamicResource MutedBrush}"
+                            IsEnabled="{Binding #Page.((vm:ExploreViewModel)DataContext).CanOpenPublishers}"
+                            Command="{Binding #Page.((vm:ExploreViewModel)DataContext).OpenPublisherCommand}"
+                            CommandParameter="{Binding}" />
+                  </StackPanel>
+                  <Button Grid.Column="1" Classes="quiet icon" Width="34" Height="34"
+                          VerticalAlignment="Top" IsVisible="{Binding !IsInLibrary}"
+                          ToolTip.Tip="{loc:Tr Explore.AddToLibrary}"
+                          AutomationProperties.Name="{loc:Tr Explore.AddToLibrary}"
+                          Command="{Binding #Page.((vm:ExploreViewModel)DataContext).AddToLibraryCommand}"
+                          CommandParameter="{Binding}">
+                    <controls:Icon Kind="Plus" Size="18" />
+                  </Button>
+                  <controls:Icon Grid.Column="1" Kind="Check" Size="18" Margin="8" VerticalAlignment="Top"
+                                 Foreground="{DynamicResource DoneBrush}"
+                                 ToolTip.Tip="{loc:Tr Explore.InLibrary}"
+                                 AutomationProperties.Name="{loc:Tr Explore.InLibrary}"
+                                 IsVisible="{Binding IsInLibrary}" />
+                </Grid>
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
 
-                <TextBlock Grid.Row="1" Text="{Binding Title}" FontSize="16" FontWeight="SemiBold"
-                           TextTrimming="CharacterEllipsis" />
-                <Button Grid.Row="2" Content="{Binding Game.Publisher.DisplayName}" Classes="link"
-                        FontSize="12" Padding="0,2"
-                        IsVisible="{Binding $parent[ItemsControl].((vm:ExploreViewModel)DataContext).CanOpenPublishers}"
-                        Command="{Binding $parent[ItemsControl].((vm:ExploreViewModel)DataContext).OpenPublisherCommand}"
-                        CommandParameter="{Binding}" />
-                <TextBlock Grid.Row="3" Text="{Binding Summary}" Opacity="0.7" FontSize="12"
-                           TextWrapping="Wrap" Margin="0,6" MaxHeight="52" />
-                <StackPanel Grid.Row="4" Orientation="Horizontal" Spacing="8">
-                  <Button Content="{loc:Tr Explore.Details}" Classes="link"
-                          Command="{Binding $parent[ItemsControl].((vm:ExploreViewModel)DataContext).OpenGameCommand}"
-                          CommandParameter="{Binding}" />
-                  <Button Content="{loc:Tr Explore.AddToLibrary}" Classes="link"
-                          Command="{Binding $parent[ItemsControl].((vm:ExploreViewModel)DataContext).AddToLibraryCommand}"
-                          CommandParameter="{Binding}" />
-                </StackPanel>
-              </Grid>
-            </Border>
-          </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
-
-      <!-- The foot of the list, and the reason it is inside the scrolled content: reaching it
-           is what asking for another page means, and a fixed bar at the bottom of the window
-           would say "loading" without ever being scrolled to. -->
-      <StackPanel Spacing="6" Margin="0,4,0,12" HorizontalAlignment="Center">
-        <ProgressBar IsIndeterminate="True" Width="160" Height="2"
-                     IsVisible="{Binding IsLoadingMore}" />
-        <TextBlock Text="{loc:Tr Explore.LoadingMore}" Opacity="0.6" FontSize="12"
-                   HorizontalAlignment="Center" IsVisible="{Binding IsLoadingMore}" />
-        <TextBlock Text="{loc:Tr Explore.EndOfResults}" Opacity="0.45" FontSize="12"
-                   HorizontalAlignment="Center" IsVisible="{Binding HasEnded}" />
-        <TextBlock Text="{Binding ResultsLabel}" Opacity="0.45" FontSize="12"
-                   HorizontalAlignment="Center" IsVisible="{Binding HasEnded}" />
-      </StackPanel>
+        <!-- The foot of the list, inside the scrolled content: reaching it is what asking for
+             another page means. -->
+        <StackPanel Spacing="6" Margin="0,8,0,0" HorizontalAlignment="Center">
+          <ProgressBar IsIndeterminate="True" Width="160" IsVisible="{Binding IsLoadingMore}" />
+          <TextBlock Classes="muted" Text="{loc:Tr Explore.LoadingMore}" FontSize="12"
+                     HorizontalAlignment="Center" IsVisible="{Binding IsLoadingMore}" />
+          <TextBlock Classes="muted" Text="{Binding ResultsLabel}" FontSize="12"
+                     HorizontalAlignment="Center" IsVisible="{Binding HasEnded}" />
+        </StackPanel>
       </StackPanel>
     </ScrollViewer>
 
-  </Grid>
+    <ProgressBar IsIndeterminate="True" Height="3" VerticalAlignment="Top" IsVisible="{Binding IsBusy}" />
+  </Panel>
 
 </UserControl>

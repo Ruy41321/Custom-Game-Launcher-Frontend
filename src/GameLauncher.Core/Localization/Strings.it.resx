@@ -68,9 +68,6 @@
   <data name="Nav.Settings" xml:space="preserve">
     <value>Impostazioni</value>
   </data>
-  <data name="Common.Search" xml:space="preserve">
-    <value>Cerca</value>
-  </data>
   <data name="Common.Cancel" xml:space="preserve">
     <value>Annulla</value>
   </data>
@@ -326,14 +323,8 @@
   <data name="Explore.Empty" xml:space="preserve">
     <value>Nessun risultato per questa ricerca.</value>
   </data>
-  <data name="Explore.Details" xml:space="preserve">
-    <value>Dettagli</value>
-  </data>
   <data name="Explore.AddToLibrary" xml:space="preserve">
     <value>Aggiungi alla libreria</value>
-  </data>
-  <data name="Explore.EndOfResults" xml:space="preserve">
-    <value>Non c’è altro</value>
   </data>
   <data name="Explore.LoadingMore" xml:space="preserve">
     <value>Carico altri risultati…</value>
@@ -365,11 +356,8 @@
   <data name="Detail.DownloadSize" xml:space="preserve">
     <value>Dimensione download</value>
   </data>
-  <data name="Detail.Screenshots" xml:space="preserve">
-    <value>Immagini</value>
-  </data>
   <data name="Detail.Devlog" xml:space="preserve">
-    <value>Devlog</value>
+    <value>Diario di sviluppo</value>
   </data>
   <data name="Detail.DevlogEmpty" xml:space="preserve">
     <value>Non è ancora stato pubblicato nulla.</value>
@@ -705,7 +693,7 @@
     <value>Immagini</value>
   </data>
   <data name="Publish.TabDevlog" xml:space="preserve">
-    <value>Devlog</value>
+    <value>Diario di sviluppo</value>
   </data>
   <data name="Publish.Description" xml:space="preserve">
     <value>Descrizione</value>
@@ -751,9 +739,6 @@
   </data>
   <data name="Publish.MoveDown" xml:space="preserve">
     <value>Sposta dopo</value>
-  </data>
-  <data name="Publish.NoArtwork" xml:space="preserve">
-    <value>Questo gioco non ha ancora immagini.</value>
   </data>
   <data name="Publish.OpenGamePage" xml:space="preserve">
     <value>Apri la sua pagina</value>
@@ -846,7 +831,7 @@
     <value>Questo gioco ha gia i {0} screenshot che questo server consente.</value>
   </data>
   <data name="Publish.Devlog" xml:space="preserve">
-    <value>Devlog</value>
+    <value>Diario di sviluppo</value>
   </data>
   <data name="Publish.NewEntry" xml:space="preserve">
     <value>Nuova voce</value>
@@ -1100,9 +1085,6 @@
   <data name="Profile.OpenPage" xml:space="preserve">
     <value>Vedila come gli altri</value>
   </data>
-  <data name="Profile.Close" xml:space="preserve">
-    <value>Chiudi</value>
-  </data>
   <data name="Error.Validation.BioTooLong" xml:space="preserve">
     <value>La descrizione può avere al massimo {0} caratteri.</value>
   </data>
@@ -1157,20 +1139,11 @@
   <data name="Detail.UninstallLosesSaves" xml:space="preserve">
     <value>Disinstallando si cancellano anche i salvataggi presenti sul telefono.</value>
   </data>
-  <data name="Detail.About" xml:space="preserve">
-    <value>Descrizione</value>
-  </data>
   <data name="Explore.OnlyAndroid" xml:space="preserve">
     <value>Solo per Android</value>
   </data>
   <data name="Explore.NotForAndroid" xml:space="preserve">
     <value>Solo per PC</value>
-  </data>
-  <data name="Library.OnThisPhone" xml:space="preserve">
-    <value>Su questo telefono</value>
-  </data>
-  <data name="Library.NotInstalled" xml:space="preserve">
-    <value>Da installare</value>
   </data>
   <data name="Notification.Channel" xml:space="preserve">
     <value>Download</value>
@@ -1194,6 +1167,102 @@
     <value>Chiaro</value>
   </data>
   <data name="Settings.Theme.System" xml:space="preserve">
-    <value>Come il telefono</value>
+    <value>Come il sistema</value>
+  </data>
+  <data name="Library.Elsewhere" xml:space="preserve">
+    <value>Non disponibile per questo dispositivo</value>
+  </data>
+  <data name="Library.NotHere" xml:space="preserve">
+    <value>Non installato</value>
+  </data>
+  <data name="Library.UpdateAvailable" xml:space="preserve">
+    <value>Aggiornamento disponibile</value>
+  </data>
+  <data name="Library.InstalledVersion" xml:space="preserve">
+    <value>Installato, {0}</value>
+  </data>
+  <data name="Library.OnThisPc" xml:space="preserve">
+    <value>Su questo PC</value>
+  </data>
+  <data name="Library.Yours" xml:space="preserve">
+    <value>La tua libreria</value>
+  </data>
+  <data name="Library.Search" xml:space="preserve">
+    <value>Cerca nella libreria</value>
+  </data>
+  <data name="Library.NoMatches" xml:space="preserve">
+    <value>Nessun gioco della tua libreria ha questo nome.</value>
+  </data>
+  <data name="Library.GamePage" xml:space="preserve">
+    <value>Scheda del gioco</value>
+  </data>
+  <data name="Library.MoreActions" xml:space="preserve">
+    <value>Altre azioni</value>
+  </data>
+  <data name="Explore.AllCatalog" xml:space="preserve">
+    <value>Tutto il catalogo</value>
+  </data>
+  <data name="Explore.OpenById" xml:space="preserve">
+    <value>Apri con un ID</value>
+  </data>
+  <data name="Explore.InLibrary" xml:space="preserve">
+    <value>Nella tua libreria</value>
+  </data>
+  <data name="Explore.SortBy" xml:space="preserve">
+    <value>Ordina per</value>
+  </data>
+  <data name="Detail.Overview" xml:space="preserve">
+    <value>Panoramica</value>
+  </data>
+  <data name="Detail.Version" xml:space="preserve">
+    <value>Versione</value>
+  </data>
+  <data name="Detail.SizeOnDisk" xml:space="preserve">
+    <value>Spazio su disco</value>
+  </data>
+  <data name="Detail.CloseImage" xml:space="preserve">
+    <value>Chiudi l'immagine</value>
+  </data>
+  <data name="Detail.NextImage" xml:space="preserve">
+    <value>Immagine successiva</value>
+  </data>
+  <data name="Detail.PreviousImage" xml:space="preserve">
+    <value>Immagine precedente</value>
+  </data>
+  <data name="Publish.CopyIdentifier" xml:space="preserve">
+    <value>Copia l'identificativo</value>
+  </data>
+  <data name="Visibility.Draft" xml:space="preserve">
+    <value>Bozza</value>
+  </data>
+  <data name="Visibility.Unlisted" xml:space="preserve">
+    <value>Non elencato</value>
+  </data>
+  <data name="Visibility.Public" xml:space="preserve">
+    <value>Pubblico</value>
+  </data>
+  <data name="Platform.Windows" xml:space="preserve">
+    <value>Windows</value>
+  </data>
+  <data name="Platform.Linux" xml:space="preserve">
+    <value>Linux</value>
+  </data>
+  <data name="Platform.MacOs" xml:space="preserve">
+    <value>macOS</value>
+  </data>
+  <data name="Platform.Android" xml:space="preserve">
+    <value>Android</value>
+  </data>
+  <data name="Publish.IsPublished" xml:space="preserve">
+    <value>Pubblicata</value>
+  </data>
+  <data name="Publish.NotPublished" xml:space="preserve">
+    <value>Non pubblicata</value>
+  </data>
+  <data name="Publish.NewImageText" xml:space="preserve">
+    <value>Descrizione della prossima immagine</value>
+  </data>
+  <data name="Publish.NewImageTextHint" xml:space="preserve">
+    <value>Facoltativa. Accompagna il prossimo file che aggiungi e puoi cambiarla dopo.</value>
   </data>
 </root>

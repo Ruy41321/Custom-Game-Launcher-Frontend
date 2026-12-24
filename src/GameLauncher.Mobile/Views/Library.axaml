@@ -2,97 +2,156 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:loc="clr-namespace:GameLauncher.UI.Localization;assembly=GameLauncher.UI"
              xmlns:vm="clr-namespace:GameLauncher.UI.ViewModels;assembly=GameLauncher.UI"
+             xmlns:controls="clr-namespace:GameLauncher.UI.Controls;assembly=GameLauncher.UI"
+             xmlns:views="clr-namespace:GameLauncher.Mobile.Views"
              x:Class="GameLauncher.Mobile.Views.Library"
+             x:Name="Page"
              x:DataType="vm:LibraryViewModel">
 
   <Panel>
     <ScrollViewer>
-      <StackPanel Spacing="18" Margin="16,20">
-        <Grid ColumnDefinitions="*,Auto">
-          <TextBlock Classes="page" Text="{loc:Tr Nav.Library}" />
-          <Button Grid.Column="1" Classes="link" Content="{loc:Tr Common.Refresh}" Command="{Binding LoadCommand}" />
-        </Grid>
+      <StackPanel>
 
-        <Border Classes="card" IsVisible="{Binding IsOffline}">
-          <StackPanel Spacing="8">
-            <TextBlock Text="{loc:Tr Status.Offline}" TextWrapping="Wrap" IsVisible="{Binding IsOfflineWithAccount}" />
-            <TextBlock Text="{loc:Tr Status.OfflineNotSignedIn}" TextWrapping="Wrap" IsVisible="{Binding IsOfflineWithoutAccount}" />
-            <Button Content="{loc:Tr Status.Retry}" Command="{Binding RetryCommand}" />
+        <!-- The game played last, which is nearly always the one somebody came for. -->
+        <Panel Height="410" IsVisible="{Binding ShowFeatured}">
+          <Button Classes="bare" IsEnabled="{Binding Featured.CanOpenDetails}" Command="{Binding OpenGameCommand}"
+                  CommandParameter="{Binding Featured}" AutomationProperties.Name="{Binding Featured.Title}">
+            <Panel>
+              <controls:GameArt Source="{Binding Featured.Backdrop}" Seed="{Binding Featured.Title}" />
+              <Border Background="{DynamicResource ScrimBottomBrush}" />
+            </Panel>
+          </Button>
+          <StackPanel VerticalAlignment="Bottom" Margin="20,0,20,14" Spacing="6">
+            <TextBlock Classes="display" Text="{Binding Featured.Title}" FontSize="36" LineHeight="40" MaxLines="2"
+                       TextTrimming="CharacterEllipsis" IsHitTestVisible="False" />
+            <TextBlock Classes="soft" Text="{Binding Featured.Summary}" TextWrapping="Wrap" MaxLines="2"
+                       TextTrimming="CharacterEllipsis" IsHitTestVisible="False"
+                       IsVisible="{Binding Featured.Summary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <!-- Where the Play button would have been, saying why it is not there. -->
+            <TextBlock Classes="pending" Text="{loc:Tr Detail.UpdateBeforePlaying}" TextWrapping="Wrap"
+                       IsVisible="{Binding Featured.MustUpdateBeforePlaying}" />
+            <Panel Margin="0,10,0,0">
+            <Button Classes="accent wide large" Command="{Binding PlayCommand}" CommandParameter="{Binding Featured}" IsVisible="{Binding Featured.ShowPlay}"
+                    AutomationProperties.Name="{loc:Tr Library.Play}">
+              <StackPanel Orientation="Horizontal" Spacing="12">
+                <controls:Icon Kind="Play" Size="18" />
+                <TextBlock Text="{loc:Tr Library.Play}" />
+              </StackPanel>
+            </Button>
+            <Button Classes="accent wide large" Command="{Binding PlayCommand}" CommandParameter="{Binding Featured}" IsVisible="{Binding Featured.ShowOpen}"
+                    AutomationProperties.Name="{loc:Tr Library.Open}">
+              <StackPanel Orientation="Horizontal" Spacing="12">
+                <controls:Icon Kind="Play" Size="18" />
+                <TextBlock Text="{loc:Tr Library.Open}" />
+              </StackPanel>
+            </Button>
+            <Button Classes="accent wide large" Command="{Binding InstallGameCommand}" CommandParameter="{Binding Featured}" IsVisible="{Binding Featured.ShowUpdate}"
+                    AutomationProperties.Name="{loc:Tr Library.Update}">
+              <StackPanel Orientation="Horizontal" Spacing="12">
+                <controls:Icon Kind="Download" Size="18" />
+                <TextBlock Text="{loc:Tr Library.Update}" />
+              </StackPanel>
+            </Button>
+            <Button Classes="accent wide large" Command="{Binding InstallGameCommand}" CommandParameter="{Binding Featured}" IsVisible="{Binding Featured.ShowInstall}"
+                    AutomationProperties.Name="{loc:Tr Library.Install}">
+              <StackPanel Orientation="Horizontal" Spacing="12">
+                <controls:Icon Kind="Download" Size="18" />
+                <TextBlock Text="{loc:Tr Library.Install}" />
+              </StackPanel>
+            </Button>
+            </Panel>
           </StackPanel>
-        </Border>
+        </Panel>
 
-        <TextBlock Classes="error" Text="{Binding ErrorMessage}" IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-        <TextBlock Classes="note" Text="{loc:Tr Library.Empty}" IsVisible="{Binding IsEmpty}" />
+        <Border Height="76" IsVisible="{Binding !ShowFeatured}" />
 
-        <StackPanel Spacing="14" IsVisible="{Binding HasGamesHere}">
-          <TextBlock Classes="section" Text="{loc:Tr Library.OnThisPhone}" />
-          <ItemsControl ItemsSource="{Binding OnThisDevice}">
+        <StackPanel Spacing="18" Margin="20,18,20,28">
+          <Border Classes="card" IsVisible="{Binding IsOffline}">
+            <StackPanel Spacing="12">
+              <TextBlock Text="{loc:Tr Status.Offline}" TextWrapping="Wrap" IsVisible="{Binding IsOfflineWithAccount}" />
+              <TextBlock Text="{loc:Tr Status.OfflineNotSignedIn}" TextWrapping="Wrap" IsVisible="{Binding IsOfflineWithoutAccount}" />
+              <Button Content="{loc:Tr Status.Retry}" Command="{Binding RetryCommand}" />
+            </StackPanel>
+          </Border>
+
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Classes="section" Text="{loc:Tr Library.Yours}" VerticalAlignment="Center" />
+            <Button Grid.Column="1" Classes="quiet round" Command="{Binding LoadCommand}"
+                    AutomationProperties.Name="{loc:Tr Common.Refresh}">
+              <controls:Icon Kind="Refresh" Size="20" Foreground="{DynamicResource MutedBrush}" />
+            </Button>
+          </Grid>
+
+          <TextBlock Classes="error" Text="{Binding ErrorMessage}" IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <TextBlock Classes="note" Text="{loc:Tr Library.Empty}" IsVisible="{Binding IsEmpty}" />
+          <TextBlock Classes="note" Text="{loc:Tr Library.NoMatches}" IsVisible="{Binding HasNoMatches}" />
+
+          <ItemsControl ItemsSource="{Binding Shown}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <controls:CardGrid MinItemWidth="145" Spacing="14" RowSpacing="22" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:GameCardViewModel">
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" Margin="0,0,0,16">
-                  <Button Classes="bare" AutomationProperties.Name="{Binding Title}" IsEnabled="{Binding CanOpenDetails}"
-                          Command="{Binding $parent[ItemsControl].((vm:LibraryViewModel)DataContext).OpenGameCommand}" CommandParameter="{Binding}">
-                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-                  <Border Classes="frame" Width="72" Height="72">
-                    <Panel>
-                      <TextBlock Classes="letter" Text="{Binding CoverPlaceholder}" IsVisible="{Binding !HasCover}" />
-                      <Image Source="{Binding Cover}" Stretch="UniformToFill" IsVisible="{Binding HasCover}" />
+                <StackPanel Spacing="10">
+                  <Panel>
+                    <Button Classes="bare" AutomationProperties.Name="{Binding Title}" IsEnabled="{Binding CanOpenDetails}"
+                            Command="{Binding #Page.((vm:LibraryViewModel)DataContext).OpenGameCommand}" CommandParameter="{Binding}">
+                      <Border Classes="frame">
+                        <controls:AspectBox Ratio="1.7778">
+                          <controls:GameArt Source="{Binding Cover}" Seed="{Binding Title}" />
+                        </controls:AspectBox>
+                      </Border>
+                    </Button>
+                    <!-- Offline there is no page to open, so what can be started is started here. -->
+                    <Panel HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="6">
+                      <Button Classes="accent icon" Command="{Binding #Page.((vm:LibraryViewModel)DataContext).PlayCommand}" CommandParameter="{Binding}" 
+                              AutomationProperties.Name="{loc:Tr Library.Play}" IsVisible="{Binding ShowPlay}">
+                        <controls:Icon Kind="Play" Size="18" />
+                      </Button>
+                      <Button Classes="accent icon" Command="{Binding #Page.((vm:LibraryViewModel)DataContext).PlayCommand}" CommandParameter="{Binding}" 
+                              AutomationProperties.Name="{loc:Tr Library.Open}" IsVisible="{Binding ShowOpen}">
+                        <controls:Icon Kind="Play" Size="18" />
+                      </Button>
+                      <Button Classes="accent icon" Command="{Binding #Page.((vm:LibraryViewModel)DataContext).InstallGameCommand}" CommandParameter="{Binding}" 
+                              AutomationProperties.Name="{loc:Tr Library.Update}" IsVisible="{Binding ShowUpdate}">
+                        <controls:Icon Kind="Download" Size="18" />
+                      </Button>
+                      <Button Classes="strong icon" Command="{Binding #Page.((vm:LibraryViewModel)DataContext).InstallGameCommand}" CommandParameter="{Binding}" 
+                              AutomationProperties.Name="{loc:Tr Library.Install}" IsVisible="{Binding ShowInstall}">
+                        <controls:Icon Kind="Download" Size="18" />
+                      </Button>
                     </Panel>
-                  </Border>
-                      <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                        <TextBlock Classes="name" Text="{Binding Title}" />
-                        <TextBlock Classes="note" Text="{Binding StatusText}" IsVisible="{Binding HasStatus}" />
-                        <TextBlock Classes="note" Text="{loc:Tr Explore.NotForAndroid}" IsVisible="{Binding IsElsewhere}" />
-                      </StackPanel>
-                    </Grid>
-                  </Button>
-                  <Panel Grid.Column="1" VerticalAlignment="Center">
-                    <Button Classes="accent" Content="{loc:Tr Library.Play}" IsVisible="{Binding ShowPlay}"
-                            Command="{Binding $parent[ItemsControl].((vm:LibraryViewModel)DataContext).PlayCommand}" CommandParameter="{Binding}" />
-                    <Button Classes="accent" Content="{loc:Tr Library.Open}" IsVisible="{Binding ShowOpen}"
-                            Command="{Binding $parent[ItemsControl].((vm:LibraryViewModel)DataContext).PlayCommand}" CommandParameter="{Binding}" />
-                    <Button Classes="accent" Content="{loc:Tr Library.Update}" IsVisible="{Binding ShowUpdate}"
-                            Command="{Binding $parent[ItemsControl].((vm:LibraryViewModel)DataContext).InstallGameCommand}" CommandParameter="{Binding}" />
                   </Panel>
-                </Grid>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </StackPanel>
-
-        <StackPanel Spacing="14" IsVisible="{Binding HasGamesToInstall}">
-          <TextBlock Classes="section" Text="{loc:Tr Library.NotInstalled}" />
-          <ItemsControl ItemsSource="{Binding NotOnThisDevice}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:GameCardViewModel">
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" Margin="0,0,0,16">
-                  <Button Classes="bare" AutomationProperties.Name="{Binding Title}" IsEnabled="{Binding CanOpenDetails}"
-                          Command="{Binding $parent[ItemsControl].((vm:LibraryViewModel)DataContext).OpenGameCommand}" CommandParameter="{Binding}">
-                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-                  <Border Classes="frame" Width="72" Height="72">
-                    <Panel>
-                      <TextBlock Classes="letter" Text="{Binding CoverPlaceholder}" IsVisible="{Binding !HasCover}" />
-                      <Image Source="{Binding Cover}" Stretch="UniformToFill" IsVisible="{Binding HasCover}" />
-                    </Panel>
-                  </Border>
-                      <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                        <TextBlock Classes="name" Text="{Binding Title}" />
-                        <TextBlock Classes="note" Text="{Binding StatusText}" IsVisible="{Binding HasStatus}" />
-                        <TextBlock Classes="note" Text="{loc:Tr Explore.NotForAndroid}" IsVisible="{Binding IsElsewhere}" />
-                      </StackPanel>
-                    </Grid>
-                  </Button>
-                  <Panel Grid.Column="1" VerticalAlignment="Center">
-                    <Button Content="{loc:Tr Library.Install}" IsVisible="{Binding ShowInstall}"
-                            Command="{Binding $parent[ItemsControl].((vm:LibraryViewModel)DataContext).InstallGameCommand}" CommandParameter="{Binding}" />
-                  </Panel>
-                </Grid>
+                  <StackPanel Spacing="3">
+                    <TextBlock Classes="name" Text="{Binding Title}" />
+                    <TextBlock Classes="note" Classes.pending="{Binding NeedsAttention}" Text="{Binding StateLine}" />
+                  </StackPanel>
+                </StackPanel>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
         </StackPanel>
       </StackPanel>
     </ScrollViewer>
+
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" Margin="20,16" VerticalAlignment="Top">
+      <Panel IsVisible="{Binding !IsSearching}" IsHitTestVisible="False" VerticalAlignment="Center">
+        <Image Source="{Binding $parent[views:MobileShell].((vm:MainWindowViewModel)DataContext).Logo}" Height="40" HorizontalAlignment="Left" />
+        <TextBlock Classes="display" Text="{Binding $parent[views:MobileShell].((vm:MainWindowViewModel)DataContext).AppName}" FontSize="17" MaxLines="1"
+                   IsVisible="{Binding $parent[views:MobileShell].((vm:MainWindowViewModel)DataContext).Logo, Converter={x:Static ObjectConverters.IsNull}}" />
+      </Panel>
+      <TextBox Text="{Binding SearchText}" PlaceholderText="{loc:Tr Library.Search}" IsVisible="{Binding IsSearching}"
+               AutomationProperties.Name="{loc:Tr Library.Search}" />
+      <ToggleButton Grid.Column="1" Classes="round" IsChecked="{Binding IsSearching}" IsVisible="{Binding HasGames}"
+                    AutomationProperties.Name="{loc:Tr Library.Search}">
+        <Panel>
+          <controls:Icon Kind="Search" IsVisible="{Binding !IsSearching}" />
+          <controls:Icon Kind="Close" IsVisible="{Binding IsSearching}" />
+        </Panel>
+      </ToggleButton>
+    </Grid>
     <ProgressBar IsIndeterminate="True" Height="3" VerticalAlignment="Top" IsVisible="{Binding IsBusy}" />
   </Panel>
 

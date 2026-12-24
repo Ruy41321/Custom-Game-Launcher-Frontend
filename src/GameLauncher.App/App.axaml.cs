@@ -33,6 +33,7 @@ public partial class App : Application
         // Read once here, synchronously: the shell cannot be rendered before we know the app's
         // name, theme and language.
         LauncherConfiguration configuration = LauncherStartup.ApplyPreferences(this, _services);
+        AccentPalette.Apply(this, configuration.Theme.AccentColor);
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {

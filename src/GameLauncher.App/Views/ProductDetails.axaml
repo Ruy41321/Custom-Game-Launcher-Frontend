@@ -1,0 +1,64 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:loc="clr-namespace:GameLauncher.UI.Localization;assembly=GameLauncher.UI"
+             xmlns:controls="clr-namespace:GameLauncher.UI.Controls;assembly=GameLauncher.UI"
+             xmlns:vm="clr-namespace:GameLauncher.App.ViewModels"
+             xmlns:shared="clr-namespace:GameLauncher.UI.ViewModels;assembly=GameLauncher.UI"
+             xmlns:models="clr-namespace:GameLauncher.Core.Models;assembly=GameLauncher.Core"
+             mc:Ignorable="d"
+             x:Class="GameLauncher.App.Views.ProductDetails"
+             x:Name="Page"
+             x:DataType="vm:GameEditorViewModel">
+
+  <StackPanel Spacing="18" Margin="0,22,0,0" Width="760" HorizontalAlignment="Left">
+    <TextBlock Classes="error" Text="{Binding ErrorMessage}"
+               IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    <TextBlock Classes="soft" Text="{Binding StatusMessage}" TextWrapping="Wrap"
+               IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+    <StackPanel>
+      <TextBlock Classes="label" Text="{loc:Tr Publish.GameTitle}" />
+      <TextBox Text="{Binding Title}" />
+    </StackPanel>
+    <StackPanel>
+      <TextBlock Classes="label" Text="{loc:Tr Publish.GameSummary}" />
+      <TextBox Text="{Binding Summary}" AcceptsReturn="True" Height="72" TextWrapping="Wrap" />
+    </StackPanel>
+    <StackPanel>
+      <TextBlock Classes="label" Text="{loc:Tr Publish.Description}" />
+      <TextBox Text="{Binding Description}" AcceptsReturn="True" Height="190" TextWrapping="Wrap" />
+    </StackPanel>
+
+    <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+      <StackPanel>
+        <TextBlock Classes="label" Text="{loc:Tr Publish.ReleaseDate}" />
+        <DatePicker SelectedDate="{Binding ReleaseDate}" HorizontalAlignment="Stretch" />
+      </StackPanel>
+      <StackPanel Grid.Column="1">
+        <TextBlock Classes="label" Text="{loc:Tr Publish.Visibility}" />
+        <ComboBox ItemsSource="{Binding Visibilities}" SelectedItem="{Binding Visibility}">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="models:GameVisibility">
+              <controls:EnumLabel Group="Visibility" Value="{Binding}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+      </StackPanel>
+    </Grid>
+
+    <StackPanel Spacing="2" IsVisible="{Binding CanChooseCategory}">
+      <CheckBox Content="{loc:Tr Publish.IsOther}" IsChecked="{Binding IsOther}" />
+      <TextBlock Classes="muted" Text="{loc:Tr Publish.IsOtherHint}" FontSize="13" TextWrapping="Wrap" />
+    </StackPanel>
+
+    <StackPanel Orientation="Horizontal" Spacing="14">
+      <Button Content="{loc:Tr Publish.SaveChanges}" Classes="accent" Height="44" Padding="22,0"
+              Command="{Binding SaveCommand}" IsEnabled="{Binding CanSave}" />
+      <TextBlock Classes="muted" Text="{loc:Tr Publish.NoChanges}" VerticalAlignment="Center"
+                 IsVisible="{Binding !HasChanges}" />
+    </StackPanel>
+  </StackPanel>
+
+</UserControl>

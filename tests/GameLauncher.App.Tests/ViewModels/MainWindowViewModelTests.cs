@@ -211,7 +211,8 @@ public sealed class MainWindowViewModelTests
                 errors,
                 _localization,
                 Substitute.For<IFilePicker>(),
-                _images));
+                _images),
+            _images);
     }
 
     /// <summary>A game leads to who made it, and they to their other games. Every step comes back.</summary>
@@ -1063,4 +1064,22 @@ public sealed class MainWindowViewModelTests
         await shell.ResumeAsync();
         await _installations.Received(2).RecoverAsync(Arg.Any<CancellationToken>());
     }
+
+    [Fact]
+    public async Task TheColumnBesideThePagesIsThePublishersOnlyWhilePublishing()
+    {
+        MainWindowViewModel shell = await SignedInShellShowingSomething();
+        Assert.True(shell.ShowSidebar);
+        Assert.Equal("U", shell.AccountInitial);
+
+        await shell.ShowDeveloperCommand.ExecuteAsync(null);
+        Assert.True(shell.ShowProducts);
+
+        await shell.ShowLibraryCommand.ExecuteAsync(null);
+        Assert.False(shell.ShowProducts);
+        Assert.True(Assert.Single(shell.Explore.Games).IsInLibrary);
+    }
+
+    [Fact]
+    public void TheSignInScreenHasNoColumn() => Assert.False(CreateShell().ShowSidebar);
 }

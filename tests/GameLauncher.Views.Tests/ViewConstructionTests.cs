@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
+using Avalonia.Threading;
 using GameLauncher.App;
 using GameLauncher.App.ViewModels;
 using GameLauncher.App.Views;
@@ -31,6 +32,11 @@ public sealed class ViewConstructionTests
         typeof(Library),
         typeof(GameDetail),
         typeof(Developer),
+        typeof(ProductBuilds),
+        typeof(ProductDetails),
+        typeof(ProductArtwork),
+        typeof(ProductDevlog),
+        typeof(PublisherProfile),
         typeof(Settings),
         typeof(ChangePassword),
         typeof(MainWindow),
@@ -40,11 +46,8 @@ public sealed class ViewConstructionTests
     [MemberData(nameof(EveryView))]
     public void EveryViewCanBeBuilt(Type view)
     {
-        AvaloniaFixture.EnsureStarted();
-
-        object? built = Activator.CreateInstance(view);
-
-        Assert.IsAssignableFrom<Control>(built);
+        AvaloniaFixture.Run(() =>
+            Assert.IsAssignableFrom<Control>(Activator.CreateInstance(view)));
     }
 
     /// <summary>
@@ -78,25 +81,44 @@ internal static class AvaloniaFixture
     private static readonly Lock Gate = new();
     private static bool _started;
 
-    public static void EnsureStarted()
+    /// <summary>
+    /// On the thread Avalonia was started on, which the test runner's own threads are not: a
+    /// binding made on another one is only applied when that thread gets to it.
+    /// </summary>
+    public static void Run(Action test)
     {
         lock (Gate)
         {
-            if (_started)
+            if (!_started)
             {
-                return;
+                using ManualResetEventSlim ready = new();
+                Thread thread = new(() =>
+                {
+                    Start();
+                    ready.Set();
+                    Dispatcher.UIThread.MainLoop(CancellationToken.None);
+                })
+                {
+                    IsBackground = true,
+                };
+                thread.Start();
+                ready.Wait();
+                _started = true;
             }
-
-            AppBuilder.Configure<GameLauncher.App.App>()
-                .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = true })
-                .SetupWithoutStarting();
-
-            // `{loc:Tr}` reads the source the running app initialises at start-up (D3); without
-            // it every localized property on every page would throw for a reason that has
-            // nothing to do with the page.
-            LocalizationSource.Initialize(new ResourceManagerLocalizationService("en"));
-
-            _started = true;
         }
+
+        Dispatcher.UIThread.Invoke(test);
+    }
+
+    private static void Start()
+    {
+        AppBuilder.Configure<GameLauncher.App.App>()
+            .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = true })
+            .SetupWithoutStarting();
+
+        // `{loc:Tr}` reads the source the running app initialises at start-up (D3); without
+        // it every localized property on every page would throw for a reason that has
+        // nothing to do with the page.
+        LocalizationSource.Initialize(new ResourceManagerLocalizationService("en"));
     }
 }

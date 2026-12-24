@@ -19,10 +19,12 @@ public sealed class TrExtension : MarkupExtension
 
     public string Key { get; set; } = string.Empty;
 
-    public override object ProvideValue(IServiceProvider serviceProvider) =>
-        new Binding
+    public override object ProvideValue(IServiceProvider serviceProvider) => BindingTo(Key);
+
+    public static Binding BindingTo(string key) =>
+        new()
         {
-            Path = $"[{Key}]",
+            Path = $"[{key}]",
             Mode = BindingMode.OneWay,
             Source = LocalizationSource.Instance,
         };

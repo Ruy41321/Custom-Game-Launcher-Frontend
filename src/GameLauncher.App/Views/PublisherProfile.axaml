@@ -1,0 +1,53 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:loc="clr-namespace:GameLauncher.UI.Localization;assembly=GameLauncher.UI"
+             xmlns:controls="clr-namespace:GameLauncher.UI.Controls;assembly=GameLauncher.UI"
+             xmlns:vm="clr-namespace:GameLauncher.App.ViewModels"
+             xmlns:shared="clr-namespace:GameLauncher.UI.ViewModels;assembly=GameLauncher.UI"
+             xmlns:models="clr-namespace:GameLauncher.Core.Models;assembly=GameLauncher.Core"
+             mc:Ignorable="d"
+             x:Class="GameLauncher.App.Views.PublisherProfile"
+             x:Name="Page"
+             x:DataType="vm:ProfileEditorViewModel">
+
+  <StackPanel Spacing="18" Width="620" HorizontalAlignment="Left">
+    <TextBlock Classes="title" Text="{loc:Tr Profile.Title}" />
+    <TextBlock Classes="muted" Text="{loc:Tr Profile.Explain}" TextWrapping="Wrap" />
+    <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" />
+    <TextBlock Classes="error" Text="{Binding ErrorMessage}"
+               IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    <TextBlock Classes="soft" Text="{Binding StatusMessage}" TextWrapping="Wrap"
+               IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+    <StackPanel Orientation="Horizontal" Spacing="18">
+      <Border Classes="frame" Width="96" Height="96" CornerRadius="48">
+        <Image Source="{Binding Avatar}" Stretch="UniformToFill" />
+      </Border>
+      <StackPanel Spacing="8" VerticalAlignment="Center">
+        <Button Content="{loc:Tr Profile.ChoosePicture}" Height="40" Command="{Binding ChooseAvatarCommand}"
+                IsEnabled="{Binding HasProfile}" />
+        <Button Content="{loc:Tr Profile.RemovePicture}" Classes="link"
+                Command="{Binding RemoveAvatarCommand}" IsVisible="{Binding HasAvatar}" />
+      </StackPanel>
+    </StackPanel>
+
+    <StackPanel>
+      <TextBlock Classes="label" Text="{loc:Tr Profile.Bio}" />
+      <TextBox Text="{Binding Bio}" AcceptsReturn="True" Height="130" TextWrapping="Wrap" />
+      <TextBlock Classes="muted" Text="{Binding LengthText}" FontSize="12" Margin="0,6,0,0"
+                 HorizontalAlignment="Right" />
+    </StackPanel>
+    <TextBlock Classes="muted" Text="{loc:Tr Profile.NotPublicYet}" TextWrapping="Wrap"
+               IsVisible="{Binding ShowNotPublic}" />
+
+    <StackPanel Orientation="Horizontal" Spacing="10">
+      <Button Content="{loc:Tr Publish.SaveChanges}" Classes="accent" Height="44" Padding="22,0"
+              Command="{Binding SaveCommand}" IsEnabled="{Binding CanSave}" />
+      <Button Content="{loc:Tr Profile.OpenPage}" Height="44" Command="{Binding OpenPublicPageCommand}"
+              IsVisible="{Binding IsPublic}" />
+    </StackPanel>
+  </StackPanel>
+
+</UserControl>

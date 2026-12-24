@@ -176,6 +176,14 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
     [ObservableProperty]
     private MediaCardViewModel? _selectedScreenshot;
 
+    /// <summary>The selected screenshot is over the whole page.</summary>
+    [ObservableProperty]
+    private bool _isViewingScreenshot;
+
+    /// <summary>Which of the page's tabs is open. Every game opens on the first.</summary>
+    [ObservableProperty]
+    private int _selectedTab;
+
     /// <summary>The video being played, or the last one that was. Null until somebody presses play.</summary>
     [ObservableProperty]
     private MediaCardViewModel? _playingVideo;
@@ -292,6 +300,23 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
     public bool HasHero => Hero is not null;
 
     public bool HasScreenshots => Screenshots.Count > 0;
+
+    public bool HasManyScreenshots => Screenshots.Count > 1;
+
+    /// <summary>The version here, or the newest one published while nothing is installed.</summary>
+    public string CurrentVersion => Installed?.VersionSemver
+        ?? Detail?.Versions.FirstOrDefault(version => version.Published)?.Semver
+        ?? string.Empty;
+
+    public bool HasCurrentVersion => CurrentVersion.Length > 0;
+
+    public string SizeOnDisk => Installed is { SizeBytes: > 0 } install
+        ? ByteSize.Format(install.SizeBytes, CultureInfo.CurrentCulture)
+        : string.Empty;
+
+    public bool HasSizeOnDisk => SizeOnDisk.Length > 0;
+
+    public bool ShowDownloadSize => Installed is null && HasInstallableBuild;
 
     public bool HasVideos => Videos.Count > 0;
 
@@ -511,6 +536,8 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
         NeedsInstallPermission = false;
         Hero = null;
         SelectedScreenshot = null;
+        IsViewingScreenshot = false;
+        SelectedTab = 0;
         // Loading another game stops the previous one's trailer. Nothing else would: the page
         // object outlives the game it is showing.
         StopVideo();
@@ -675,6 +702,51 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
     }
 
     /// <summary>
+    /// One screenshot over the page. A trailer stops first: its surface is the system's own and
+    /// would be drawn on top of the picture.
+    /// </summary>
+    [RelayCommand]
+    private void OpenScreenshot(MediaCardViewModel? screenshot)
+    {
+        if (screenshot is null)
+        {
+            return;
+        }
+
+        StopVideo();
+        SelectedScreenshot = screenshot;
+        IsViewingScreenshot = true;
+    }
+
+    [RelayCommand]
+    private void CloseScreenshot() => IsViewingScreenshot = false;
+
+    [RelayCommand]
+    private void NextScreenshot() => StepScreenshot(1);
+
+    [RelayCommand]
+    private void PreviousScreenshot() => StepScreenshot(-1);
+
+    /// <summary>Round and round: after the last comes the first.</summary>
+    private void StepScreenshot(int step)
+    {
+        if (SelectedScreenshot is { } shown && Screenshots.Count > 0)
+        {
+            int at = Screenshots.IndexOf(shown) + step + Screenshots.Count;
+            SelectedScreenshot = Screenshots[at % Screenshots.Count];
+        }
+    }
+
+    /// <summary>Another tab takes the trailer off the screen, and the sound goes with it.</summary>
+    partial void OnSelectedTabChanged(int value)
+    {
+        if (IsPlayingVideo)
+        {
+            StopVideo();
+        }
+    }
+
+    /// <summary>
     /// Starts a trailer. Everything about this is a state machine except the picture itself,
     /// which is the one thing no test here can see — so what is pinned by tests is: nothing
     /// plays on a machine that cannot play, a refusal says so instead of failing silently, and
@@ -738,6 +810,7 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
         // Leaving the page stops the sound. A trailer still playing over the library is the
         // failure this line exists to prevent, and nothing else takes this page down.
         StopVideo();
+        IsViewingScreenshot = false;
         BackRequested?.Invoke(this, EventArgs.Empty);
     }
 
@@ -1226,6 +1299,12 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
     {
         OnPropertyChanged(nameof(HasHero));
         OnPropertyChanged(nameof(HasScreenshots));
+        OnPropertyChanged(nameof(HasManyScreenshots));
+        OnPropertyChanged(nameof(CurrentVersion));
+        OnPropertyChanged(nameof(HasCurrentVersion));
+        OnPropertyChanged(nameof(SizeOnDisk));
+        OnPropertyChanged(nameof(HasSizeOnDisk));
+        OnPropertyChanged(nameof(ShowDownloadSize));
         OnPropertyChanged(nameof(HasVideos));
         OnPropertyChanged(nameof(CanPlayVideo));
         OnPropertyChanged(nameof(ShowVideoUnavailable));

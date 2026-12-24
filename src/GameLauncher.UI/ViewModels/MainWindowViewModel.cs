@@ -1,3 +1,4 @@
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GameLauncher.Core.Api;
@@ -75,13 +76,16 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(CanPublish))]
     [NotifyPropertyChangedFor(nameof(MustChangePassword))]
     [NotifyPropertyChangedFor(nameof(CanNavigate))]
+    [NotifyPropertyChangedFor(nameof(ShowSidebar))]
     [NotifyPropertyChangedFor(nameof(CanBrowsePublishers))]
     private ViewModelBase _currentPage;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowProducts))]
     private ShellSection _section;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(AccountInitial))]
     private string _accountName = string.Empty;
 
     /// <summary>
@@ -91,6 +95,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     /// offered, because there is nobody to offer them to.
     /// </summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowSidebar))]
     private bool _isOfflineGuest;
 
     /// <summary>
@@ -271,6 +276,19 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     /// exists to remove, and hiding it is the same answer D61 gives about a button.
     /// </summary>
     public bool CanNavigate => IsSignedIn && !MustChangePassword;
+
+    /// <summary>
+    /// The column beside the pages. Not on the screens that only exist to be got past, where it
+    /// would be a menu of things that are not available.
+    /// </summary>
+    public bool ShowSidebar => CanNavigate || IsOfflineGuest;
+
+    /// <summary>While publishing, the list beside the pages is the publisher's products.</summary>
+    public bool ShowProducts => Section == ShellSection.Developer && Developer is not null;
+
+    public string AccountInitial => AccountName.Length > 0
+        ? AccountName[..1].ToUpper(CultureInfo.CurrentCulture)
+        : string.Empty;
 
     /// <summary>
     /// The section exists only on a server that has publisher pages: on an older one every request
@@ -534,7 +552,9 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     private async Task ShowExploreAsync(CancellationToken cancellationToken)
     {
         ShowList(Explore, ShellSection.Explore);
+        MarkOwnedGames();
         await Explore.LoadAsync(cancellationToken).ConfigureAwait(true);
+        await Explore.LoadRecentAsync(cancellationToken).ConfigureAwait(true);
         await RefreshPublisherPagesAsync(cancellationToken).ConfigureAwait(true);
     }
 
@@ -627,6 +647,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     private async Task ReturnToGameAsync(string idOrSlug)
     {
         CurrentPage = GameDetail;
+        Library.MarkOpen(idOrSlug);
         if (_shownGame != idOrSlug)
         {
             _shownGame = idOrSlug;
@@ -655,6 +676,11 @@ public sealed partial class MainWindowViewModel : ViewModelBase
             Section = section;
             CurrentPage = page;
 
+            if (page == Explore)
+            {
+                MarkOwnedGames();
+            }
+
             // The game behind may have been installed or removed on the way.
             return page == Library ? Library.RefreshInstallsAsync() : Task.CompletedTask;
         };
@@ -674,6 +700,10 @@ public sealed partial class MainWindowViewModel : ViewModelBase
 
             case GameDetailViewModel { IsPlayingVideo: true }:
                 GameDetail.StopVideoCommand.Execute(null);
+                return true;
+
+            case GameDetailViewModel { IsViewingScreenshot: true }:
+                GameDetail.CloseScreenshotCommand.Execute(null);
                 return true;
 
             case GameDetailViewModel:
@@ -724,6 +754,15 @@ public sealed partial class MainWindowViewModel : ViewModelBase
             await Library.RefreshInstallsAsync().ConfigureAwait(true);
         }
     }
+
+    private void MarkOwnedGames()
+    {
+        HashSet<string> owned = [.. Library.Games.Select(card => card.Game.Id)];
+        Explore.MarkOwned(owned.Contains);
+    }
+
+    partial void OnCurrentPageChanged(ViewModelBase value) =>
+        Library.MarkOpen(value == GameDetail ? _shownGame : null);
 
     private Task GoBackAsync()
     {
@@ -777,6 +816,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         OnPropertyChanged(nameof(CanPublish));
         OnPropertyChanged(nameof(MustChangePassword));
         OnPropertyChanged(nameof(CanNavigate));
+        OnPropertyChanged(nameof(ShowSidebar));
         OnPropertyChanged(nameof(CanBrowsePublishers));
 
         // The pages live as long as the window and keep what they were shown, which is right

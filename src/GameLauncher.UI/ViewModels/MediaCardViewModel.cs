@@ -44,6 +44,9 @@ public sealed partial class MediaCardViewModel(GameMedia media) : ViewModelBase
     /// </summary>
     public bool IsVideo => Media.Kind == MediaKind.Video;
 
+    /// <summary>The one kind that is in an order.</summary>
+    public bool IsScreenshot => Media.Kind == MediaKind.Screenshot;
+
     /// <summary>
     /// Fetched after the list is on screen rather than before it, and never throwing: an
     /// unreachable picture leaves <see cref="Image"/> null and the placeholder in its place,

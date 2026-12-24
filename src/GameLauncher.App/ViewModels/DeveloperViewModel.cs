@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -40,6 +41,7 @@ public sealed partial class DeveloperViewModel : PublisherDashboard
     private readonly IFilePicker _files;
     private readonly IApkInspector _apks;
     private readonly IServerCapabilityProvider _capabilities;
+    private readonly IImageProvider _images;
 
     private CancellationTokenSource? _publishCancellation;
 
@@ -129,8 +131,10 @@ public sealed partial class DeveloperViewModel : PublisherDashboard
         GameEditorViewModel editor,
         GameMediaViewModel artwork,
         GameDevlogViewModel devlog,
-        ProfileEditorViewModel profile)
+        ProfileEditorViewModel profile,
+        IImageProvider images)
     {
+        _images = images;
         _catalog = catalog;
         _publishing = publishing;
         _publisher = publisher;
@@ -150,9 +154,12 @@ public sealed partial class DeveloperViewModel : PublisherDashboard
         // The editor is the one child that can change what the list above shows, so the list
         // hears about a save rather than being reloaded wholesale for a title edit.
         Editor.GameUpdated += OnGameUpdated;
+        Artwork.ArtworkChanged += OnArtworkChanged;
 
         BuildPlatform = platform.Platform;
         Architecture = platform.Architecture;
+
+        Games.CollectionChanged += OnGamesChanged;
     }
 
     /// <summary>
@@ -194,11 +201,27 @@ public sealed partial class DeveloperViewModel : PublisherDashboard
     [ObservableProperty]
     private bool _newGameIsOther;
 
-    public bool ShowGame => Selected is not null && !IsProfileOpen;
+    /// <summary>The form for a new product takes the page's place, as the profile does.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowGame))]
+    [NotifyPropertyChangedFor(nameof(ShowSelectGame))]
+    private bool _isCreatingGame;
 
-    public bool ShowSelectGame => Selected is null && !IsProfileOpen;
+    [ObservableProperty]
+    private bool _isCreatingVersion;
+
+    public bool ShowGame => Selected is not null && !IsProfileOpen && !IsCreatingGame;
+
+    public bool ShowSelectGame => Selected is null && !IsProfileOpen && !IsCreatingGame;
 
     public ObservableCollection<Game> Games { get; } = [];
+
+    /// <summary>The same games with their covers, for the list beside the page.</summary>
+    public ObservableCollection<ProductCardViewModel> Products { get; } = [];
+
+    /// <summary>The selected one, for the picture across the top of the page.</summary>
+    public ProductCardViewModel? SelectedProduct => Products.FirstOrDefault(
+        product => string.Equals(product.Game.Id, SelectedGame?.Id, StringComparison.Ordinal));
 
     public ObservableCollection<VersionRowViewModel> Versions { get; } = [];
 
@@ -334,9 +357,75 @@ public sealed partial class DeveloperViewModel : PublisherDashboard
         }
     }
 
+    /// <summary>Follows <see cref="Games"/>, keeping the cards whose game has not changed.</summary>
+    private void OnGamesChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        Dictionary<string, ProductCardViewModel> before = Products
+            .DistinctBy(product => product.Game.Id)
+            .ToDictionary(product => product.Game.Id, StringComparer.Ordinal);
+
+        Products.Clear();
+        foreach (Game game in Games)
+        {
+            bool known = before.TryGetValue(game.Id, out ProductCardViewModel? product)
+                && product.Game == game;
+            if (!known)
+            {
+                product = new ProductCardViewModel(game);
+                _ = product.LoadCoverAsync(_images);
+            }
+
+            Products.Add(product!);
+        }
+
+        MarkSelectedProduct();
+    }
+
+    private void MarkSelectedProduct()
+    {
+        foreach (ProductCardViewModel product in Products)
+        {
+            product.IsSelected = string.Equals(
+                product.Game.Id, SelectedGame?.Id, StringComparison.Ordinal);
+        }
+
+        OnPropertyChanged(nameof(SelectedProduct));
+    }
+
+    /// <summary>Also the way back from the profile and the new product to the one selected.</summary>
+    [RelayCommand]
+    private void SelectProduct(ProductCardViewModel? product)
+    {
+        if (product is null)
+        {
+            return;
+        }
+
+        IsProfileOpen = false;
+        IsCreatingGame = false;
+        SelectedGame = Games.FirstOrDefault(game => game.Id == product.Game.Id);
+    }
+
+    [RelayCommand]
+    private void StartGame()
+    {
+        IsProfileOpen = false;
+        IsCreatingGame = true;
+    }
+
+    [RelayCommand]
+    private void AbandonGame() => IsCreatingGame = false;
+
+    [RelayCommand]
+    private void StartVersion() => IsCreatingVersion = true;
+
+    [RelayCommand]
+    private void AbandonVersion() => IsCreatingVersion = false;
+
     [RelayCommand]
     private async Task OpenProfileAsync(CancellationToken cancellationToken)
     {
+        IsCreatingGame = false;
         IsProfileOpen = true;
         await Profile.LoadAsync(cancellationToken).ConfigureAwait(true);
     }
@@ -410,6 +499,7 @@ public sealed partial class DeveloperViewModel : PublisherDashboard
             SelectedVersion = row;
             NewVersionSemver = string.Empty;
             NewVersionNotes = string.Empty;
+            IsCreatingVersion = false;
             StatusMessage = _localization.Translate("Publish.VersionCreated", created.Semver);
         }
         catch (ApiException exception)
@@ -652,7 +742,10 @@ public sealed partial class DeveloperViewModel : PublisherDashboard
     {
         // Choosing a game is asking to see it, and the profile is standing in its place.
         IsProfileOpen = false;
+        IsCreatingGame = false;
+        IsCreatingVersion = _suppressSelectionReload && IsCreatingVersion;
 
+        MarkSelectedProduct();
         OnPropertyChanged(nameof(CanOpenGamePage));
 
         if (value is not null && !_suppressSelectionReload)
@@ -868,6 +961,8 @@ public sealed partial class DeveloperViewModel : PublisherDashboard
     public override void ResetForAccountChange()
     {
         IsProfileOpen = false;
+        IsCreatingGame = false;
+        IsCreatingVersion = false;
         Profile.Clear();
         NewGameIsOther = false;
         _publishCancellation?.Cancel();
@@ -968,6 +1063,16 @@ public sealed partial class DeveloperViewModel : PublisherDashboard
         finally
         {
             _suppressSelectionReload = false;
+        }
+    }
+
+    /// <summary>A new cover is on the server; the list beside the page still has the old one.</summary>
+    private void OnArtworkChanged(object? sender, EventArgs e)
+    {
+        string cover = Artwork.Cover?.Url ?? string.Empty;
+        if (SelectedGame is { } game && game.CoverUrl != cover)
+        {
+            OnGameUpdated(this, game with { CoverUrl = cover });
         }
     }
 

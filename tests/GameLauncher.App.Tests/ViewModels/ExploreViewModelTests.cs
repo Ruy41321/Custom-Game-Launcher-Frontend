@@ -681,4 +681,63 @@ public sealed class ExploreViewModelTests
         Assert.Equal(elsewhere, new StoreCardViewModel(game, GamePlatform.Android).IsElsewhere);
         Assert.False(new StoreCardViewModel(game).IsElsewhere);
     }
+
+    [Fact]
+    public async Task TheBandShowsTheNewestAndTheTwoBeforeItUntilSomebodySearches()
+    {
+        Returns(PageOf(3, 3, 0, "first", "second", "third"));
+        ExploreViewModel model = CreateViewModel();
+
+        await model.LoadRecentAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal("first", model.Newest?.Title);
+        Assert.Equal(2, model.AlsoRecent.Count);
+        Assert.True(model.ShowRecent);
+
+        model.SearchText = "x";
+        Assert.False(model.ShowRecent);
+    }
+
+    // The list below asks the same server and says it.
+    [Fact]
+    public async Task ABandThatCannotBeLoadedIsMissingAndNothingElse()
+    {
+        _catalog.ExploreAsync(Arg.Any<GameQuery>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(new ApiException(ApiErrorCode.Network, "down"));
+        ExploreViewModel model = CreateViewModel();
+
+        await model.LoadRecentAsync(TestContext.Current.CancellationToken);
+
+        Assert.False(model.ShowRecent);
+        Assert.Null(model.ErrorMessage);
+    }
+
+    [Fact]
+    public async Task TheBandOfThePreviousAccountNeverArrivesForTheNextOne()
+    {
+        TaskCompletionSource<PagedResult<Game>> answer = new();
+        _catalog.ExploreAsync(Arg.Any<GameQuery>(), Arg.Any<CancellationToken>()).Returns(answer.Task);
+        ExploreViewModel model = CreateViewModel();
+        Task loading = model.LoadRecentAsync(TestContext.Current.CancellationToken);
+
+        model.ResetForAccountChange();
+        answer.SetResult(PageOf(1, 3, 0, "theirs"));
+        await loading;
+
+        Assert.Null(model.Newest);
+    }
+
+    [Fact]
+    public async Task AGameAlreadyOwnedIsMarkedOnCardsBeforeAndAfterTheShellSaysSo()
+    {
+        Returns(PageOf(2, 20, 0, "mine", "other"));
+        ExploreViewModel model = CreateViewModel();
+        await model.LoadAsync(TestContext.Current.CancellationToken);
+
+        model.MarkOwned(id => id == "mine");
+        Assert.Equal("mine", Assert.Single(model.Games, card => card.IsInLibrary).Title);
+
+        await model.LoadAsync(TestContext.Current.CancellationToken);
+        Assert.Equal("mine", Assert.Single(model.Games, card => card.IsInLibrary).Title);
+    }
 }

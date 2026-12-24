@@ -3,92 +3,266 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:loc="clr-namespace:GameLauncher.UI.Localization;assembly=GameLauncher.UI"
+        xmlns:controls="clr-namespace:GameLauncher.UI.Controls;assembly=GameLauncher.UI"
         xmlns:vm="clr-namespace:GameLauncher.UI.ViewModels;assembly=GameLauncher.UI"
+        xmlns:app="clr-namespace:GameLauncher.App.ViewModels"
         xmlns:core="clr-namespace:GameLauncher.Core.Localization;assembly=GameLauncher.Core"
+        xmlns:chrome="clr-namespace:Avalonia.Controls.Chrome;assembly=Avalonia.Controls"
         mc:Ignorable="d"
         x:Class="GameLauncher.App.Views.MainWindow"
+        x:Name="Shell"
         x:DataType="vm:MainWindowViewModel"
         Title="{Binding AppName}"
-        Width="1100" Height="700"
-        MinWidth="900" MinHeight="600"
+        Width="1280" Height="800"
+        MinWidth="1000" MinHeight="640"
+        Background="{DynamicResource PageBrush}"
+        Foreground="{DynamicResource TextBrush}"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaTitleBarHeightHint="36"
         WindowStartupLocation="CenterScreen">
 
-  <Grid RowDefinitions="Auto,Auto,*,Auto">
+  <Panel Margin="{Binding #Shell.OffScreenMargin}">
+    <Grid ColumnDefinitions="Auto,*">
 
-    <!-- Top bar: navigation, the account and the language picker. -->
-    <Border Grid.Row="0" Padding="20,14" Background="{DynamicResource SystemControlBackgroundAltHighBrush}">
-      <Grid ColumnDefinitions="Auto,*,Auto">
+      <Border Grid.Column="0" Width="248" Background="{DynamicResource RailBrush}"
+              IsVisible="{Binding ShowSidebar}">
+        <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="14,20,14,14">
 
-        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
-          <Image Source="{Binding Logo}" Height="24" VerticalAlignment="Center"
-                 IsVisible="{Binding Logo, Converter={x:Static ObjectConverters.IsNotNull}}" />
-          <TextBlock Text="{Binding AppName}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
-          <Button Content="{loc:Tr Nav.Library}" Command="{Binding ShowLibraryCommand}"
-                  Classes="link" IsVisible="{Binding CanNavigate}" />
-          <Button Content="{loc:Tr Nav.Explore}" Command="{Binding ShowExploreCommand}"
-                  Classes="link" IsVisible="{Binding CanNavigate}" />
-          <Button Content="{loc:Tr Nav.Publishers}" Command="{Binding ShowPublishersCommand}"
-                  Classes="link" IsVisible="{Binding CanBrowsePublishers}" />
-          <Button Content="{loc:Tr Nav.Developer}" Command="{Binding ShowDeveloperCommand}"
-                  Classes="link" IsVisible="{Binding CanPublish}" />
-          <Button Content="{loc:Tr Nav.Settings}" Command="{Binding ShowSettingsCommand}"
-                  Classes="link" IsVisible="{Binding CanNavigate}" />
-        </StackPanel>
+          <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="12" Margin="8,0,8,22">
+            <Image Source="{Binding Logo}" Height="34"
+                   IsVisible="{Binding Logo, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <TextBlock Classes="display" Text="{Binding AppName}" FontSize="17" MaxWidth="160"
+                       VerticalAlignment="Center" />
+          </StackPanel>
 
-        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-          <TextBlock Text="{Binding AccountName}" VerticalAlignment="Center" Opacity="0.8"
-                     IsVisible="{Binding IsSignedIn}" />
-          <Button Content="{loc:Tr Auth.SignOut}" Command="{Binding SignOutCommand}"
-                  Classes="link" IsVisible="{Binding IsSignedIn}" />
+          <StackPanel Grid.Row="1" Spacing="2">
+            <Button Classes="nav" Classes.current="{Binding Section, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:ShellSection.Library}}"
+                    Command="{Binding ShowLibraryCommand}" IsVisible="{Binding ShowSidebar}"
+                    AutomationProperties.Name="{loc:Tr Nav.Library}">
+              <StackPanel Orientation="Horizontal" Spacing="12">
+                <controls:Icon Kind="Library" />
+                <TextBlock Text="{loc:Tr Nav.Library}" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button Classes="nav" Classes.current="{Binding Section, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:ShellSection.Explore}}"
+                    Command="{Binding ShowExploreCommand}" IsVisible="{Binding CanNavigate}"
+                    AutomationProperties.Name="{loc:Tr Nav.Explore}">
+              <StackPanel Orientation="Horizontal" Spacing="12">
+                <controls:Icon Kind="Explore" />
+                <TextBlock Text="{loc:Tr Nav.Explore}" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button Classes="nav" Classes.current="{Binding Section, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:ShellSection.Publishers}}"
+                    Command="{Binding ShowPublishersCommand}" IsVisible="{Binding CanBrowsePublishers}"
+                    AutomationProperties.Name="{loc:Tr Nav.Publishers}">
+              <StackPanel Orientation="Horizontal" Spacing="12">
+                <controls:Icon Kind="Publishers" />
+                <TextBlock Text="{loc:Tr Nav.Publishers}" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button Classes="nav" Classes.current="{Binding Section, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:ShellSection.Developer}}"
+                    Command="{Binding ShowDeveloperCommand}" IsVisible="{Binding CanPublish}"
+                    AutomationProperties.Name="{loc:Tr Nav.Developer}">
+              <StackPanel Orientation="Horizontal" Spacing="12">
+                <controls:Icon Kind="Upload" />
+                <TextBlock Text="{loc:Tr Nav.Developer}" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button Classes="nav" Classes.current="{Binding Section, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:ShellSection.Settings}}"
+                    Command="{Binding ShowSettingsCommand}" IsVisible="{Binding CanNavigate}"
+                    AutomationProperties.Name="{loc:Tr Nav.Settings}">
+              <StackPanel Orientation="Horizontal" Spacing="12">
+                <controls:Icon Kind="Settings" />
+                <TextBlock Text="{loc:Tr Nav.Settings}" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
 
-          <!-- The only way out of an offline visit: there is no session to sign out of. -->
-          <Button Content="{loc:Tr Auth.SignIn}" Command="{Binding ShowLoginCommand}"
-                  Classes="link" IsVisible="{Binding IsOfflineGuest}" />
+          <!-- What is on this computer, or what the publisher makes while they are publishing. -->
+          <Panel Grid.Row="2" Margin="0,22,0,10">
+            <DockPanel IsVisible="{Binding !ShowProducts}">
+              <TextBlock DockPanel.Dock="Top" Classes="over" Text="{loc:Tr Library.OnThisPc}"
+                         Margin="12,0,0,8" IsVisible="{Binding Library.HasGamesHere}" />
+              <ScrollViewer>
+                <ItemsControl ItemsSource="{Binding Library.OnThisDevice}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:GameCardViewModel">
+                      <Button Classes="row" Classes.current="{Binding IsOpen}"
+                              IsEnabled="{Binding CanOpenDetails}"
+                              AutomationProperties.Name="{Binding Title}"
+                              Command="{Binding #Shell.((vm:MainWindowViewModel)DataContext).Library.OpenGameCommand}"
+                              CommandParameter="{Binding}">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                          <Border Classes="frame" CornerRadius="4" Width="44" Height="28">
+                            <controls:GameArt Source="{Binding Cover}" Seed="{Binding Title}" />
+                          </Border>
+                          <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="14"
+                                     VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                          <Ellipse Grid.Column="2" Width="8" Height="8" VerticalAlignment="Center"
+                                   Fill="{DynamicResource AccentFillBrush}"
+                                   ToolTip.Tip="{Binding StateLine}"
+                                   IsVisible="{Binding NeedsAttention}" />
+                        </Grid>
+                      </Button>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+            </DockPanel>
 
-          <TextBlock Text="{loc:Tr Common.Language}" VerticalAlignment="Center" Opacity="0.7" />
-          <ComboBox ItemsSource="{Binding Languages}"
-                    SelectedItem="{Binding SelectedLanguage}"
-                    MinWidth="130">
+            <ContentControl Content="{Binding Developer}" IsVisible="{Binding ShowProducts}"
+                            HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+              <ContentControl.DataTemplates>
+                <DataTemplate x:DataType="app:DeveloperViewModel" DataType="app:DeveloperViewModel">
+                  <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Classes="over" Text="{loc:Tr Publish.MyGames}"
+                               Margin="12,0,0,8" />
+                    <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="0,10,0,0">
+                      <Button HorizontalAlignment="Stretch" Height="40" BorderThickness="1"
+                              BorderBrush="{DynamicResource LineBrush}" Classes="quiet"
+                              AutomationProperties.Name="{loc:Tr Publish.NewGame}"
+                              Command="{Binding StartGameCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                          <controls:Icon Kind="Plus" Size="16" />
+                          <TextBlock Text="{loc:Tr Publish.NewGame}" />
+                        </StackPanel>
+                      </Button>
+                      <Button Classes="nav" IsVisible="{Binding CanEditProfile}"
+                              Classes.current="{Binding IsProfileOpen}"
+                              AutomationProperties.Name="{loc:Tr Profile.Title}"
+                              Command="{Binding OpenProfileCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                          <controls:Icon Kind="User" />
+                          <TextBlock Text="{loc:Tr Profile.Title}" VerticalAlignment="Center" />
+                        </StackPanel>
+                      </Button>
+                    </StackPanel>
+                    <ScrollViewer>
+                      <ItemsControl x:Name="Products" ItemsSource="{Binding Products}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="app:ProductCardViewModel">
+                            <Button Classes="row" Height="52" Classes.current="{Binding IsSelected}"
+                                    AutomationProperties.Name="{Binding Title}"
+                                    Command="{Binding #Products.((app:DeveloperViewModel)DataContext).SelectProductCommand}"
+                                    CommandParameter="{Binding}">
+                              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                <Border Classes="frame" CornerRadius="4" Width="44" Height="28">
+                                  <controls:GameArt Source="{Binding Cover}" Seed="{Binding Title}" />
+                                </Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                  <TextBlock Text="{Binding Title}" FontSize="14"
+                                             TextTrimming="CharacterEllipsis" />
+                                  <controls:EnumLabel Classes="muted" FontSize="12" Group="Visibility"
+                                                      Value="{Binding Visibility}" />
+                                </StackPanel>
+                              </Grid>
+                            </Button>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </ScrollViewer>
+                  </DockPanel>
+                </DataTemplate>
+              </ContentControl.DataTemplates>
+            </ContentControl>
+          </Panel>
+
+          <StackPanel Grid.Row="3" Spacing="10">
+            <Border Height="1" Background="{DynamicResource LineBrush}" />
+            <Button Classes="row" Height="52" IsVisible="{Binding IsSignedIn}"
+                    AutomationProperties.Name="{Binding AccountName}">
+              <Button.Flyout>
+                <Flyout Placement="TopEdgeAlignedLeft">
+                  <StackPanel Spacing="12" MinWidth="220">
+                    <TextBlock Classes="muted" FontSize="12" Text="{Binding WelcomeMessage}" />
+                    <StackPanel>
+                      <TextBlock Classes="label" Text="{loc:Tr Common.Language}" />
+                      <ComboBox ItemsSource="{Binding Languages}" SelectedItem="{Binding SelectedLanguage}"
+                    MinWidth="180" AutomationProperties.Name="{loc:Tr Common.Language}">
             <ComboBox.ItemTemplate>
               <DataTemplate x:DataType="core:LanguageOption">
                 <TextBlock Text="{Binding NativeName}" />
               </DataTemplate>
             </ComboBox.ItemTemplate>
           </ComboBox>
-        </StackPanel>
+                    </StackPanel>
+                    <Button HorizontalAlignment="Stretch" Height="40" Command="{Binding ShowChangePasswordCommand}"
+                            Content="{loc:Tr Account.ChangePassword}" IsVisible="{Binding CanNavigate}" />
+                    <Button HorizontalAlignment="Stretch" Height="40" Command="{Binding SignOutCommand}"
+                            Content="{loc:Tr Auth.SignOut}" />
+                  </StackPanel>
+                </Flyout>
+              </Button.Flyout>
+              <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                <Border Classes="avatar" Width="34" Height="34" CornerRadius="17">
+                  <TextBlock Text="{Binding AccountInitial}" />
+                </Border>
+                <TextBlock Grid.Column="1" Text="{Binding AccountName}" FontSize="14"
+                           FontWeight="SemiBold" VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis" />
+                <controls:Icon Grid.Column="2" Kind="More" Size="18" />
+              </Grid>
+            </Button>
 
-      </Grid>
-    </Border>
+            <!-- The only way out of an offline visit: there is no session to sign out of. -->
+            <Button HorizontalAlignment="Stretch" Height="42" Content="{loc:Tr Auth.SignIn}"
+                    Command="{Binding ShowLoginCommand}" IsVisible="{Binding IsOfflineGuest}" />
+          </StackPanel>
+        </Grid>
+      </Border>
 
-    <!-- A newer launcher, announced and never applied on its own: a swap needs this process to
-         exit, so a silent update is an application closing under somebody's hands. -->
-    <Border Grid.Row="1" Padding="20,10" IsVisible="{Binding UpdateAvailable}"
-            Background="{DynamicResource SystemControlBackgroundListLowBrush}">
-      <Grid ColumnDefinitions="*,Auto,Auto">
+      <DockPanel Grid.Column="1">
 
-        <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
-          <TextBlock Text="{Binding UpdateHeadline}" FontWeight="SemiBold" TextWrapping="Wrap" />
-          <TextBlock Text="{Binding UpdateNotes}" Opacity="0.75" TextWrapping="Wrap"
-                     IsVisible="{Binding UpdateNotes, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-          <TextBlock Text="{Binding UpdateStatus}" Opacity="0.75" TextWrapping="Wrap"
-                     IsVisible="{Binding UpdateStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-        </StackPanel>
+        <!-- A newer launcher, announced and never applied on its own: a swap needs this process
+             to exit, so a silent update is an application closing under somebody's hands. -->
+        <Border DockPanel.Dock="Top" Background="{DynamicResource SelectedBrush}" Padding="32,40,32,14"
+                IsVisible="{Binding UpdateAvailable}">
+          <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+            <StackPanel Spacing="2" VerticalAlignment="Center">
+              <TextBlock Text="{Binding UpdateHeadline}" FontWeight="SemiBold" TextWrapping="Wrap" />
+              <TextBlock Classes="muted" Text="{Binding UpdateNotes}" TextWrapping="Wrap" MaxLines="3"
+                         TextTrimming="CharacterEllipsis"
+                         IsVisible="{Binding UpdateNotes, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              <TextBlock Text="{Binding UpdateStatus}" TextWrapping="Wrap"
+                         IsVisible="{Binding UpdateStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+            <Button Grid.Column="1" Classes="accent" Height="40" Content="{loc:Tr Update.Download}"
+                    Command="{Binding DownloadUpdateCommand}" />
+            <Button Grid.Column="2" Classes="quiet" Height="40" Content="{loc:Tr Update.Dismiss}"
+                    Command="{Binding DismissUpdateCommand}" />
+          </Grid>
+        </Border>
 
-        <Button Grid.Column="1" Content="{loc:Tr Update.Download}" Margin="12,0,0,0"
-                Command="{Binding DownloadUpdateCommand}" VerticalAlignment="Center" />
-        <Button Grid.Column="2" Content="{loc:Tr Update.Dismiss}" Margin="12,0,0,0"
-                Command="{Binding DismissUpdateCommand}" Classes="link" VerticalAlignment="Center" />
+        <!-- The ViewLocator turns whichever view model is current into its view. -->
+        <Panel>
+          <ContentControl Content="{Binding CurrentPage}" HorizontalContentAlignment="Stretch"
+                          VerticalContentAlignment="Stretch" />
 
-      </Grid>
-    </Border>
+          <!-- Before anybody has signed in there is no column to hold the name or the language. -->
+          <StackPanel Orientation="Horizontal" Spacing="12" Margin="24,20" HorizontalAlignment="Left"
+                      VerticalAlignment="Top" IsVisible="{Binding !ShowSidebar}">
+            <Image Source="{Binding Logo}" Height="34"
+                   IsVisible="{Binding Logo, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <TextBlock Classes="display" Text="{Binding AppName}" FontSize="17" VerticalAlignment="Center" />
+          </StackPanel>
+          <StackPanel HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="24"
+                      IsVisible="{Binding !ShowSidebar}">
+            <ComboBox ItemsSource="{Binding Languages}" SelectedItem="{Binding SelectedLanguage}"
+                    MinWidth="180" AutomationProperties.Name="{loc:Tr Common.Language}">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="core:LanguageOption">
+                <TextBlock Text="{Binding NativeName}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+          </StackPanel>
+        </Panel>
+      </DockPanel>
+    </Grid>
 
-    <!-- The ViewLocator turns whichever view model is current into its view. -->
-    <ContentControl Grid.Row="2" Content="{Binding CurrentPage}" />
-
-    <Border Grid.Row="3" Padding="20,10" Background="{DynamicResource SystemControlBackgroundAltHighBrush}">
-      <TextBlock Text="{Binding WelcomeMessage}" FontSize="12" Opacity="0.6" />
-    </Border>
-
-  </Grid>
+    <!-- The strip the window is dragged by, over the pages, which leave its height free. -->
+    <Border Height="36" VerticalAlignment="Top" Background="Transparent" Margin="0,0,140,0"
+            chrome:WindowDecorationProperties.ElementRole="TitleBar" />
+  </Panel>
 
 </Window>

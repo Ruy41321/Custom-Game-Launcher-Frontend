@@ -13,6 +13,7 @@
 
     <!-- The classes every head uses: the link, the bare button, the card, the error line. -->
     <StyleInclude Source="avares://GameLauncher.UI/Styles/Shared.axaml" />
+    <StyleInclude Source="avares://GameLauncher/Styles/Desktop.axaml" />
   </Application.Styles>
 
 </Application>

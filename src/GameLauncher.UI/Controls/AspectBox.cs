@@ -1,7 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 
-namespace GameLauncher.Mobile.Controls;
+namespace GameLauncher.UI.Controls;
 
 /// <summary>
 /// As wide as it is given and as tall as the ratio says. Covers keep their shape on a screen of

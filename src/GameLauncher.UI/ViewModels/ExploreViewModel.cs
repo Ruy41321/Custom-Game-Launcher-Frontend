@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GameLauncher.Core.Api;
@@ -24,16 +25,20 @@ public sealed partial class SortOption(GameSort sort, string resourceKey, ILocal
 }
 
 /// <summary>
-/// One result in Explore. Nothing but the game and its cover: what this machine has of it is
-/// the library's question, and asking it here would mean a disk lookup per card.
+/// One result in Explore: the game, its cover, and whether the account already has it, which the
+/// shell knows from the library it has loaded. What this machine has of it is not asked, because
+/// that would be a disk lookup per card.
 /// </summary>
-public sealed class StoreCardViewModel(Game game, GamePlatform? platform = null)
+public sealed partial class StoreCardViewModel(Game game, GamePlatform? platform = null)
     : GameCoverCardViewModel(game)
 {
     /// <summary>Said on the card rather than after opening it.</summary>
     public bool IsElsewhere => platform is { } here && !Game.RunsOn(here);
 
     public bool IsOther => Game.Category == GameCategory.Other;
+
+    [ObservableProperty]
+    private bool _isInLibrary;
 }
 
 /// <summary>
@@ -48,6 +53,18 @@ public sealed partial class ExploreViewModel
     private readonly IServerCapabilityProvider _capabilities;
     private readonly IImageProvider _images;
     private readonly GamePlatform _platform;
+
+    /// <summary>One large picture and two beside it.</summary>
+    private const int RecentCount = 3;
+
+    private Func<string, bool> _owns = _ => false;
+
+    /// <summary>Changes with every account, so an answer for the previous one is dropped.</summary>
+    private int _recentRequest;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowRecent))]
+    private StoreCardViewModel? _newest;
 
     /// <summary>
     /// An identifier typed by hand, for a game this list will never contain. An unlisted game is
@@ -125,6 +142,78 @@ public sealed partial class ExploreViewModel
 
     public IReadOnlyList<SortOption> SortOptions { get; }
 
+    /// <summary>What came right before <see cref="Newest"/>.</summary>
+    public ObservableCollection<StoreCardViewModel> AlsoRecent { get; } = [];
+
+    /// <summary>Not over the answer to a search, which is what somebody asked for instead.</summary>
+    public bool ShowRecent => Newest is not null && SearchText.Trim().Length == 0;
+
+    /// <summary>
+    /// The band the page opens with. Asked for apart from the list, because it does not follow
+    /// the list's search or order, and silent about a failure: the list below will say it.
+    /// </summary>
+    public async Task LoadRecentAsync(CancellationToken cancellationToken = default)
+    {
+        int request = ++_recentRequest;
+
+        PagedResult<Game> result;
+        try
+        {
+            result = await _catalog
+                .ExploreAsync(
+                    new GameQuery
+                    {
+                        Sort = GameSort.Recent,
+                        Platform = FiltersByPlatform ? _platform : null,
+                        PageSize = RecentCount,
+                    },
+                    cancellationToken)
+                .ConfigureAwait(true);
+        }
+        catch (Exception exception) when (exception is ApiException or OperationCanceledException)
+        {
+            return;
+        }
+
+        if (request != _recentRequest)
+        {
+            return;
+        }
+
+        List<StoreCardViewModel> cards = [.. result.Items.Take(RecentCount).Select(CreateCard)];
+        Newest = cards.FirstOrDefault();
+        AlsoRecent.Clear();
+        foreach (StoreCardViewModel card in cards.Skip(1))
+        {
+            AlsoRecent.Add(card);
+        }
+
+        foreach (StoreCardViewModel card in cards)
+        {
+            await card.LoadCoverAsync(_images, cancellationToken).ConfigureAwait(true);
+        }
+    }
+
+    /// <summary>Told by the shell, which has the library: which games the account already has.</summary>
+    public void MarkOwned(Func<string, bool> owns)
+    {
+        _owns = owns;
+        StoreCardViewModel[] first = Newest is { } newest ? [newest] : [];
+        foreach (StoreCardViewModel card in Items.Concat(AlsoRecent).Concat(first))
+        {
+            card.IsInLibrary = owns(card.Game.Id);
+        }
+    }
+
+    protected override void OnPropertyChanged(PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (e.PropertyName == nameof(SearchText))
+        {
+            OnPropertyChanged(nameof(ShowRecent));
+        }
+    }
+
     [RelayCommand]
     private void OpenGame(StoreCardViewModel? card)
     {
@@ -156,6 +245,7 @@ public sealed partial class ExploreViewModel
         try
         {
             await _library.AddAsync(game.Id, cancellationToken).ConfigureAwait(true);
+            card.IsInLibrary = true;
         }
         catch (ApiException exception)
         {
@@ -203,7 +293,8 @@ public sealed partial class ExploreViewModel
         return result;
     }
 
-    protected override StoreCardViewModel CreateCard(Game item) => new(item, _platform);
+    protected override StoreCardViewModel CreateCard(Game item) =>
+        new(item, _platform) { IsInLibrary = _owns(item.Id) };
 
     protected override Task LoadPictureAsync(
         StoreCardViewModel card, CancellationToken cancellationToken) =>
@@ -222,6 +313,10 @@ public sealed partial class ExploreViewModel
     public void ResetForAccountChange()
     {
         IdentifierText = string.Empty;
+        _recentRequest++;
+        _owns = _ => false;
+        Newest = null;
+        AlsoRecent.Clear();
         ResetList(() =>
         {
             SelectedSort = SortOptions[0];
