@@ -13,7 +13,7 @@ Il titolare del trattamento è {operator}. Per qualsiasi cosa riguardi i tuoi da
 - **La tua libreria**: i prodotti che hai aggiunto, e quando.
 - **I tuoi download**: quale prodotto e versione, quando, e quanto era grande. Servono a fornire il download e a contare quanti ce ne sono stati.
 - **Quello che pubblichi**, se pubblichi: prodotti, file, immagini, video, post del devlog e il tuo profilo pubblico. Il nome visualizzato e il profilo sono visibili agli altri utenti.
-- **I registri del server**: indirizzo IP, ora e indirizzo richiesto, per ogni richiesta. Servono alla sicurezza e a trovare i guasti.
+- **I registri del server**: che cosa viene richiesto e quando. L'indirizzo IP completo compare solo quando una richiesta fallisce per un guasto. Quando vengono bloccati troppi tentativi, dell'indirizzo resta solo la parte che indica la rete. Servono alla sicurezza e a trovare i guasti.
 - **I rapporti di crash**, solo se li attivi nelle Impostazioni: l'errore, la versione del launcher e il sistema operativo. Non riportano l'account, e il launcher toglie le cartelle personali che riconosce prima di salvarli.
 - **L'amministrazione**: un registro delle modifiche fatte da amministratori e autori, e degli account eliminati.
 
@@ -37,9 +37,10 @@ I giochi e i programmi che installi sono fatti dai loro autori. Che cosa raccolg
 
 ## Per quanto tempo restano
 
-- Account, libreria, dati delle sessioni e download collegati a te: finché non elimini l'account.
+- Account, libreria e download collegati a te: finché non elimini l'account.
+- Dati delle sessioni: 30 giorni dall'ultima volta che la sessione è stata usata.
 - Rapporti di crash: 30 giorni.
-- Registri del server: nessun termine fisso. Vengono rimossi durante la manutenzione e quando il software del server viene sostituito.
+- Registri del server: 30 giorni quelli con l'indirizzo IP completo. Gli altri vengono sovrascritti quando raggiungono una dimensione massima.
 - Registro di amministrazione: finché esiste il servizio. Dopo l'eliminazione dell'account non mostra più il tuo nome né la tua email.
 
 ## Che cosa resta sul tuo dispositivo

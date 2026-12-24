@@ -13,7 +13,7 @@ Le responsable du traitement est {operator}. Pour tout ce qui concerne vos donn�
 - **Votre bibliothèque** : les produits que vous avez ajoutés, et quand.
 - **Vos téléchargements** : quel produit et quelle version, quand, et quelle taille. Nécessaires pour fournir le téléchargement et compter combien il y en a eu.
 - **Ce que vous publiez**, si vous publiez : produits, fichiers, images, vidéos, articles du devlog et votre profil public. Votre nom affiché et votre profil sont visibles des autres utilisateurs.
-- **Les journaux du serveur** : adresse IP, heure et adresse demandée, pour chaque requête. Nécessaires à la sécurité et à la recherche des pannes.
+- **Les journaux du serveur** : ce qui est demandé, et quand. L'adresse IP complète n'apparaît que lorsqu'une requête échoue à cause d'une panne. Quand trop de tentatives sont bloquées, seule la partie de l'adresse qui indique le réseau est conservée. Nécessaires à la sécurité et à la recherche des pannes.
 - **Les rapports de plantage**, seulement si vous les activez dans les Paramètres : l'erreur, la version du launcher et le système d'exploitation. Ils ne mentionnent aucun compte, et le launcher retire les dossiers personnels qu'il reconnaît avant de les enregistrer.
 - **L'administration** : un registre des modifications faites par les administrateurs et les éditeurs, et des comptes supprimés.
 
@@ -37,9 +37,10 @@ Les jeux et programmes que vous installez sont faits par leurs éditeurs. Ce qu'
 
 ## Combien de temps elles sont conservées
 
-- Compte, bibliothèque, données de session et téléchargements liés à vous : jusqu'à la suppression du compte.
+- Compte, bibliothèque et téléchargements liés à vous : jusqu'à la suppression du compte.
+- Données de session : 30 jours après la dernière utilisation de la session.
 - Rapports de plantage : 30 jours.
-- Journaux du serveur : pas de durée fixe. Ils sont supprimés lors de la maintenance et quand le logiciel du serveur est remplacé.
+- Journaux du serveur : 30 jours pour ceux qui contiennent l'adresse IP complète. Les autres sont écrasés quand ils atteignent une taille maximale.
 - Registre d'administration : tant que le service existe. Après la suppression du compte, il n'affiche plus ni votre nom ni votre adresse e-mail.
 
 ## Ce qui reste sur votre appareil

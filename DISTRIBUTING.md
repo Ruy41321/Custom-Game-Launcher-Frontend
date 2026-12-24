@@ -494,7 +494,9 @@ a string that starts differently, or is not 124 long, did not survive the copy.
 
 `legal` names who answers for the launcher in its privacy policy and licence agreement, which are in
 `src/GameLauncher.Core/Legal/`. They describe the server of this project with its standard settings:
-read them, and change them if yours keeps something else or for longer. They are not legal advice.
+read them, and change them if yours keeps something else or for longer. The 30 days they give for
+server logs need one setting on the host, in section 6.4 of the backend's
+`Documentation/hardening-and-deployment.md`. They are not legal advice.
 
 Drop your files where `branding` points. Anything missing simply is not shown — a path that does
 not resolve is answered with no logo rather than with a launcher that will not open, so a typo

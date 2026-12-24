@@ -13,7 +13,7 @@ The data controller is {operator}. For anything about your data, write to: {cont
 - **Your library**: the products you added, and when.
 - **Your downloads**: which product and version, when, and how large. Needed to provide the download and to count how many there were.
 - **What you publish**, if you publish: products, files, pictures, videos, devlog posts, and your public profile. Your display name and profile are visible to the other users.
-- **Server logs**: IP address, time and address requested, for every request. Needed for security and to find faults.
+- **Server logs**: what is requested, and when. The full IP address appears only when a request fails because of a fault. When too many attempts are blocked, only the part of the address that names the network is kept. Needed for security and to find faults.
 - **Crash reports**, only if you turn them on in Settings: the error, the launcher's version and the operating system. They carry no account, and the launcher removes the personal folders it recognises before saving them.
 - **Administration**: a record of the changes administrators and publishers make, and of deleted accounts.
 
@@ -37,9 +37,10 @@ Games and programs you install are made by their publishers. What they collect o
 
 ## How long it is kept
 
-- Account, library, session records and downloads linked to you: until you delete the account.
+- Account, library and downloads linked to you: until you delete the account.
+- Session records: 30 days from the last time the session was used.
 - Crash reports: 30 days.
-- Server logs: no fixed term. They are removed during maintenance and when the server software is replaced.
+- Server logs: 30 days for those with the full IP address. The others are overwritten when they reach a maximum size.
 - The administration record: as long as the service exists. After you delete the account it no longer shows your name or email address.
 
 ## What stays on your device
