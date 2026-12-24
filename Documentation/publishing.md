@@ -373,7 +373,9 @@ pointing a publisher at somebody's other title is worse than showing nothing.
 
 `DeveloperViewModel` shows the publisher's own games **including drafts** (via
 `ICatalogApi.GetMyGamesAsync`), the versions and builds of the selected one, and the publish
-form. Three child view models hang off it, shown as tabs:
+form. The games are a list in the sidebar (`ProductCardViewModel`), and the form for a new game or a
+new version opens in place of what it adds to. Three child view models hang off the page, shown as
+tabs:
 
 | Child | Covers |
 |---|---|

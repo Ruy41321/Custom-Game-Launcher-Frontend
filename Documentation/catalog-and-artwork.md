@@ -220,8 +220,10 @@ null too**, so a cover the server does not have is not re-asked every time a gri
 it.
 
 A missing cover is not something the user can act on, and an error banner over a page that
-installs and plays perfectly well would train people to ignore banners. The card keeps its
-frame and shows the title's first letter, so **the grid does not reflow while covers arrive**.
+installs and plays perfectly well would train people to ignore banners. The card keeps
+its frame, so **the grid does not reflow while covers arrive**, and `GameArt` draws a backdrop of
+its own in it: hills and rings whose colours and shape come from the title, so the same game always
+has the same one and two games in a row do not look alike (D90).
 
 ### Decoding sits in the App layer (D37)
 
@@ -369,8 +371,7 @@ Two rules from this document apply there in reverse:
 
 Stated explicitly:
 
-- **No full-screen screenshot viewer.** The gallery is a hero image plus a thumbnail strip.
-- **No virtualisation.** Explore appends cards to a `WrapPanel` inside a `ScrollViewer`, so
+- **No virtualisation.** Explore appends cards to a `CardGrid` inside a `ScrollViewer`, so
   scrolling through a very large catalog keeps every card it has loaded alive. That is fine for
   the deployments this launcher targets and is the thing to change first if one grows.
 - **No Markdown rendering.** Devlog bodies are shown as text, on both the player's page and the

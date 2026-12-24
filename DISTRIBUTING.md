@@ -444,11 +444,9 @@ git clone https://github.com/Ruy41321/Custom-Game-Launcher-Frontend && cd Custom
 - **`serviceRegistry.url`** is where §1.8 lives, or `null` for a launcher that asks nobody. It
   is configuration rather than code precisely because the *key* is not: an attacker who
   redirects a launcher to their own registry gains nothing, since the answer will not verify.
-- **`theme.accentColor` colours the Android launcher; on the desktop it is read and applied to
-  nothing.** It has shipped since the first
-  milestone and no code consults it; the views that use an accent take the toolkit's. It is left
-  in the example because forks already have it in their files, not because setting it does
-  anything. `theme.variant` — `dark`, `light`, `system` — does work.
+- **`theme.accentColor`** is the colour of the main buttons and of what is selected, on the desktop
+  and on Android. The launcher works out by itself what can be read on it, so a light colour is
+  fine. A value that is not a colour is ignored. `theme.variant` is `dark`, `light` or `system`.
 - **`updates.channel`** is `stable` or `beta`, and it is a shipped setting rather than a user
   preference on purpose: a player who could move themselves onto a stream you never published to
   could replace their launcher with a build that does not open, and the launcher is the program

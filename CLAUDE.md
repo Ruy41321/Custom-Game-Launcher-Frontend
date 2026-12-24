@@ -169,6 +169,11 @@ belongs in Infrastructure behind an interface declared in Core.
 | D86 | **The phone's launcher is two projects, and the one that needs Android holds nothing that can be tested without it** | `GameLauncher.Mobile` is plain .NET in the solution, so its pages get the test D68 exists for, and the shell they run in is resolved from the real composition. `GameLauncher.Android` implements interfaces from Core and stays out of the solution, because building the desktop should not require a workload, an SDK and a JDK; CI builds and formats it in its own job. arm64 only: every phone worth supporting is. | One Android project (views nothing can open in a test); the project in the solution (every clone needs Android Studio); a second set of view models (two copies of the rules) |
 | D87 | **Installing on Android refuses first and downloads second, and the row follows what Android says** | The server's plan carries the package, version code and signer, so everything `PackageInstaller` would refuse at the end is known at the start. An install in progress is skipped by `RecoverAsync`, which on a phone runs at every return to the launcher and so in the middle of the confirmation screen. The launcher's own signing key, like its application id, is for good, so `package-android.sh` refuses a debug key instead of warning. | Letting Android refuse after the download (minutes of data for an answer already known); a package manager query on every page (the row is the record, and recovery reconciles it); swallowing a decline as an error (declining is an answer) |
 
+| D88 | **One set of styles for both heads, and the look lives in three files** | `Shared.axaml` in `GameLauncher.UI` holds the colours by role, the typeface and every control both heads use; `Desktop.axaml` and `Mobile.axaml` hold sizes and what only one of them has. A page names a class or a role and never a colour, which is what lets the light theme and a fork's accent reach every page without being thought of on each. Icons are paths drawn by `Icon`, not a font and not pictures, so they take the colour of the text beside them. | Colours on the pages (what the desktop had, and why the accent never reached it); a theme package (somebody else's look, and a dependency); an icon font (a glyph nobody can review) |
+| D89 | **A fork configures one accent, and what can be read on it is worked out** | Yellow needs dark writing and violet needs white, and an accent used as writing disappears on one of the two pages. `AccentPalette` computes the three from the one, to WCAG's 4.5, and a test runs it on black, white and grey. | Asking a fork for four colours (three of which it would get wrong); white on everything (unreadable on yellow) |
+| D90 | **A game with no pictures gets a backdrop drawn from its title** | The design puts artwork behind everything, and most games here start with none. `GameArt` picks from the title's own hash (FNV, because `string.GetHashCode` changes at every start), so a game keeps its picture between runs and machines, and nothing is downloaded or stored. It supersedes the first letter of D36. | A grey frame with a letter (half of every page empty); one default picture (every game the same); generating it on the server (a file for something that is six numbers) |
+| D91 | **Archivo ships in the binary, and the wide cut has a directory of its own** | A launcher that takes the system's typeface looks different on every machine. Four files, 750 KB, SIL licence beside them. Inter stays as the fallback for what Archivo does not draw. | The system's typeface; a variable font (Avalonia picks files by weight) |
+
 ---
 
 ## 4. Download and install model
@@ -455,6 +460,12 @@ a different key and one holding none.
 | **A list of allowed values next to an enum will miss the next value** | `ReleaseDocument` refused `android` after `ReleaseTargets` had learned it, and the launcher silently never updated. It asks `ReleaseTargets` now, and a test walks the enum |
 | **`TextBlock`s in a `Panel` as a button's content leave it nameless to a screen reader** | It is announced as `Avalonia.Controls.Panel`. Two buttons with a `Content` each, one visible at a time |
 
+| **The same `Setter` twice in one `Style` compiles, and crashes when the first control uses it** | It throws from the property store at layout, so the build is clean and only a real window, or a test that applies the styles, shows it. Merging two styles by hand is how it happens |
+| **Avalonia styles have no specificity: the later one wins** | A `Button.accent` declared above `Button` loses to it. General selectors go first in the file, and a head's own styles are included after `Shared.axaml` |
+| **Two widths of one typeface in the same resource directory: the normal one always answers** | `#Archivo Expanded` fell through to Inter in the launcher and to the normal cut in a probe, and `FontStretch` changes neither. In a directory of its own the wide cut is found. Nothing fails: the title is simply narrower, so measure it (9.0 em against 7.0 for the same words) |
+| **`MaxWidth` with `HorizontalAlignment="Left"` does not make a page shrink** | The panel takes the width its content asks for and overflows a narrow window. A `ColumnDefinition Width="*" MaxWidth="…"` does what was meant |
+| **A test that binds a control needs Avalonia's own thread** | xUnit runs tests on its own, and a binding made elsewhere is applied when the dispatcher gets to it, that is never. `AvaloniaFixture.Run` in `GameLauncher.Views.Tests` starts the platform on one thread and runs the test there |
+
 ---
 
 ## 8. Testing policy (non-negotiable)
@@ -471,7 +482,8 @@ a different key and one holding none.
    message then also proves the resource key exists in every language. There are no
    UI-automation tests.
 5a. `GameLauncher.Views.Tests` is the **only** project with a running Avalonia (headless), and
-   it asks one question per page: can this view be constructed at all (D68). Keep it that way —
+   it asks one question per page: can this view be constructed at all (D68), plus the arithmetic of
+   the shared controls, which are nothing without a toolkit. Keep it at that —
    view-model tests that need a UI thread are view-model tests that stop being written.
 6. Stack: **xUnit v3 + NSubstitute**, using xUnit's built-in `Assert` (see D11). Async tests
    take `TestContext.Current.CancellationToken`.
@@ -1433,6 +1445,21 @@ The reasoning is **D86** and **D87**, how it works is in [Documentation/android.
 - ⬜ On the phone: a system font at 200% changes nothing. The launcher ignores the setting
 - ⬜ Not tried yet: mobile data, a second phone, a game installed from a deployed server
 - ⬜ The Windows payload carries libvlc for x86 and arm64 as well, about 180 MB nobody loads
+
+### The redesign — verified on Windows on 2026-12-24
+
+On the local branch `feat/cinema-redesign`, not pushed and not merged into `dev`: the maintainer
+looks at it first.
+
+- ✅ Every page of the desktop and of the phone, dark and light, on one set of styles (D88)
+- ✅ The accent reaches the desktop, and stays readable whatever it is (D89); backdrops for games
+  without pictures (D90); Archivo (D91)
+- ✅ New: search in the library, the three newest games at the top of Explore, a full-screen
+  screenshot viewer, installed games in the sidebar, the publisher's games in the sidebar
+- ✅ 1290 tests, both formats clean, the Android project builds
+- ✅ Driven in the real window against the local server, in Italian: every page, both themes, at
+  1440x900 and at the minimum 1000x640. The phone's pages were rendered at 390x844 on the PC
+- ⬜ **Not seen on a phone, and not on Linux** — the window's own title bar is the part to look at
 
 ### Next up
 

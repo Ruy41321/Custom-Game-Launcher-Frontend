@@ -163,3 +163,6 @@ Code, comments and commit messages are in English — only the translation resou
 ## Licence
 
 [MIT](LICENSE) © 2026 Luigi Pennisi
+
+The [Archivo](https://github.com/Omnibus-Type/Archivo) typeface in `src/GameLauncher.UI/Assets` is
+under the SIL Open Font License, whose text is beside it.
