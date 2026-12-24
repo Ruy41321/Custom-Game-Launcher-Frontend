@@ -42,6 +42,7 @@ has to be out of reach.
   "serviceRegistry": { "url": null, "serviceKey": "game-launcher-api", "environment": "production" },
   "theme": { "variant": "dark", "accentColor": "#7C5CFF" },
   "branding": { "logoPath": "assets/logo.png", "windowIconPath": null },
+  "legal": { "operator": "Example Studio", "contact": "privacy@example.com", "providers": "Example Hosting" },
   "localization": { "defaultLanguage": null, "supportedLanguages": ["en", "it", "fr"] },
   "updates": { "channel": "stable" },
   "defaultInstallDirectory": null
@@ -57,6 +58,8 @@ has to be out of reach.
 | `theme.accentColor` | `#7C5CFF`. A value that is not a colour leaves the theme's own accent |
 | `branding.logoPath` | no logo beside the app name. The path is relative to the application directory and is **case-sensitive on Linux** |
 | `branding.windowIconPath` | the toolkit's default window icon. A PNG is fine here, unlike the executable's own icon |
+| `legal.operator`, `legal.contact` | the privacy policy and the licence agreement say "whoever distributes this launcher". **Fill both in before giving the launcher to anybody**: the GDPR requires the policy to name who is responsible and how to reach them |
+| `legal.providers` | the policy says to ask the contact which companies host the server and deliver its mail |
 | `localization.defaultLanguage` | **follow the operating system's UI language** |
 | `updates.channel` | `stable`. `beta` is the other one, and anything unrecognised is read as `stable` |
 | `defaultInstallDirectory` | decide from the platform — the right answer on a machine the packager knows nothing about |

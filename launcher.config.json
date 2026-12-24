@@ -18,6 +18,12 @@
     "windowIconPath": null
   },
 
+  "legal": {
+    "operator": null,
+    "contact": null,
+    "providers": null
+  },
+
   "localization": {
     "defaultLanguage": null,
     "supportedLanguages": ["en", "it", "fr"]

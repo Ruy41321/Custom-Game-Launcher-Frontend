@@ -1265,4 +1265,28 @@
   <data name="Publish.NewImageTextHint" xml:space="preserve">
     <value>Facoltativa. Accompagna il prossimo file che aggiungi e puoi cambiarla dopo.</value>
   </data>
+  <data name="Legal.PrivacyPolicy" xml:space="preserve">
+    <value>Informativa sulla privacy</value>
+  </data>
+  <data name="Legal.LicenseAgreement" xml:space="preserve">
+    <value>Condizioni d'uso (EULA)</value>
+  </data>
+  <data name="Legal.Section" xml:space="preserve">
+    <value>Privacy e condizioni</value>
+  </data>
+  <data name="Legal.Accept" xml:space="preserve">
+    <value>Accetto le condizioni d'uso e ho letto l'informativa sulla privacy.</value>
+  </data>
+  <data name="Legal.OperatorUnnamed" xml:space="preserve">
+    <value>chi distribuisce questo launcher e ne gestisce il server</value>
+  </data>
+  <data name="Legal.ContactUnnamed" xml:space="preserve">
+    <value>chi ti ha dato questo launcher</value>
+  </data>
+  <data name="Legal.Providers" xml:space="preserve">
+    <value>Le aziende che ospitano il server e recapitano le sue email: {0}.</value>
+  </data>
+  <data name="Legal.ProvidersUnnamed" xml:space="preserve">
+    <value>Le aziende che ospitano il server e recapitano le sue email. Per sapere quali sono, scrivi al contatto indicato sopra.</value>
+  </data>
 </root>

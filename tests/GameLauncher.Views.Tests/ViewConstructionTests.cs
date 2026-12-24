@@ -39,6 +39,7 @@ public sealed class ViewConstructionTests
         typeof(PublisherProfile),
         typeof(Settings),
         typeof(ChangePassword),
+        typeof(Legal),
         typeof(MainWindow),
     ];
 

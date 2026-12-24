@@ -37,6 +37,20 @@ public sealed class SharedControlTests
         Assert.Equal(expected, CardGrid.ColumnsFor(width, minimum, spacing));
 
     [Fact]
+    public void ALongBulletWrapsInsteadOfLeavingThePage() =>
+        AvaloniaFixture.Run(() =>
+        {
+            MarkdownPresenter page = new() { Markdown = "- " + string.Join(' ', Enumerable.Repeat("word", 80)) };
+
+            page.Measure(new Size(300, double.PositiveInfinity));
+            page.Arrange(new Rect(page.DesiredSize));
+
+            Control text = ((Panel)page.Children[0]).Children[1];
+            Assert.True(text.Bounds.Right <= 300);
+            Assert.True(text.Bounds.Height > 60);
+        });
+
+    [Fact]
     public void ARowIsFilledToItsEnd() =>
         AvaloniaFixture.Run(() =>
         {

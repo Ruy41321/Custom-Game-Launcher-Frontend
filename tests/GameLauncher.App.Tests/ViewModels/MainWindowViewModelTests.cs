@@ -8,6 +8,7 @@ using GameLauncher.Core.Diagnostics;
 using GameLauncher.Core.Downloads;
 using GameLauncher.Core.Installs;
 using GameLauncher.Core.Launching;
+using GameLauncher.Core.Legal;
 using GameLauncher.Core.Localization;
 using GameLauncher.Core.Models;
 using GameLauncher.Core.Platform;
@@ -166,6 +167,7 @@ public sealed class MainWindowViewModelTests
                 errors,
                 _localization),
             new ChangePasswordViewModel(_account, errors, _localization),
+            new LegalViewModel(new LauncherConfiguration(), _localization),
             publishes ? DeveloperPage(errors, runtime) : null);
     }
 
@@ -814,6 +816,37 @@ public sealed class MainWindowViewModelTests
                 page is IAccountScopedPage scoped && shell.Pages.Contains(scoped),
                 property.Name + " is not reset when the account changes");
         }
+    }
+
+    // Somebody reading the conditions is half-way through a form.
+    [Fact]
+    public void ADocumentOpensOverTheFormAndGoingBackFindsItFilledIn()
+    {
+        MainWindowViewModel shell = CreateShell();
+        shell.Login.IsRegistering = true;
+        shell.Login.Email = "luigi@example.com";
+
+        shell.Login.ReadDocumentCommand.Execute(LegalDocumentKind.LicenseAgreement);
+
+        Assert.Same(shell.Legal, shell.CurrentPage);
+        Assert.NotEmpty(shell.Legal.Body);
+
+        Assert.True(shell.HandleBack());
+        Assert.Same(shell.Login, shell.CurrentPage);
+        Assert.True(shell.Login.IsRegistering);
+        Assert.Equal("luigi@example.com", shell.Login.Email);
+    }
+
+    [Fact]
+    public void ADocumentOpenedFromTheSettingsGoesBackToThem()
+    {
+        MainWindowViewModel shell = CreateShell();
+        shell.CurrentPage = shell.Settings;
+
+        shell.Settings.ReadDocumentCommand.Execute(LegalDocumentKind.PrivacyPolicy);
+        shell.Legal.BackCommand.Execute(null);
+
+        Assert.Same(shell.Settings, shell.CurrentPage);
     }
 
     // The phone's shell: a publisher signed in there is a player like any other.

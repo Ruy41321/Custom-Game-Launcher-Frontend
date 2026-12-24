@@ -11,4 +11,8 @@
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="Legal\*.md" LogicalName="Legal.%(Filename)" />
+  </ItemGroup>
+
 </Project>

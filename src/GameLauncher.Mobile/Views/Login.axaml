@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:loc="clr-namespace:GameLauncher.UI.Localization;assembly=GameLauncher.UI"
              xmlns:vm="clr-namespace:GameLauncher.UI.ViewModels;assembly=GameLauncher.UI"
+             xmlns:legal="clr-namespace:GameLauncher.Core.Legal;assembly=GameLauncher.Core"
              xmlns:controls="clr-namespace:GameLauncher.UI.Controls;assembly=GameLauncher.UI"
              xmlns:views="clr-namespace:GameLauncher.Mobile.Views"
              x:Class="GameLauncher.Mobile.Views.Login"
@@ -50,6 +51,11 @@
         </StackPanel>
         <CheckBox Content="{loc:Tr Auth.ShowPassword}" IsChecked="{Binding ShowPassword}" />
 
+        <CheckBox IsChecked="{Binding AcceptsTerms}" IsVisible="{Binding IsRegistering}"
+                  AutomationProperties.Name="{loc:Tr Legal.Accept}">
+          <TextBlock Text="{loc:Tr Legal.Accept}" TextWrapping="Wrap" />
+        </CheckBox>
+
         <TextBlock Classes="error" Text="{Binding ErrorMessage}" IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
         <TextBlock Classes="soft" Text="{Binding InfoMessage}" TextWrapping="Wrap" IsVisible="{Binding InfoMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
@@ -78,6 +84,13 @@
             </MultiBinding>
           </TextBlock.IsVisible>
         </TextBlock>
+
+        <StackPanel>
+          <Button Classes="link" Content="{loc:Tr Legal.LicenseAgreement}" Command="{Binding ReadDocumentCommand}"
+                  CommandParameter="{x:Static legal:LegalDocumentKind.LicenseAgreement}" />
+          <Button Classes="link" Content="{loc:Tr Legal.PrivacyPolicy}" Command="{Binding ReadDocumentCommand}"
+                  CommandParameter="{x:Static legal:LegalDocumentKind.PrivacyPolicy}" />
+        </StackPanel>
       </StackPanel>
     </ScrollViewer>
   </Panel>

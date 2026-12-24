@@ -1,0 +1,26 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:GameLauncher.UI.Localization;assembly=GameLauncher.UI"
+             xmlns:vm="clr-namespace:GameLauncher.UI.ViewModels;assembly=GameLauncher.UI"
+             xmlns:controls="clr-namespace:GameLauncher.UI.Controls;assembly=GameLauncher.UI"
+             x:Class="GameLauncher.Mobile.Views.Legal"
+             x:Name="Page"
+             x:DataType="vm:LegalViewModel">
+
+  <ScrollViewer>
+    <Grid Margin="20,16,20,28">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" MaxWidth="760" />
+      </Grid.ColumnDefinitions>
+      <StackPanel Spacing="18">
+        <Button Classes="round" HorizontalAlignment="Left" Command="{Binding BackCommand}"
+                AutomationProperties.Name="{loc:Tr Detail.Back}">
+          <controls:Icon Kind="Back" />
+        </Button>
+        <TextBlock Classes="page" Text="{Binding Title}" TextWrapping="Wrap" />
+        <controls:MarkdownPresenter Markdown="{Binding Body}" />
+      </StackPanel>
+    </Grid>
+  </ScrollViewer>
+
+</UserControl>

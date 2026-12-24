@@ -1265,4 +1265,28 @@
   <data name="Publish.NewImageTextHint" xml:space="preserve">
     <value>Optional. It goes with the next file you add, and you can change it afterwards.</value>
   </data>
+  <data name="Legal.PrivacyPolicy" xml:space="preserve">
+    <value>Privacy policy</value>
+  </data>
+  <data name="Legal.LicenseAgreement" xml:space="preserve">
+    <value>Licence agreement</value>
+  </data>
+  <data name="Legal.Section" xml:space="preserve">
+    <value>Privacy and conditions</value>
+  </data>
+  <data name="Legal.Accept" xml:space="preserve">
+    <value>I accept the licence agreement and I have read the privacy policy.</value>
+  </data>
+  <data name="Legal.OperatorUnnamed" xml:space="preserve">
+    <value>whoever distributes this launcher and runs its server</value>
+  </data>
+  <data name="Legal.ContactUnnamed" xml:space="preserve">
+    <value>whoever gave you this launcher</value>
+  </data>
+  <data name="Legal.Providers" xml:space="preserve">
+    <value>The companies that host the server and deliver its emails: {0}.</value>
+  </data>
+  <data name="Legal.ProvidersUnnamed" xml:space="preserve">
+    <value>The companies that host the server and deliver its emails. To know which ones, write to the contact above.</value>
+  </data>
 </root>

@@ -6,6 +6,7 @@ using GameLauncher.Core.Authentication;
 using GameLauncher.Core.Configuration;
 using GameLauncher.Core.Diagnostics;
 using GameLauncher.Core.Downloads;
+using GameLauncher.Core.Legal;
 using GameLauncher.Core.Localization;
 using GameLauncher.Core.Models;
 using GameLauncher.Core.Updates;
@@ -45,6 +46,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     private readonly IApplicationShutdown _shutdown;
     private readonly IApiErrorPresenter _errors;
     private readonly IServerCapabilityProvider _capabilities;
+
+    private ViewModelBase _documentOpenedFrom;
 
     /// <summary>
     /// Whose data is on the pages. Compared rather than the event trusted: the session changes
@@ -142,6 +145,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         GameDetailViewModel gameDetail,
         SettingsViewModel settings,
         ChangePasswordViewModel changePassword,
+        LegalViewModel legal,
         PublisherDashboard? developer = null)
     {
         _localization = localization;
@@ -165,7 +169,9 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         Developer = developer;
         Settings = settings;
         ChangePassword = changePassword;
+        Legal = legal;
         _currentPage = login;
+        _documentOpenedFrom = login;
 
         AppName = configuration.AppName;
         Languages = localization.AvailableLanguages;
@@ -180,7 +186,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         Pages =
         [
             Login, Explore, Publishers, PublisherPage, Library, GameDetail, Settings,
-            ChangePassword,
+            ChangePassword, Legal,
             .. Developer is null ? Array.Empty<IAccountScopedPage>() : [Developer],
         ];
 
@@ -195,6 +201,11 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         // forced, and then the library is where somebody was on their way to anyway.
         ChangePassword.Changed += (_, _) => ShowLibraryCommand.Execute(null);
         ChangePassword.Cancelled += (_, _) => ShowLibraryCommand.Execute(null);
+
+        Login.DocumentRequested += (_, kind) => ShowDocument(kind, Login);
+        Settings.DocumentRequested += (_, kind) => ShowDocument(kind, Settings);
+        Legal.BackRequested += (_, _) => CurrentPage = _documentOpenedFrom;
+
         Explore.GameSelected += async (_, idOrSlug) => await ShowGameAsync(idOrSlug).ConfigureAwait(true);
         Library.GameSelected += async (_, idOrSlug) => await ShowGameAsync(idOrSlug).ConfigureAwait(true);
 
@@ -267,6 +278,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     public SettingsViewModel Settings { get; }
 
     public ChangePasswordViewModel ChangePassword { get; }
+
+    public LegalViewModel Legal { get; }
 
     public bool IsSignedIn => _authentication.IsAuthenticated;
 
@@ -594,6 +607,17 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         await Settings.LoadAsync(cancellationToken).ConfigureAwait(true);
     }
 
+    /// <summary>
+    /// A document over the page that asked for it. Going back shows that page as it was, because
+    /// somebody half-way through registering has a form filled in.
+    /// </summary>
+    private void ShowDocument(LegalDocumentKind kind, ViewModelBase from)
+    {
+        _documentOpenedFrom = from;
+        Legal.Show(kind);
+        CurrentPage = Legal;
+    }
+
     [RelayCommand]
     private async Task SignOutAsync(CancellationToken cancellationToken)
     {
@@ -716,6 +740,10 @@ public sealed partial class MainWindowViewModel : ViewModelBase
 
             case ChangePasswordViewModel when ChangePassword.CanCancel:
                 ChangePassword.CancelCommand.Execute(null);
+                return true;
+
+            case LegalViewModel:
+                Legal.BackCommand.Execute(null);
                 return true;
 
             case ExploreViewModel or PublishersViewModel or SettingsViewModel:

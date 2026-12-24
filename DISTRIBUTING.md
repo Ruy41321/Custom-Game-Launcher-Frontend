@@ -431,6 +431,7 @@ git clone https://github.com/Ruy41321/Custom-Game-Launcher-Frontend && cd Custom
   "serviceRegistry": { "url": null, "serviceKey": "game-launcher-api", "environment": "production" },
   "theme": { "variant": "dark", "accentColor": "#7C5CFF" },
   "branding": { "logoPath": "assets/logo.png", "windowIconPath": "assets/icon.ico" },
+  "legal": { "operator": "Example Studio", "contact": "privacy@example.com", "providers": "Example Hosting" },
   "localization": { "defaultLanguage": null, "supportedLanguages": ["en", "it", "fr"] },
   "updates": { "channel": "stable" },
   "defaultInstallDirectory": null
@@ -490,6 +491,10 @@ that prefix names the P-256 curve rather than your key. It is a useful thing to 
 a string that starts differently, or is not 124 long, did not survive the copy.
 
 ### 3.3 Logo and icon
+
+`legal` names who answers for the launcher in its privacy policy and licence agreement, which are in
+`src/GameLauncher.Core/Legal/`. They describe the server of this project with its standard settings:
+read them, and change them if yours keeps something else or for longer. They are not legal advice.
 
 Drop your files where `branding` points. Anything missing simply is not shown — a path that does
 not resolve is answered with no logo rather than with a launcher that will not open, so a typo

@@ -34,6 +34,7 @@ public sealed class MobileViewTests
         typeof(GameDetail),
         typeof(Settings),
         typeof(ChangePassword),
+        typeof(Legal),
         typeof(MobileShell),
     ];
 
@@ -94,7 +95,7 @@ public sealed class MobileViewTests
         ViewModelBase[] pages =
         [
             shell.Login, shell.Library, shell.Explore, shell.Publishers, shell.PublisherPage,
-            shell.GameDetail, shell.Settings, shell.ChangePassword,
+            shell.GameDetail, shell.Settings, shell.ChangePassword, shell.Legal,
         ];
         foreach (ViewModelBase page in pages)
         {

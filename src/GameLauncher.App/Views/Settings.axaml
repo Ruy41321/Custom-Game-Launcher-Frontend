@@ -5,6 +5,7 @@
              xmlns:loc="clr-namespace:GameLauncher.UI.Localization;assembly=GameLauncher.UI"
              xmlns:controls="clr-namespace:GameLauncher.UI.Controls;assembly=GameLauncher.UI"
              xmlns:vm="clr-namespace:GameLauncher.UI.ViewModels;assembly=GameLauncher.UI"
+             xmlns:legal="clr-namespace:GameLauncher.Core.Legal;assembly=GameLauncher.Core"
              mc:Ignorable="d"
              x:Class="GameLauncher.App.Views.Settings"
              x:Name="Page"
@@ -64,6 +65,18 @@
           <CheckBox Content="{loc:Tr Settings.SendCrashReports}" IsChecked="{Binding SendCrashReports}" />
           <TextBlock Classes="muted" Text="{loc:Tr Settings.SendCrashReportsExplain}" FontSize="13"
                      TextWrapping="Wrap" />
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card" Padding="24">
+        <StackPanel Spacing="12">
+          <TextBlock Classes="section" FontSize="18" Text="{loc:Tr Legal.Section}" />
+          <WrapPanel ItemSpacing="10" LineSpacing="10">
+            <Button Height="40" Content="{loc:Tr Legal.LicenseAgreement}" Command="{Binding ReadDocumentCommand}"
+                    CommandParameter="{x:Static legal:LegalDocumentKind.LicenseAgreement}" />
+            <Button Height="40" Content="{loc:Tr Legal.PrivacyPolicy}" Command="{Binding ReadDocumentCommand}"
+                    CommandParameter="{x:Static legal:LegalDocumentKind.PrivacyPolicy}" />
+          </WrapPanel>
         </StackPanel>
       </Border>
 

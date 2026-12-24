@@ -25,6 +25,8 @@ public sealed record LauncherConfiguration
 
     public BrandingConfiguration Branding { get; init; } = new();
 
+    public LegalConfiguration Legal { get; init; } = new();
+
     public LocalizationConfiguration Localization { get; init; } = new();
 
     public UpdateConfiguration Updates { get; init; } = new();
@@ -155,6 +157,22 @@ public sealed record BrandingConfiguration
     public string? LogoPath { get; init; }
 
     public string? WindowIconPath { get; init; }
+}
+
+/// <summary>
+/// Who answers for this launcher and its server, as the privacy policy and the licence agreement
+/// name them. Whoever distributes the launcher to other people has to fill the first two in.
+/// </summary>
+public sealed record LegalConfiguration
+{
+    /// <summary>The person or organisation responsible for the data.</summary>
+    public string? Operator { get; init; }
+
+    /// <summary>Where somebody writes about their data, usually an email address.</summary>
+    public string? Contact { get; init; }
+
+    /// <summary>The companies that host the server and deliver its mail.</summary>
+    public string? Providers { get; init; }
 }
 
 public sealed record UpdateConfiguration
