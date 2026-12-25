@@ -1520,6 +1520,9 @@
   <data name="Tags.PublishHint" xml:space="preserve">
     <value>They say what kind of game this is, and people filter Explore and their library by them.</value>
   </data>
+  <data name="Explore.SeeGame" xml:space="preserve">
+    <value>See the game</value>
+  </data>
   <data name="Explore.Featured" xml:space="preserve">
     <value>Featured</value>
   </data>

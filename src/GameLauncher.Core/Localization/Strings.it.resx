@@ -1520,6 +1520,9 @@
   <data name="Tags.PublishHint" xml:space="preserve">
     <value>Dicono che tipo di gioco è: chi cerca le usa per filtrare Esplora e la libreria.</value>
   </data>
+  <data name="Explore.SeeGame" xml:space="preserve">
+    <value>Vai al gioco</value>
+  </data>
   <data name="Explore.Featured" xml:space="preserve">
     <value>In primo piano</value>
   </data>

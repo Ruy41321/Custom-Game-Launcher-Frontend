@@ -1520,6 +1520,9 @@
   <data name="Tags.PublishHint" xml:space="preserve">
     <value>Elles disent de quel type de jeu il s'agit, et servent à filtrer Explorer et la bibliothèque.</value>
   </data>
+  <data name="Explore.SeeGame" xml:space="preserve">
+    <value>Voir le jeu</value>
+  </data>
   <data name="Explore.Featured" xml:space="preserve">
     <value>À la une</value>
   </data>
