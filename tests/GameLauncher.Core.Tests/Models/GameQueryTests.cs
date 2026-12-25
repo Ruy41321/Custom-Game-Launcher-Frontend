@@ -33,6 +33,7 @@ public sealed class GameQueryTests
     [Theory]
     [InlineData(GameSort.Title, "sort=title")]
     [InlineData(GameSort.Recent, "sort=recent")]
+    [InlineData(GameSort.Popular, "sort=popular")]
     public void ANonDefaultSortIsNamedOnTheWire(GameSort sort, string expected)
     {
         Assert.Equal(expected, new GameQuery { Sort = sort }.ToQueryString());

@@ -11,6 +11,7 @@ public enum GameSort
     ReleaseDate,
     Title,
     Recent,
+    Popular,
 }
 
 /// <summary>
@@ -72,7 +73,12 @@ public sealed record GameQuery
 
         if (Sort != GameSort.ReleaseDate)
         {
-            parameters.Add("sort=" + (Sort == GameSort.Title ? "title" : "recent"));
+            parameters.Add("sort=" + Sort switch
+            {
+                GameSort.Title => "title",
+                GameSort.Popular => "popular",
+                _ => "recent",
+            });
         }
 
         if (Category != CategoryFilter.Unspecified)

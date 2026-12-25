@@ -332,6 +332,9 @@
   <data name="Explore.Results" xml:space="preserve">
     <value>{0} of {1}</value>
   </data>
+  <data name="Explore.Sort.Popular" xml:space="preserve">
+    <value>Most installed</value>
+  </data>
   <data name="Explore.Sort.ReleaseDate" xml:space="preserve">
     <value>Release date</value>
   </data>

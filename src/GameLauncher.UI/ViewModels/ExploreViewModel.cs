@@ -143,6 +143,7 @@ public sealed partial class ExploreViewModel
 
         SortOptions =
         [
+            new SortOption(GameSort.Popular, "Explore.Sort.Popular", localization),
             new SortOption(GameSort.ReleaseDate, "Explore.Sort.ReleaseDate", localization),
             new SortOption(GameSort.Title, "Explore.Sort.Title", localization),
             new SortOption(GameSort.Recent, "Explore.Sort.Recent", localization),

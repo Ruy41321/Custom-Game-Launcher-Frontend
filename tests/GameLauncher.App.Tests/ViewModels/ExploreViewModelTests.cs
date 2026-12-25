@@ -637,11 +637,11 @@ public sealed class ExploreViewModelTests
             _platform,
             _clock);
 
-        Assert.Equal("Release date", model.SortOptions[0].Name);
+        Assert.Equal("Most installed", model.SortOptions[0].Name);
 
         localization.TrySetLanguage("it");
 
-        Assert.Equal("Data di uscita", model.SortOptions[0].Name);
+        Assert.Equal("Più installati", model.SortOptions[0].Name);
     }
 
     [Fact]
