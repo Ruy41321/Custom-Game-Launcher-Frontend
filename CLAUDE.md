@@ -1510,7 +1510,9 @@ is the backend's D72-D74.
 - ✅ The examples of the guide, run as they are written
 - ✅ The token page and the replacement in the real window, in English and Italian
 - ⬜ Not with a real AI client: the protocol was driven by a script
-- ⬜ Not with a real APK through `gldev`, not on Linux, and the token page not looked at in French
+- ✅ The packaged `gldev` in a bare Ubuntu container: a draft, a release, a deletion, and the tools over MCP
+- ⬜ Not with a real APK through `gldev`, no launcher window on Linux, and the token page not looked at in
+  French
 - ⬜ No packaged download of `gldev`: it is built by hand
 
 ### Next up
