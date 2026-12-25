@@ -80,6 +80,7 @@ public sealed class BuildPublisher(
                 Platform = request.Platform,
                 Architecture = request.Architecture,
                 Name = request.Name,
+                Replace = request.Replace ? true : null,
             },
             cancellationToken).ConfigureAwait(false)).Id;
 

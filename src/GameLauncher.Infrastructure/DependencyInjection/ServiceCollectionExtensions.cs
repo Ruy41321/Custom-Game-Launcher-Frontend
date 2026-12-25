@@ -80,10 +80,44 @@ public static class ServiceCollectionExtensions
         return services;
     }
 
+    /// <summary>
+    /// Publishing and nothing else, for a tool with no window and no session: the same clients
+    /// and the same upload the launcher uses. The caller registers an
+    /// <see cref="IAccessTokenSource"/>.
+    /// </summary>
+    public static IServiceCollection AddPublishingTools(
+        this IServiceCollection services, string apiBaseUrl)
+    {
+        services.AddSingleton(new LauncherConfiguration { ApiBaseUrl = apiBaseUrl });
+        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<IServerReachability>(provider =>
+            new ServerReachability(provider.GetRequiredService<TimeProvider>()));
+        services.AddTransient<ReachabilityHandler>();
+        services.AddTransient<BearerTokenHandler>();
+        services.ConfigureHttpClientDefaults(builder => builder.ConfigurePrimaryHttpMessageHandler(
+            () => new SocketsHttpHandler { ConnectTimeout = ConnectTimeout }));
+
+        services.AddHttpClient<ICapabilitiesApi, CapabilitiesApiClient>(ConfigureClient)
+            .AddHttpMessageHandler<ReachabilityHandler>();
+        services.AddSingleton<IServerCapabilityProvider, CachedServerCapabilityProvider>();
+        services.AddHttpClient<ICatalogApi, CatalogApiClient>(ConfigureClient)
+            .AddHttpMessageHandler<ReachabilityHandler>()
+            .AddHttpMessageHandler<BearerTokenHandler>();
+        services.AddHttpClient<IPublisherApi, PublisherApiClient>(ConfigureClient)
+            .AddHttpMessageHandler<ReachabilityHandler>()
+            .AddHttpMessageHandler<BearerTokenHandler>();
+
+        return services.AddPublishing();
+    }
+
     /// <summary>Uploading a build, artwork and a devlog. Desktop only.</summary>
     private static IServiceCollection AddPublishing(this IServiceCollection services)
     {
         services.AddHttpClient<IPublishingApi, PublishingApiClient>(ConfigureClient)
+            .AddHttpMessageHandler<ReachabilityHandler>()
+            .AddHttpMessageHandler<BearerTokenHandler>();
+
+        services.AddHttpClient<IDeveloperTokenApi, DeveloperTokenApiClient>(ConfigureClient)
             .AddHttpMessageHandler<ReachabilityHandler>()
             .AddHttpMessageHandler<BearerTokenHandler>();
 
@@ -182,6 +216,8 @@ public static class ServiceCollectionExtensions
             () => new SocketsHttpHandler { ConnectTimeout = ConnectTimeout }));
 
         services.AddSingleton<IAccountService, AccountService>();
+        services.AddSingleton<IAccessTokenSource>(provider =>
+            provider.GetRequiredService<IAuthenticationService>());
         services.AddTransient<BearerTokenHandler>();
 
         // The auth client deliberately carries no bearer token: refreshing has to work exactly

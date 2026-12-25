@@ -97,6 +97,12 @@ public sealed record CreateBuildRequest
     /// that says which of four otherwise identical rows came out of which directory.
     /// </summary>
     public string? Name { get; init; }
+
+    /// <summary>
+    /// Take the place of the finished build for this platform, when this one is finished. Null,
+    /// and so not sent, for an ordinary build.
+    /// </summary>
+    public bool? Replace { get; init; }
 }
 
 /// <summary>A blob the publisher is offering: its content address and how big it is.</summary>

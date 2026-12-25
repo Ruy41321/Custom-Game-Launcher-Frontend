@@ -1,4 +1,4 @@
-Ultimo aggiornamento: 24 dicembre 2026
+Ultimo aggiornamento: 25 dicembre 2026
 
 Questa pagina spiega che cosa sa di te {app}, perché, e che cosa puoi fare.
 
@@ -10,6 +10,7 @@ Il titolare del trattamento è {operator}. Per qualsiasi cosa riguardi i tuoi da
 
 - **Il tuo account**: indirizzo email, nome visualizzato, password (conservata solo come impronta, da cui non si può risalire alla password), data di registrazione e ultimo accesso. Servono a darti un account.
 - **Le tue sessioni**: per ogni accesso, l'indirizzo IP e il nome e la versione del programma usato. Servono a mantenerti collegato e ad accorgersi di sessioni rubate.
+- **I tuoi token sviluppatore**, se ne crei: il nome che gli dai, che cosa possono fare e su quali prodotti, quando scadono e quando sono stati usati l'ultima volta. Il token vero e proprio è conservato solo come hash.
 - **La tua libreria**: i prodotti che hai aggiunto, e quando.
 - **I tuoi download**: quale prodotto e versione, quando, e quanto era grande. Servono a fornire il download e a contare quanti ce ne sono stati.
 - **Quello che pubblichi**, se pubblichi: prodotti, file, immagini, video, post del devlog e il tuo profilo pubblico. Il nome visualizzato e il profilo sono visibili agli altri utenti.
@@ -39,6 +40,7 @@ I giochi e i programmi che installi sono fatti dai loro autori. Che cosa raccolg
 
 - Account, libreria e download collegati a te: finché non elimini l'account.
 - Dati delle sessioni: 30 giorni dall'ultima volta che la sessione è stata usata.
+- Token sviluppatore: 30 giorni dopo la scadenza o la revoca.
 - Rapporti di crash: 30 giorni.
 - Registri del server: 30 giorni quelli con l'indirizzo IP completo. Gli altri vengono sovrascritti quando raggiungono una dimensione massima.
 - Registro di amministrazione: finché esiste il servizio. Dopo l'eliminazione dell'account non mostra più il tuo nome né la tua email.
@@ -49,7 +51,7 @@ Le impostazioni, l'elenco di ciò che è installato, una copia della tua libreri
 
 ## Eliminare l'account
 
-Puoi farlo da solo, nelle Impostazioni. È immediato e non si può annullare. Nome, email, password, sessioni, libreria e profilo pubblico vengono cancellati, e i download passati non sono più collegati a te. Se scrivi un motivo, quello viene conservato.
+Puoi farlo da solo, nelle Impostazioni. È immediato e non si può annullare. Nome, email, password, sessioni, token sviluppatore, libreria e profilo pubblico vengono cancellati, e i download passati non sono più collegati a te. Se scrivi un motivo, quello viene conservato.
 
 Quello che hai pubblicato **resta online** senza il tuo nome, così chi lo ha installato può ancora aggiornarlo. Se vuoi che sparisca, eliminalo prima dell'account.
 

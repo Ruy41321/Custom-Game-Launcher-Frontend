@@ -1,4 +1,4 @@
-Dernière mise à jour : 24 décembre 2026
+Dernière mise à jour : 25 décembre 2026
 
 Cette page dit ce que {app} sait de vous, pourquoi, et ce que vous pouvez y faire.
 
@@ -10,6 +10,7 @@ Le responsable du traitement est {operator}. Pour tout ce qui concerne vos donn�
 
 - **Votre compte** : adresse e-mail, nom affiché, mot de passe (conservé uniquement sous une forme hachée, qui ne permet pas de le retrouver), date d'inscription et dernière connexion. Nécessaires pour vous donner un compte.
 - **Vos sessions** : à chaque connexion, l'adresse IP ainsi que le nom et la version du programme utilisé. Nécessaires pour vous garder connecté et repérer les sessions volées.
+- **Vos jetons de développeur**, si vous en créez : le nom que vous leur donnez, ce qu'ils peuvent faire et sur quels produits, leur date d'expiration et leur dernière utilisation. Le jeton lui-même n'est conservé que sous forme de hash.
 - **Votre bibliothèque** : les produits que vous avez ajoutés, et quand.
 - **Vos téléchargements** : quel produit et quelle version, quand, et quelle taille. Nécessaires pour fournir le téléchargement et compter combien il y en a eu.
 - **Ce que vous publiez**, si vous publiez : produits, fichiers, images, vidéos, articles du devlog et votre profil public. Votre nom affiché et votre profil sont visibles des autres utilisateurs.
@@ -39,6 +40,7 @@ Les jeux et programmes que vous installez sont faits par leurs éditeurs. Ce qu'
 
 - Compte, bibliothèque et téléchargements liés à vous : jusqu'à la suppression du compte.
 - Données de session : 30 jours après la dernière utilisation de la session.
+- Jetons de développeur : 30 jours après leur expiration ou leur révocation.
 - Rapports de plantage : 30 jours.
 - Journaux du serveur : 30 jours pour ceux qui contiennent l'adresse IP complète. Les autres sont écrasés quand ils atteignent une taille maximale.
 - Registre d'administration : tant que le service existe. Après la suppression du compte, il n'affiche plus ni votre nom ni votre adresse e-mail.
@@ -49,7 +51,7 @@ Les paramètres, la liste de ce qui est installé, une copie de votre bibliothè
 
 ## Supprimer votre compte
 
-Vous pouvez le faire vous-même, dans les Paramètres. C'est immédiat et irréversible. Nom, adresse e-mail, mot de passe, sessions, bibliothèque et profil public sont effacés, et les téléchargements passés ne sont plus liés à vous. Si vous écrivez une raison, elle est conservée.
+Vous pouvez le faire vous-même, dans les Paramètres. C'est immédiat et irréversible. Nom, adresse e-mail, mot de passe, sessions, jetons de développeur, bibliothèque et profil public sont effacés, et les téléchargements passés ne sont plus liés à vous. Si vous écrivez une raison, elle est conservée.
 
 Ce que vous avez publié **reste en ligne** sans votre nom, pour que ceux qui l'ont installé puissent encore le mettre à jour. Si vous voulez qu'il disparaisse, supprimez-le avant le compte.
 

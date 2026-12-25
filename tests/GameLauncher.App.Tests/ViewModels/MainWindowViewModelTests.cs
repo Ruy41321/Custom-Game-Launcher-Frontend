@@ -219,6 +219,8 @@ public sealed class MainWindowViewModelTests
                 _localization,
                 Substitute.For<IFilePicker>(),
                 _images),
+            new DeveloperTokensViewModel(
+                Substitute.For<IDeveloperTokenApi>(), capabilities, errors, _localization),
             _images);
     }
 

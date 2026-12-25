@@ -15,6 +15,12 @@ public sealed record PublishRequest
     /// </summary>
     public string? UnfinishedBuildId { get; init; }
 
+    /// <summary>
+    /// Replace the finished build for this platform. The old one stays until the new one is
+    /// complete, so an upload that fails takes nothing away.
+    /// </summary>
+    public bool Replace { get; init; }
+
     public required GamePlatform Platform { get; init; }
 
     public BuildArchitecture Architecture { get; init; } = BuildArchitecture.X64;

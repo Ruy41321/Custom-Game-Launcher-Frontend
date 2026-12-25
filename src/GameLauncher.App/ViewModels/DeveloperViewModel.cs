@@ -139,6 +139,7 @@ public sealed partial class DeveloperViewModel : PublisherDashboard
         GameMediaViewModel artwork,
         GameDevlogViewModel devlog,
         ProfileEditorViewModel profile,
+        DeveloperTokensViewModel tokens,
         IImageProvider images)
     {
         _images = images;
@@ -158,6 +159,7 @@ public sealed partial class DeveloperViewModel : PublisherDashboard
         Artwork = artwork;
         Devlog = devlog;
         Profile = profile;
+        Tokens = tokens;
 
         // The editor is the one child that can change what the list above shows, so the list
         // hears about a save rather than being reloaded wholesale for a title edit.
@@ -200,6 +202,38 @@ public sealed partial class DeveloperViewModel : PublisherDashboard
     public GameDevlogViewModel Devlog { get; }
 
     public ProfileEditorViewModel Profile { get; }
+
+    public DeveloperTokensViewModel Tokens { get; }
+
+    /// <summary>The tokens take the page's place, as the profile does.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowGame))]
+    [NotifyPropertyChangedFor(nameof(ShowSelectGame))]
+    private bool _isTokensOpen;
+
+    /// <summary>Whether the server has developer tokens.</summary>
+    [ObservableProperty]
+    private bool _canManageTokens;
+
+    /// <summary>Whether the server can put a build in the place of another.</summary>
+    [ObservableProperty]
+    private bool _canReplaceBuilds;
+
+    /// <summary>Asked for each time: it is never what the form starts from.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanPublish))]
+    [NotifyPropertyChangedFor(nameof(IsReplacing))]
+    [NotifyPropertyChangedFor(nameof(IsAdding))]
+    private bool _replaceBuild;
+
+    public bool CanReplaceHere => CanReplaceBuilds && IsPlatformTaken;
+
+    public bool MustChooseElsewhere => !CanReplaceBuilds && IsPlatformTaken;
+
+    public bool IsReplacing => CanReplaceHere && ReplaceBuild;
+
+    /// <summary>What the button says when it neither makes a version nor replaces a build.</summary>
+    public bool IsAdding => !IsNewVersion && !IsReplacing;
 
     /// <summary>The profile takes the place of the selected game, which stays selected.</summary>
     [ObservableProperty]
@@ -257,7 +291,7 @@ public sealed partial class DeveloperViewModel : PublisherDashboard
 
     /// <summary>A version holds one build for each platform and architecture.</summary>
     public bool IsPlatformTaken =>
-        BuildInTheWay is { Status: not BuildStatus.Uploading };
+        BuildsInTheWay.Any(build => build.Status != BuildStatus.Uploading);
 
     /// <summary>A version that is already out is not offered the choice of coming out.</summary>
     public bool CanChooseWhenVisible => IsNewVersion || SelectedVersion is { Published: false };
@@ -265,14 +299,17 @@ public sealed partial class DeveloperViewModel : PublisherDashboard
     private BuildArchitecture TargetArchitecture =>
         IsAndroidBuild ? BuildArchitecture.Arm64 : Architecture;
 
-    private GameBuild? BuildInTheWay => IsNewVersion || SelectedVersion is not { } version
-        ? null
-        : version.Builds.FirstOrDefault(build =>
+    /// <summary>One, or two while a replacement is not finished.</summary>
+    private IEnumerable<GameBuild> BuildsInTheWay => IsNewVersion || SelectedVersion is not { } version
+        ? []
+        : version.Builds.Where(build =>
             build.Platform == BuildPlatform && build.Architecture == TargetArchitecture);
 
-    public bool ShowGame => Selected is not null && !IsProfileOpen && !IsCreatingGame;
+    public bool ShowGame => Selected is not null && !HasSomethingElseOpen;
 
-    public bool ShowSelectGame => Selected is null && !IsProfileOpen && !IsCreatingGame;
+    public bool ShowSelectGame => Selected is null && !HasSomethingElseOpen;
+
+    private bool HasSomethingElseOpen => IsProfileOpen || IsTokensOpen || IsCreatingGame;
 
     public ObservableCollection<Game> Games { get; } = [];
 
@@ -325,7 +362,7 @@ public sealed partial class DeveloperViewModel : PublisherDashboard
         && !IsBusy
         && TargetSemver.Length > 0
         && !IsVersionTaken
-        && !IsPlatformTaken
+        && (!IsPlatformTaken || IsReplacing)
         && (IsAndroidBuild
             ? Apk is not null
             : BuildDirectory.Trim().Length > 0 && Entrypoint.Trim().Length > 0);
@@ -397,6 +434,8 @@ public sealed partial class DeveloperViewModel : PublisherDashboard
                 .ConfigureAwait(true);
 
             CanEditProfile = server.Publishers.Supported;
+            CanManageTokens = server.DeveloperTokens.Supported;
+            CanReplaceBuilds = server.Builds.Replace;
             CanChooseCategory = server.Catalog.SupportsOther;
             Editor.CanChooseCategory = CanChooseCategory;
             NewGameTags.Offer(server.Catalog.Tags, server.Catalog.MaxTagsPerGame);
@@ -463,15 +502,14 @@ public sealed partial class DeveloperViewModel : PublisherDashboard
             return;
         }
 
-        IsProfileOpen = false;
-        IsCreatingGame = false;
+        CloseOthers();
         SelectedGame = Games.FirstOrDefault(game => game.Id == product.Game.Id);
     }
 
     [RelayCommand]
     private void StartGame()
     {
-        IsProfileOpen = false;
+        CloseOthers();
         IsCreatingGame = true;
     }
 
@@ -486,10 +524,42 @@ public sealed partial class DeveloperViewModel : PublisherDashboard
         IsNewVersion = false;
     }
 
+    /// <summary>Points the form at one build of the list, to upload another in its place.</summary>
+    [RelayCommand]
+    private void StartReplacing(GameBuild build)
+    {
+        if (VersionRowFor(build.VersionId) is not { } row)
+        {
+            return;
+        }
+
+        AddBuildTo(row);
+        BuildPlatform = build.Platform;
+        Architecture = build.Architecture;
+        ReplaceBuild = true;
+    }
+
+    private void CloseOthers()
+    {
+        IsProfileOpen = false;
+        IsTokensOpen = false;
+        IsCreatingGame = false;
+        // Nobody left it on screen to find it there later.
+        Tokens.ForgetSecretCommand.Execute(null);
+    }
+
+    [RelayCommand]
+    private async Task OpenTokensAsync(CancellationToken cancellationToken)
+    {
+        CloseOthers();
+        IsTokensOpen = true;
+        await Tokens.LoadAsync(Games, SelectedGame, cancellationToken).ConfigureAwait(true);
+    }
+
     [RelayCommand]
     private async Task OpenProfileAsync(CancellationToken cancellationToken)
     {
-        IsCreatingGame = false;
+        CloseOthers();
         IsProfileOpen = true;
         await Profile.LoadAsync(cancellationToken).ConfigureAwait(true);
     }
@@ -605,7 +675,11 @@ public sealed partial class DeveloperViewModel : PublisherDashboard
         }
 
         string gameId = Selected.Game.Id;
-        string? unfinishedBuildId = BuildInTheWay?.Id;
+        bool replacing = IsReplacing;
+        // An unfinished replacement is found again by the server.
+        string? unfinishedBuildId = replacing
+            ? null
+            : BuildsInTheWay.FirstOrDefault(build => build.Status == BuildStatus.Uploading)?.Id;
         ErrorMessage = null;
         StatusMessage = null;
         Progress = new PublishProgress { Phase = PublishPhase.Packaging };
@@ -625,6 +699,7 @@ public sealed partial class DeveloperViewModel : PublisherDashboard
                     GameIdOrSlug = gameId,
                     VersionId = version.Id,
                     UnfinishedBuildId = unfinishedBuildId,
+                    Replace = replacing,
                     Platform = BuildPlatform,
                     Architecture = TargetArchitecture,
                     Name = BuildName.Trim(),
@@ -653,10 +728,13 @@ public sealed partial class DeveloperViewModel : PublisherDashboard
 
             if (IsShowing(gameId))
             {
-                GameBuild? unfinished = Builds.FirstOrDefault(build => build.Id == result.Build.Id);
-                if (unfinished is not null)
+                // The unfinished one this has completed, and the one whose place it has taken.
+                foreach (GameBuild gone in BuildsOf(version.Id).Where(build =>
+                    build.Id == result.Build.Id
+                    || (build.Platform == result.Build.Platform
+                        && build.Architecture == result.Build.Architecture)))
                 {
-                    Builds.Remove(unfinished);
+                    Builds.Remove(gone);
                 }
 
                 Builds.Insert(0, result.Build);
@@ -938,8 +1016,7 @@ public sealed partial class DeveloperViewModel : PublisherDashboard
     partial void OnSelectedGameChanged(Game? value)
     {
         // Choosing a game is asking to see it, and the profile is standing in its place.
-        IsProfileOpen = false;
-        IsCreatingGame = false;
+        CloseOthers();
 
         MarkSelectedProduct();
         OnPropertyChanged(nameof(CanOpenGamePage));
@@ -1173,9 +1250,10 @@ public sealed partial class DeveloperViewModel : PublisherDashboard
     /// </summary>
     public override void ResetForAccountChange()
     {
-        IsProfileOpen = false;
-        IsCreatingGame = false;
+        CloseOthers();
         Profile.Clear();
+        Tokens.Clear();
+        ReplaceBuild = false;
         NewGameIsOther = false;
         NewGameTags.Clear();
         _publishCancellation?.Cancel();
@@ -1293,21 +1371,28 @@ public sealed partial class DeveloperViewModel : PublisherDashboard
 
     partial void OnProgressChanged(PublishProgress? value) => RaiseDerived();
 
-    partial void OnSelectedVersionChanged(VersionRowViewModel? value) => RaiseDerived();
+    partial void OnSelectedVersionChanged(VersionRowViewModel? value) => OnTargetChanged();
 
     partial void OnNewGameTitleChanged(string value) => OnPropertyChanged(nameof(CanCreateGame));
 
     partial void OnNewVersionSemverChanged(string value) => RaiseDerived();
 
-    partial void OnIsNewVersionChanged(bool value) => RaiseDerived();
+    partial void OnIsNewVersionChanged(bool value) => OnTargetChanged();
 
-    partial void OnArchitectureChanged(BuildArchitecture value) => RaiseDerived();
+    partial void OnArchitectureChanged(BuildArchitecture value) => OnTargetChanged();
+
+    /// <summary>A yes to replacing one build is not a yes to replacing another.</summary>
+    private void OnTargetChanged()
+    {
+        ReplaceBuild = false;
+        RaiseDerived();
+    }
 
     partial void OnBuildDirectoryChanged(string value) => OnPropertyChanged(nameof(CanPublish));
 
     partial void OnEntrypointChanged(string value) => OnPropertyChanged(nameof(CanPublish));
 
-    partial void OnBuildPlatformChanged(GamePlatform value) => RaiseDerived();
+    partial void OnBuildPlatformChanged(GamePlatform value) => OnTargetChanged();
 
     private void RaiseDerived()
     {
@@ -1321,6 +1406,10 @@ public sealed partial class DeveloperViewModel : PublisherDashboard
         OnPropertyChanged(nameof(TargetSemver));
         OnPropertyChanged(nameof(IsVersionTaken));
         OnPropertyChanged(nameof(IsPlatformTaken));
+        OnPropertyChanged(nameof(CanReplaceHere));
+        OnPropertyChanged(nameof(MustChooseElsewhere));
+        OnPropertyChanged(nameof(IsReplacing));
+        OnPropertyChanged(nameof(IsAdding));
         OnPropertyChanged(nameof(CanChooseWhenVisible));
         OnPropertyChanged(nameof(CanPublish));
         OnPropertyChanged(nameof(CanOpenGamePage));

@@ -37,6 +37,9 @@ public sealed record ServerCapabilities
     public BuildCapabilities Builds { get; init; } = new();
 
     public PublisherCapabilities Publishers { get; init; } = new();
+
+    /// <summary>Absent from a server that has no developer tokens.</summary>
+    public DeveloperTokenCapabilities DeveloperTokens { get; init; } = new();
 }
 
 public sealed record PublisherCapabilities
@@ -58,6 +61,12 @@ public sealed record BuildCapabilities
     /// every server accepted before this key existed, which did not include Android.
     /// </summary>
     public IReadOnlyList<string> Platforms { get; init; } = ["windows", "linux", "macos"];
+
+    /// <summary>
+    /// Whether a build can take a finished one's place. False from an older server, which would
+    /// ignore the request and refuse the build as a duplicate.
+    /// </summary>
+    public bool Replace { get; init; }
 
     public bool Accepts(GamePlatform platform) =>
         Platforms.Contains(platform.ToString(), StringComparer.OrdinalIgnoreCase);
@@ -201,4 +210,20 @@ public sealed record CatalogCapabilities
     public bool Featured { get; init; }
 
     public bool SupportsOther => Categories.Contains("other", StringComparer.OrdinalIgnoreCase);
+}
+
+/// <summary>What a developer token can be made with. Empty on a server without them.</summary>
+public sealed record DeveloperTokenCapabilities
+{
+    public IReadOnlyList<string> Scopes { get; init; } = [];
+
+    public int DefaultLifetimeDays { get; init; } = 90;
+
+    public int MaxLifetimeDays { get; init; } = 366;
+
+    public int MaxActive { get; init; } = 20;
+
+    public int MaxNameLength { get; init; } = 100;
+
+    public bool Supported => Scopes.Count > 0;
 }

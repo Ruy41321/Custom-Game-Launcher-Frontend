@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
@@ -26,7 +27,16 @@ public sealed class CopyText : AvaloniaObject
         if (sender is Button button && GetValue(button) is { Length: > 0 } text
             && TopLevel.GetTopLevel(button)?.Clipboard is { } clipboard)
         {
-            await clipboard.SetTextAsync(text).ConfigureAwait(true);
+            try
+            {
+                await clipboard.SetTextAsync(text).ConfigureAwait(true);
+            }
+            catch (Exception exception) when (exception is ExternalException or TimeoutException)
+            {
+                // Another program is holding the clipboard, or the session is locked. Nothing waits
+                // for this method, so letting it out would close the launcher over a copy, and the
+                // text is still on screen to be selected.
+            }
         }
     }
 }

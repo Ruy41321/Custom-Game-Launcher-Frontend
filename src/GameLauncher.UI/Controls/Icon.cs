@@ -39,6 +39,7 @@ public enum IconKind
     Mute,
     Star,
     Tag,
+    Key,
 }
 
 /// <summary>
@@ -151,6 +152,7 @@ public sealed class Icon : Control
         IconKind.Mute => "M3 9.5 H7 L12 5 V19 L7 14.5 H3 Z M16 9.5 L21 14.5 M21 9.5 L16 14.5",
         IconKind.Star => "M12 3.5 L14.6 9 L20.5 9.8 L16.2 13.9 L17.3 19.8 L12 17 L6.7 19.8 L7.8 13.9 L3.5 9.8 L9.4 9 Z",
         IconKind.Tag => "M3 12 V4 H11 L21 14 L14 21 Z M7.5 8 H7.51",
+        IconKind.Key => "M4 15.5 A4.5 4.5 0 1 0 13 15.5 A4.5 4.5 0 1 0 4 15.5 M11.7 12.3 L20 4 M16.5 7.5 L19.5 10.5",
         IconKind.Play => "M6 3.5 V20.5 L21 12 Z",
         IconKind.Plus => "M12 5 V19 M5 12 H19",
         IconKind.Copy => "M9 9 H20 V20 H9 Z M5 15 H4 V4 H15 V5",

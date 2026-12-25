@@ -83,4 +83,10 @@ public sealed record GameBuild
 
     /// <summary>Present on a finished Android build and on nothing else.</summary>
     public AndroidPackage? Android { get; init; }
+
+    /// <summary>
+    /// On an unfinished build that will take a finished one's place: that one's id. Its publisher
+    /// alone is told about it.
+    /// </summary>
+    public string? ReplacesBuildId { get; init; }
 }

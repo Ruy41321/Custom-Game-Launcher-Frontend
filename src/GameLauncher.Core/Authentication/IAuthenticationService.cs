@@ -12,7 +12,7 @@ public sealed class SessionChangedEventArgs(AuthSession? session) : EventArgs
 /// startup, rotate before expiry, clear on sign-out — so that no caller ever has to reason
 /// about token lifetimes.
 /// </summary>
-public interface IAuthenticationService
+public interface IAuthenticationService : IAccessTokenSource
 {
     /// <summary>Null until a session is restored or established.</summary>
     AuthSession? CurrentSession { get; }
@@ -77,13 +77,6 @@ public interface IAuthenticationService
     /// the server cannot be reached — a user who asks to sign out is signed out.
     /// </summary>
     Task SignOutAsync(CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// A currently valid access token, rotating the session first if it is about to expire.
-    /// Throws <see cref="Api.ApiException"/> with
-    /// <see cref="Api.ApiErrorCode.Unauthenticated"/> when there is no usable session.
-    /// </summary>
-    Task<string> GetAccessTokenAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Advisory only — it exists so the UI does not offer an action that will fail. The server

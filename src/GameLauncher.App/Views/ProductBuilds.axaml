@@ -53,16 +53,28 @@
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="models:GameBuild">
                       <Border BorderBrush="{DynamicResource ControlBrush}" BorderThickness="0,1,0,0" Padding="0,6">
-                        <Grid ColumnDefinitions="*,Auto">
+                        <Grid ColumnDefinitions="*,Auto,Auto">
                           <WrapPanel ItemSpacing="12" VerticalAlignment="Center">
                             <controls:EnumLabel Group="Platform" Value="{Binding Platform}" FontWeight="SemiBold" />
                             <TextBlock Classes="muted" Text="{Binding Architecture}" />
                             <TextBlock Text="{Binding Name}" IsVisible="{Binding Name, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                            <TextBlock Classes="pending" Text="{loc:Tr Publish.Unfinished}" FontSize="13"
-                                       VerticalAlignment="Center"
-                                       IsVisible="{Binding Status, Converter={x:Static ObjectConverters.NotEqual}, ConverterParameter={x:Static models:BuildStatus.Ready}}" />
+                            <Panel IsVisible="{Binding Status, Converter={x:Static ObjectConverters.NotEqual}, ConverterParameter={x:Static models:BuildStatus.Ready}}"
+                                   VerticalAlignment="Center">
+                              <TextBlock Classes="pending" Text="{loc:Tr Publish.Unfinished}" FontSize="13"
+                                         IsVisible="{Binding ReplacesBuildId, Converter={x:Static ObjectConverters.IsNull}}" />
+                              <TextBlock Classes="pending" Text="{loc:Tr Publish.UnfinishedReplacement}" FontSize="13"
+                                         IsVisible="{Binding ReplacesBuildId, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                            </Panel>
                           </WrapPanel>
-                          <Button Grid.Column="1" Classes="quiet icon" ToolTip.Tip="{loc:Tr Publish.Delete}"
+                          <Panel Grid.Column="1" IsVisible="{Binding #Page.((vm:DeveloperViewModel)DataContext).CanReplaceBuilds}">
+                            <Button Classes="quiet icon" ToolTip.Tip="{loc:Tr Publish.ReplaceBuild}"
+                                    AutomationProperties.Name="{loc:Tr Publish.ReplaceBuild}" CommandParameter="{Binding}"
+                                    IsVisible="{Binding Status, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static models:BuildStatus.Ready}}"
+                                    Command="{Binding #Page.((vm:DeveloperViewModel)DataContext).StartReplacingCommand}">
+                              <controls:Icon Kind="Refresh" Size="18" />
+                            </Button>
+                          </Panel>
+                          <Button Grid.Column="2" Classes="quiet icon" ToolTip.Tip="{loc:Tr Publish.Delete}"
                                   AutomationProperties.Name="{loc:Tr Publish.Delete}" CommandParameter="{Binding}"
                                   Command="{Binding #Page.((vm:DeveloperViewModel)DataContext).AskToDeleteBuildCommand}">
                             <controls:Icon Kind="Trash" Size="18" />
@@ -169,7 +181,13 @@
           <TextBlock Classes="pending" Text="{loc:Tr Publish.VersionTaken}" FontSize="13" TextWrapping="Wrap"
                      IsVisible="{Binding IsVersionTaken}" />
           <TextBlock Classes="pending" Text="{loc:Tr Publish.PlatformTaken}" FontSize="13" TextWrapping="Wrap"
-                     IsVisible="{Binding IsPlatformTaken}" />
+                     IsVisible="{Binding MustChooseElsewhere}" />
+          <StackPanel Spacing="6" IsVisible="{Binding CanReplaceHere}">
+            <CheckBox IsChecked="{Binding ReplaceBuild}">
+              <TextBlock Text="{loc:Tr Publish.Replace}" TextWrapping="Wrap" />
+            </CheckBox>
+            <TextBlock Classes="muted" Text="{loc:Tr Publish.ReplaceHint}" FontSize="13" TextWrapping="Wrap" />
+          </StackPanel>
 
           <CheckBox IsChecked="{Binding PublishWhenReady}" IsVisible="{Binding CanChooseWhenVisible}">
             <TextBlock Text="{loc:Tr Publish.VisibleWhenReady}" TextWrapping="Wrap" />
@@ -204,7 +222,8 @@
                 IsVisible="{Binding !IsPublishing}">
           <StackPanel Orientation="Horizontal" Spacing="6">
             <TextBlock Text="{loc:Tr Publish.PublishTo}" IsVisible="{Binding IsNewVersion}" />
-            <TextBlock Text="{loc:Tr Publish.AddTo}" IsVisible="{Binding !IsNewVersion}" />
+            <TextBlock Text="{loc:Tr Publish.AddTo}" IsVisible="{Binding IsAdding}" />
+            <TextBlock Text="{loc:Tr Publish.ReplaceIn}" IsVisible="{Binding IsReplacing}" />
             <TextBlock Text="{Binding TargetSemver}" />
           </StackPanel>
         </Button>

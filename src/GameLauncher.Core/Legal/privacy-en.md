@@ -1,4 +1,4 @@
-Last updated: 24 December 2026
+Last updated: 25 December 2026
 
 This page says what {app} knows about you, why, and what you can do about it.
 
@@ -10,6 +10,7 @@ The data controller is {operator}. For anything about your data, write to: {cont
 
 - **Your account**: email address, display name, password (stored only as a hash, which cannot be turned back into the password), the date you registered and your last sign-in. Needed to give you an account.
 - **Your sessions**: for each sign-in, the IP address and the name and version of the program used. Needed to keep you signed in and to notice stolen sessions.
+- **Your developer tokens**, if you create any: the name you give them, what they may do and on which products, when they expire and when they were last used. The token itself is stored only as a hash.
 - **Your library**: the products you added, and when.
 - **Your downloads**: which product and version, when, and how large. Needed to provide the download and to count how many there were.
 - **What you publish**, if you publish: products, files, pictures, videos, devlog posts, and your public profile. Your display name and profile are visible to the other users.
@@ -39,6 +40,7 @@ Games and programs you install are made by their publishers. What they collect o
 
 - Account, library and downloads linked to you: until you delete the account.
 - Session records: 30 days from the last time the session was used.
+- Developer tokens: 30 days after they expire or are revoked.
 - Crash reports: 30 days.
 - Server logs: 30 days for those with the full IP address. The others are overwritten when they reach a maximum size.
 - The administration record: as long as the service exists. After you delete the account it no longer shows your name or email address.
@@ -49,7 +51,7 @@ Settings, the list of what is installed, a copy of your library and of the pictu
 
 ## Deleting your account
 
-You can do it yourself, in Settings. It is immediate and cannot be undone. Name, email address, password, sessions, library and public profile are erased, and past downloads are no longer linked to you. If you write a reason, it is kept.
+You can do it yourself, in Settings. It is immediate and cannot be undone. Name, email address, password, sessions, developer tokens, library and public profile are erased, and past downloads are no longer linked to you. If you write a reason, it is kept.
 
 What you published **stays online** without your name, so that people who installed it can still update. If you want it gone, delete it before the account.
 

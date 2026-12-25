@@ -71,10 +71,12 @@ public sealed class DeveloperViewModelTests
             new GameDevlogViewModel(_catalog, _publishing, errors, _localization),
             new ProfileEditorViewModel(
                 _publishers, _capabilities, errors, _localization, _files, _images),
+            new DeveloperTokensViewModel(_tokens, _capabilities, errors, _localization),
             _images);
     }
 
     private readonly IPublisherApi _publishers = Substitute.For<IPublisherApi>();
+    private readonly IDeveloperTokenApi _tokens = Substitute.For<IDeveloperTokenApi>();
 
     /// <summary>Null is what an older server gets, which would ignore the field anyway.</summary>
     [Theory]
@@ -407,6 +409,89 @@ public sealed class DeveloperViewModelTests
 
         Assert.True(model.IsVersionTaken);
         Assert.False(model.CanPublish);
+    }
+
+    private void ServerReplacesBuilds() =>
+        _capabilities.GetAsync(Arg.Any<CancellationToken>()).Returns(new ServerCapabilities
+        {
+            Builds = new BuildCapabilities { Replace = true },
+        });
+
+    [Fact]
+    public async Task ReplacingIsSaidOnPurposeAndTakesTheOldRowAway()
+    {
+        ServerReplacesBuilds();
+        DeveloperViewModel model = await WithSelectedGameAsync(
+            [Version("v1", "0.3.0")],
+            [Build("old", "v1"), Build("half", "v1") with { Status = BuildStatus.Uploading, ReplacesBuildId = "old" }]);
+        FillsIn(model);
+        Uploads(Build("new", "v1"));
+
+        model.AddBuildToCommand.Execute(model.Versions[0]);
+        Assert.True(model.CanReplaceHere);
+        Assert.False(model.CanPublish);
+
+        model.StartReplacingCommand.Execute(model.Builds[0]);
+        Assert.True(model.CanPublish);
+        await model.PublishCommand.ExecuteAsync(null);
+
+        Assert.True(_published!.Replace);
+        Assert.Null(_published.UnfinishedBuildId);
+        Assert.Equal(["new"], model.Versions[0].Builds.Select(build => build.Id));
+        Assert.False(model.ReplaceBuild);
+    }
+
+    /// <summary>A yes to replacing one build is not a yes to replacing another.</summary>
+    [Fact]
+    public async Task ChangingTheTargetTakesTheReplacementBack()
+    {
+        ServerReplacesBuilds();
+        DeveloperViewModel model = await WithSelectedGameAsync(
+            [Version("v1", "0.3.0")], [Build("b1", "v1"), Build("b2", "v1", GamePlatform.Linux)]);
+        FillsIn(model);
+
+        model.StartReplacingCommand.Execute(model.Builds[0]);
+        model.BuildPlatform = GamePlatform.Linux;
+
+        Assert.True(model.CanReplaceHere);
+        Assert.False(model.IsReplacing);
+        Assert.False(model.CanPublish);
+    }
+
+    [Fact]
+    public async Task TheTokensGiveWayToTheGameAndTakeTheirSecretWithThem()
+    {
+        OwnsGames(GameNamed("Orbital Drift"));
+        _tokens.ListAsync(Arg.Any<CancellationToken>()).Returns([]);
+        DeveloperViewModel model = CreateViewModel();
+        await model.LoadAsync(TestContext.Current.CancellationToken);
+
+        await model.OpenTokensCommand.ExecuteAsync(null);
+        Assert.True(model.IsTokensOpen);
+        Assert.False(model.ShowSelectGame);
+        model.Tokens.Secret = "gldev_x";
+
+        model.SelectedGame = model.Games[0];
+        Assert.False(model.IsTokensOpen);
+        Assert.Null(model.Tokens.Secret);
+    }
+
+    [Fact]
+    public async Task AnotherAccountSeesNothingOfTheTokens()
+    {
+        OwnsGames(GameNamed("Orbital Drift"));
+        _tokens.ListAsync(Arg.Any<CancellationToken>()).Returns([new DeveloperToken { Name = "script" }]);
+        DeveloperViewModel model = CreateViewModel();
+        await model.LoadAsync(TestContext.Current.CancellationToken);
+        await model.OpenTokensCommand.ExecuteAsync(null);
+        model.Tokens.Secret = "gldev_x";
+
+        model.ResetForAccountChange();
+
+        Assert.False(model.IsTokensOpen);
+        Assert.Null(model.Tokens.Secret);
+        Assert.Empty(model.Tokens.Tokens);
+        Assert.Empty(model.Tokens.Games);
     }
 
     [Fact]

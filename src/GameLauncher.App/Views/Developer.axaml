@@ -128,6 +128,9 @@
           <Panel IsVisible="{Binding IsProfileOpen}">
             <views:PublisherProfile DataContext="{Binding Profile}" />
           </Panel>
+          <Panel IsVisible="{Binding IsTokensOpen}">
+            <views:DeveloperTokens DataContext="{Binding Tokens}" />
+          </Panel>
 
           <!-- Tabs rather than pages: a publisher works on one game at a time, and the selected
                game is the context all four share. Binding, not navigation (D17, D44). -->

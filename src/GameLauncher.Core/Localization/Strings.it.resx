@@ -1562,4 +1562,199 @@
   <data name="Video.Unmute" xml:space="preserve">
     <value>Attiva audio</value>
   </data>
+  <data name="Token.Title" xml:space="preserve">
+    <value>Token sviluppatore</value>
+  </data>
+  <data name="Token.Explain" xml:space="preserve">
+    <value>Un token permette a un programma di pubblicare per te senza la tua password: uno script, o l'IA con cui lavori. Può fare solo quello che scegli qui, e puoi toglierglielo in qualsiasi momento.</value>
+  </data>
+  <data name="Token.New" xml:space="preserve">
+    <value>Nuovo token</value>
+  </data>
+  <data name="Token.Name" xml:space="preserve">
+    <value>Nome</value>
+  </data>
+  <data name="Token.NameHint" xml:space="preserve">
+    <value>Dove lo userai, per riconoscerlo dopo</value>
+  </data>
+  <data name="Token.Permissions" xml:space="preserve">
+    <value>Cosa può fare</value>
+  </data>
+  <data name="Token.Games" xml:space="preserve">
+    <value>Su quali giochi</value>
+  </data>
+  <data name="Token.ChosenGames" xml:space="preserve">
+    <value>Solo questi</value>
+  </data>
+  <data name="Token.AllGames" xml:space="preserve">
+    <value>Tutti i miei giochi</value>
+  </data>
+  <data name="Token.AllGamesHint" xml:space="preserve">
+    <value>Anche quelli che aggiungerai in futuro.</value>
+  </data>
+  <data name="Token.OwnGamesOnly" xml:space="preserve">
+    <value>Solo i giochi che crea</value>
+  </data>
+  <data name="Token.Lifetime" xml:space="preserve">
+    <value>Valido per</value>
+  </data>
+  <data name="Token.Days" xml:space="preserve">
+    <value>{0} giorni</value>
+  </data>
+  <data name="Token.Create" xml:space="preserve">
+    <value>Crea token</value>
+  </data>
+  <data name="Token.SecretTitle" xml:space="preserve">
+    <value>Il tuo nuovo token</value>
+  </data>
+  <data name="Token.SecretExplain" xml:space="preserve">
+    <value>Copialo adesso: non verrà più mostrato. Chi ce l'ha può fare quello che hai permesso, quindi non incollarlo in una chat, in un file del progetto o in un messaggio.</value>
+  </data>
+  <data name="Token.SecretNext" xml:space="preserve">
+    <value>Poi esegui gldev login in un terminale e incollalo lì.</value>
+  </data>
+  <data name="Token.SecretSaved" xml:space="preserve">
+    <value>L'ho salvato</value>
+  </data>
+  <data name="Token.Copy" xml:space="preserve">
+    <value>Copia</value>
+  </data>
+  <data name="Token.Existing" xml:space="preserve">
+    <value>I tuoi token</value>
+  </data>
+  <data name="Token.LastUsed" xml:space="preserve">
+    <value>Ultimo uso {0}</value>
+  </data>
+  <data name="Token.NeverUsed" xml:space="preserve">
+    <value>Mai usato</value>
+  </data>
+  <data name="Token.Expires" xml:space="preserve">
+    <value>scade il {0}</value>
+  </data>
+  <data name="Token.IsExpired" xml:space="preserve">
+    <value>scaduto il {0}</value>
+  </data>
+  <data name="Token.IsRevoked" xml:space="preserve">
+    <value>revocato</value>
+  </data>
+  <data name="Token.Revoke" xml:space="preserve">
+    <value>Revoca</value>
+  </data>
+  <data name="Token.ConfirmRevoke" xml:space="preserve">
+    <value>Il programma che lo usa smette subito di funzionare, e questo token non si può riattivare. Quello che ha già pubblicato resta.</value>
+  </data>
+  <data name="Token.Revoked" xml:space="preserve">
+    <value>Il token {0} non funziona più.</value>
+  </data>
+  <data name="TokenPreset.Drafts" xml:space="preserve">
+    <value>Solo bozze</value>
+  </data>
+  <data name="TokenPreset.Drafts.Hint" xml:space="preserve">
+    <value>Carica build che nessun altro vede. A pubblicarle sei tu, da qui.</value>
+  </data>
+  <data name="TokenPreset.PublishBuilds" xml:space="preserve">
+    <value>Pubblicare build</value>
+  </data>
+  <data name="TokenPreset.PublishBuilds.Hint" xml:space="preserve">
+    <value>Può anche far uscire una versione per i giocatori, e ritirarla.</value>
+  </data>
+  <data name="TokenPreset.PageContents" xml:space="preserve">
+    <value>Contenuti della pagina</value>
+  </data>
+  <data name="TokenPreset.PageContents.Hint" xml:space="preserve">
+    <value>Testi, immagini e diario di sviluppo di un gioco, senza le build.</value>
+  </data>
+  <data name="TokenPreset.Everything" xml:space="preserve">
+    <value>Tutto</value>
+  </data>
+  <data name="TokenPreset.Everything.Hint" xml:space="preserve">
+    <value>Tutto quello che puoi fare in questa sezione, anche cancellare.</value>
+  </data>
+  <data name="TokenPreset.Custom" xml:space="preserve">
+    <value>Scelta libera</value>
+  </data>
+  <data name="TokenPreset.Custom.Hint" xml:space="preserve">
+    <value>Esattamente i permessi spuntati qui sotto.</value>
+  </data>
+  <data name="TokenScope.read" xml:space="preserve">
+    <value>Vedere i miei giochi</value>
+  </data>
+  <data name="TokenScope.read.Hint" xml:space="preserve">
+    <value>Bozze, versioni, build e spazio usato. Sempre incluso.</value>
+  </data>
+  <data name="TokenScope.builds.upload" xml:space="preserve">
+    <value>Caricare build</value>
+  </data>
+  <data name="TokenScope.builds.upload.Hint" xml:space="preserve">
+    <value>In versioni bozza, che vedi solo tu.</value>
+  </data>
+  <data name="TokenScope.versions.publish" xml:space="preserve">
+    <value>Pubblicare versioni</value>
+  </data>
+  <data name="TokenScope.versions.publish.Hint" xml:space="preserve">
+    <value>Farle uscire per i giocatori, ritirarle, cambiare quelle già uscite.</value>
+  </data>
+  <data name="TokenScope.games.create" xml:space="preserve">
+    <value>Creare giochi</value>
+  </data>
+  <data name="TokenScope.games.create.Hint" xml:space="preserve">
+    <value>Come bozze. Poi può lavorare su quelli che ha creato.</value>
+  </data>
+  <data name="TokenScope.games.edit" xml:space="preserve">
+    <value>Modificare i dettagli</value>
+  </data>
+  <data name="TokenScope.games.edit.Hint" xml:space="preserve">
+    <value>Titolo, testi, etichette, categoria e data.</value>
+  </data>
+  <data name="TokenScope.games.visibility" xml:space="preserve">
+    <value>Cambiare la visibilità</value>
+  </data>
+  <data name="TokenScope.games.visibility.Hint" xml:space="preserve">
+    <value>Rendere un gioco pubblico, non in elenco o bozza.</value>
+  </data>
+  <data name="TokenScope.media" xml:space="preserve">
+    <value>Immagini e video</value>
+  </data>
+  <data name="TokenScope.media.Hint" xml:space="preserve">
+    <value>Aggiungerli, cambiarli e cancellarli.</value>
+  </data>
+  <data name="TokenScope.devlog" xml:space="preserve">
+    <value>Diario di sviluppo</value>
+  </data>
+  <data name="TokenScope.devlog.Hint" xml:space="preserve">
+    <value>Scrivere, pubblicare e cancellare note.</value>
+  </data>
+  <data name="TokenScope.profile" xml:space="preserve">
+    <value>La mia pagina pubblica</value>
+  </data>
+  <data name="TokenScope.profile.Hint" xml:space="preserve">
+    <value>La tua descrizione e la tua immagine.</value>
+  </data>
+  <data name="TokenScope.delete" xml:space="preserve">
+    <value>Cancellare</value>
+  </data>
+  <data name="TokenScope.delete.Hint" xml:space="preserve">
+    <value>Build, versioni e giochi interi, per sempre.</value>
+  </data>
+  <data name="Publish.Replace" xml:space="preserve">
+    <value>Sostituisci la build che c'è già</value>
+  </data>
+  <data name="Publish.ReplaceHint" xml:space="preserve">
+    <value>La nuova prende il suo posto quando è caricata per intero. Fino ad allora per i giocatori non cambia niente.</value>
+  </data>
+  <data name="Publish.ReplaceBuild" xml:space="preserve">
+    <value>Sostituisci questa build</value>
+  </data>
+  <data name="Publish.ReplaceIn" xml:space="preserve">
+    <value>Sostituisci nella versione</value>
+  </data>
+  <data name="Publish.UnfinishedReplacement" xml:space="preserve">
+    <value>Sostituzione non finita</value>
+  </data>
+  <data name="Error.Validation.TokenNameRequired" xml:space="preserve">
+    <value>Dai un nome al token.</value>
+  </data>
+  <data name="Error.Validation.TokenNameTooLong" xml:space="preserve">
+    <value>Il nome del token deve contenere al massimo {0} caratteri.</value>
+  </data>
 </root>

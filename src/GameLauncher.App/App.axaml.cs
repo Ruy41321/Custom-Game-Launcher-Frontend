@@ -99,6 +99,7 @@ public partial class App : Application
 
         services.AddPlayerPages();
         services.AddSingleton<ProfileEditorViewModel>();
+        services.AddSingleton<DeveloperTokensViewModel>();
         services.AddSingleton<GameEditorViewModel>();
         services.AddSingleton<GameMediaViewModel>();
         services.AddSingleton<GameDevlogViewModel>();

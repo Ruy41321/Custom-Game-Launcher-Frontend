@@ -1562,4 +1562,199 @@
   <data name="Video.Unmute" xml:space="preserve">
     <value>Rétablir le son</value>
   </data>
+  <data name="Token.Title" xml:space="preserve">
+    <value>Jetons développeur</value>
+  </data>
+  <data name="Token.Explain" xml:space="preserve">
+    <value>Un jeton permet à un programme de publier pour vous sans votre mot de passe : un script, ou l'IA avec laquelle vous travaillez. Il ne peut faire que ce que vous choisissez ici, et vous pouvez le lui retirer à tout moment.</value>
+  </data>
+  <data name="Token.New" xml:space="preserve">
+    <value>Nouveau jeton</value>
+  </data>
+  <data name="Token.Name" xml:space="preserve">
+    <value>Nom</value>
+  </data>
+  <data name="Token.NameHint" xml:space="preserve">
+    <value>Où il servira, pour le reconnaître plus tard</value>
+  </data>
+  <data name="Token.Permissions" xml:space="preserve">
+    <value>Ce qu'il peut faire</value>
+  </data>
+  <data name="Token.Games" xml:space="preserve">
+    <value>Sur quels jeux</value>
+  </data>
+  <data name="Token.ChosenGames" xml:space="preserve">
+    <value>Seulement ceux-ci</value>
+  </data>
+  <data name="Token.AllGames" xml:space="preserve">
+    <value>Tous mes jeux</value>
+  </data>
+  <data name="Token.AllGamesHint" xml:space="preserve">
+    <value>Y compris ceux que vous ajouterez plus tard.</value>
+  </data>
+  <data name="Token.OwnGamesOnly" xml:space="preserve">
+    <value>Seulement les jeux qu'il crée</value>
+  </data>
+  <data name="Token.Lifetime" xml:space="preserve">
+    <value>Valable</value>
+  </data>
+  <data name="Token.Days" xml:space="preserve">
+    <value>{0} jours</value>
+  </data>
+  <data name="Token.Create" xml:space="preserve">
+    <value>Créer le jeton</value>
+  </data>
+  <data name="Token.SecretTitle" xml:space="preserve">
+    <value>Votre nouveau jeton</value>
+  </data>
+  <data name="Token.SecretExplain" xml:space="preserve">
+    <value>Copiez-le maintenant : il ne sera plus affiché. Qui le possède peut faire ce que vous avez autorisé, alors ne le collez pas dans une discussion, un fichier du projet ou un message.</value>
+  </data>
+  <data name="Token.SecretNext" xml:space="preserve">
+    <value>Lancez ensuite gldev login dans un terminal et collez-le là.</value>
+  </data>
+  <data name="Token.SecretSaved" xml:space="preserve">
+    <value>Je l'ai enregistré</value>
+  </data>
+  <data name="Token.Copy" xml:space="preserve">
+    <value>Copier</value>
+  </data>
+  <data name="Token.Existing" xml:space="preserve">
+    <value>Vos jetons</value>
+  </data>
+  <data name="Token.LastUsed" xml:space="preserve">
+    <value>Dernière utilisation {0}</value>
+  </data>
+  <data name="Token.NeverUsed" xml:space="preserve">
+    <value>Jamais utilisé</value>
+  </data>
+  <data name="Token.Expires" xml:space="preserve">
+    <value>expire le {0}</value>
+  </data>
+  <data name="Token.IsExpired" xml:space="preserve">
+    <value>expiré le {0}</value>
+  </data>
+  <data name="Token.IsRevoked" xml:space="preserve">
+    <value>révoqué</value>
+  </data>
+  <data name="Token.Revoke" xml:space="preserve">
+    <value>Révoquer</value>
+  </data>
+  <data name="Token.ConfirmRevoke" xml:space="preserve">
+    <value>Le programme qui l'utilise cesse aussitôt de fonctionner, et ce jeton ne peut pas être réactivé. Ce qu'il a déjà publié reste.</value>
+  </data>
+  <data name="Token.Revoked" xml:space="preserve">
+    <value>Le jeton {0} ne fonctionne plus.</value>
+  </data>
+  <data name="TokenPreset.Drafts" xml:space="preserve">
+    <value>Brouillons seulement</value>
+  </data>
+  <data name="TokenPreset.Drafts.Hint" xml:space="preserve">
+    <value>Il envoie des builds que personne d'autre ne voit. C'est vous qui les publiez, ici.</value>
+  </data>
+  <data name="TokenPreset.PublishBuilds" xml:space="preserve">
+    <value>Publier des builds</value>
+  </data>
+  <data name="TokenPreset.PublishBuilds.Hint" xml:space="preserve">
+    <value>Il peut aussi sortir une version pour les joueurs, et la retirer.</value>
+  </data>
+  <data name="TokenPreset.PageContents" xml:space="preserve">
+    <value>Contenu de la page</value>
+  </data>
+  <data name="TokenPreset.PageContents.Hint" xml:space="preserve">
+    <value>Textes, images et journal d'un jeu, sans les builds.</value>
+  </data>
+  <data name="TokenPreset.Everything" xml:space="preserve">
+    <value>Tout</value>
+  </data>
+  <data name="TokenPreset.Everything.Hint" xml:space="preserve">
+    <value>Tout ce que vous pouvez faire dans cette section, y compris supprimer.</value>
+  </data>
+  <data name="TokenPreset.Custom" xml:space="preserve">
+    <value>Choix libre</value>
+  </data>
+  <data name="TokenPreset.Custom.Hint" xml:space="preserve">
+    <value>Exactement les autorisations cochées ci-dessous.</value>
+  </data>
+  <data name="TokenScope.read" xml:space="preserve">
+    <value>Voir mes jeux</value>
+  </data>
+  <data name="TokenScope.read.Hint" xml:space="preserve">
+    <value>Brouillons, versions, builds et espace utilisé. Toujours inclus.</value>
+  </data>
+  <data name="TokenScope.builds.upload" xml:space="preserve">
+    <value>Envoyer des builds</value>
+  </data>
+  <data name="TokenScope.builds.upload.Hint" xml:space="preserve">
+    <value>Dans des versions brouillon, que vous seul voyez.</value>
+  </data>
+  <data name="TokenScope.versions.publish" xml:space="preserve">
+    <value>Publier des versions</value>
+  </data>
+  <data name="TokenScope.versions.publish.Hint" xml:space="preserve">
+    <value>Les sortir pour les joueurs, les retirer, modifier celles déjà sorties.</value>
+  </data>
+  <data name="TokenScope.games.create" xml:space="preserve">
+    <value>Créer des jeux</value>
+  </data>
+  <data name="TokenScope.games.create.Hint" xml:space="preserve">
+    <value>En brouillon. Il peut ensuite travailler sur ceux qu'il a créés.</value>
+  </data>
+  <data name="TokenScope.games.edit" xml:space="preserve">
+    <value>Modifier les détails</value>
+  </data>
+  <data name="TokenScope.games.edit.Hint" xml:space="preserve">
+    <value>Titre, textes, étiquettes, catégorie et date.</value>
+  </data>
+  <data name="TokenScope.games.visibility" xml:space="preserve">
+    <value>Changer la visibilité</value>
+  </data>
+  <data name="TokenScope.games.visibility.Hint" xml:space="preserve">
+    <value>Rendre un jeu public, non répertorié ou brouillon.</value>
+  </data>
+  <data name="TokenScope.media" xml:space="preserve">
+    <value>Images et vidéos</value>
+  </data>
+  <data name="TokenScope.media.Hint" xml:space="preserve">
+    <value>Les ajouter, les modifier et les supprimer.</value>
+  </data>
+  <data name="TokenScope.devlog" xml:space="preserve">
+    <value>Journal</value>
+  </data>
+  <data name="TokenScope.devlog.Hint" xml:space="preserve">
+    <value>Écrire, publier et supprimer des notes.</value>
+  </data>
+  <data name="TokenScope.profile" xml:space="preserve">
+    <value>Ma page publique</value>
+  </data>
+  <data name="TokenScope.profile.Hint" xml:space="preserve">
+    <value>Votre description et votre image.</value>
+  </data>
+  <data name="TokenScope.delete" xml:space="preserve">
+    <value>Supprimer</value>
+  </data>
+  <data name="TokenScope.delete.Hint" xml:space="preserve">
+    <value>Builds, versions et jeux entiers, définitivement.</value>
+  </data>
+  <data name="Publish.Replace" xml:space="preserve">
+    <value>Remplacer la build déjà présente</value>
+  </data>
+  <data name="Publish.ReplaceHint" xml:space="preserve">
+    <value>La nouvelle prend sa place une fois entièrement envoyée. D'ici là, rien ne change pour les joueurs.</value>
+  </data>
+  <data name="Publish.ReplaceBuild" xml:space="preserve">
+    <value>Remplacer cette build</value>
+  </data>
+  <data name="Publish.ReplaceIn" xml:space="preserve">
+    <value>Remplacer dans la version</value>
+  </data>
+  <data name="Publish.UnfinishedReplacement" xml:space="preserve">
+    <value>Remplacement non terminé</value>
+  </data>
+  <data name="Error.Validation.TokenNameRequired" xml:space="preserve">
+    <value>Donnez un nom au jeton.</value>
+  </data>
+  <data name="Error.Validation.TokenNameTooLong" xml:space="preserve">
+    <value>Le nom du jeton doit contenir au maximum {0} caractères.</value>
+  </data>
 </root>

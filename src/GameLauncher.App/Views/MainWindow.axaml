@@ -136,6 +136,15 @@
                           <TextBlock Text="{loc:Tr Profile.Title}" VerticalAlignment="Center" />
                         </StackPanel>
                       </Button>
+                      <Button Classes="nav" IsVisible="{Binding CanManageTokens}"
+                              Classes.current="{Binding IsTokensOpen}"
+                              AutomationProperties.Name="{loc:Tr Token.Title}"
+                              Command="{Binding OpenTokensCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                          <controls:Icon Kind="Key" />
+                          <TextBlock Text="{loc:Tr Token.Title}" VerticalAlignment="Center" />
+                        </StackPanel>
+                      </Button>
                     </StackPanel>
                     <ScrollViewer>
                       <ItemsControl x:Name="Products" ItemsSource="{Binding Products}">

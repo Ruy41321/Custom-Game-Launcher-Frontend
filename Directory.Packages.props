@@ -48,6 +48,13 @@
     <PackageVersion Include="Serilog.Extensions.Logging" Version="10.0.0" />
   </ItemGroup>
 
+  <!-- Only src/GameLauncher.DevTool takes this: the protocol an AI assistant speaks to a local tool.
+       1.x on purpose: 2.x asks for the 11.0 Microsoft.Extensions packages, and pinning those here
+       would move the launcher to them as well. -->
+  <ItemGroup Label="Developer tool">
+    <PackageVersion Include="ModelContextProtocol.Core" Version="1.4.2" />
+  </ItemGroup>
+
   <ItemGroup Label="Testing">
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.8.1" />
     <PackageVersion Include="xunit.v3" Version="3.2.2" />
