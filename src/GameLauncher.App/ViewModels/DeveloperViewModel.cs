@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.Globalization;
+using System.Text.RegularExpressions;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -67,6 +68,7 @@ public sealed partial class DeveloperViewModel : PublisherDashboard
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowGame))]
     [NotifyPropertyChangedFor(nameof(ShowSelectGame))]
+    [NotifyPropertyChangedFor(nameof(IsDraftProduct))]
     private GameDetail? _selected;
 
     [ObservableProperty]
@@ -94,8 +96,12 @@ public sealed partial class DeveloperViewModel : PublisherDashboard
     [ObservableProperty]
     private string _newVersionNotes = string.Empty;
 
+    /// <summary>Whether a version still hidden comes out once its build is on the server.</summary>
     [ObservableProperty]
-    private bool _publishVersionImmediately = true;
+    private bool _publishWhenReady = true;
+
+    /// <summary>The number last put in the box by the page, so a typed one is never replaced.</summary>
+    private string _suggestedSemver = string.Empty;
 
     // --- the publish form ----------------------------------------------------------------
 
@@ -218,8 +224,51 @@ public sealed partial class DeveloperViewModel : PublisherDashboard
     [NotifyPropertyChangedFor(nameof(ShowSelectGame))]
     private bool _isCreatingGame;
 
+    /// <summary>
+    /// Whether the build makes a version of its own or joins <see cref="SelectedVersion"/>.
+    /// </summary>
     [ObservableProperty]
-    private bool _isCreatingVersion;
+    [NotifyPropertyChangedFor(nameof(VersionTargetIndex))]
+    private bool _isNewVersion = true;
+
+    /// <summary><see cref="IsNewVersion"/> for the two segments of the form.</summary>
+    public int VersionTargetIndex
+    {
+        get => IsNewVersion ? 0 : 1;
+        set => IsNewVersion = value != 1;
+    }
+
+    public bool HasVersions => Versions.Count > 0;
+
+    /// <summary>A published version of a product nobody can see is the likeliest surprise here.</summary>
+    public bool IsDraftProduct => Selected is { Game.Visibility: GameVisibility.Draft };
+
+    [ObservableProperty]
+    private bool _isShowingMoreOptions;
+
+    [RelayCommand]
+    private void ToggleMoreOptions() => IsShowingMoreOptions = !IsShowingMoreOptions;
+
+    public string TargetSemver =>
+        IsNewVersion ? NewVersionSemver.Trim() : SelectedVersion?.Semver ?? string.Empty;
+
+    /// <summary>The number typed for a new version belongs to one that is already there.</summary>
+    public bool IsVersionTaken => IsNewVersion && VersionNumbered(NewVersionSemver) is not null;
+
+    /// <summary>A version holds one build for each platform and architecture.</summary>
+    public bool IsPlatformTaken =>
+        BuildInTheWay is { Status: not BuildStatus.Uploading };
+
+    /// <summary>A version that is already out is not offered the choice of coming out.</summary>
+    public bool CanChooseWhenVisible => IsNewVersion || SelectedVersion is { Published: false };
+
+    private BuildArchitecture TargetArchitecture =>
+        IsAndroidBuild ? BuildArchitecture.Arm64 : Architecture;
+
+    private GameBuild? BuildInTheWay => IsNewVersion || SelectedVersion is not { } version
+        ? null
+        : version.Builds.FirstOrDefault(build =>
+            build.Platform == BuildPlatform && build.Architecture == TargetArchitecture);
 
     public bool ShowGame => Selected is not null && !IsProfileOpen && !IsCreatingGame;
 
@@ -271,12 +320,12 @@ public sealed partial class DeveloperViewModel : PublisherDashboard
 
     public bool CanCreateGame => !IsBusy && !IsPublishing && NewGameTitle.Trim().Length > 0;
 
-    public bool CanCreateVersion =>
-        Selected is not null && !IsBusy && !IsPublishing && NewVersionSemver.Trim().Length > 0;
-
     public bool CanPublish =>
-        SelectedVersion is not null
-        && !IsPublishing
+        !IsPublishing
+        && !IsBusy
+        && TargetSemver.Length > 0
+        && !IsVersionTaken
+        && !IsPlatformTaken
         && (IsAndroidBuild
             ? Apk is not null
             : BuildDirectory.Trim().Length > 0 && Entrypoint.Trim().Length > 0);
@@ -429,11 +478,13 @@ public sealed partial class DeveloperViewModel : PublisherDashboard
     [RelayCommand]
     private void AbandonGame() => IsCreatingGame = false;
 
+    /// <summary>Points the form at a version of the list: another platform, or its first build.</summary>
     [RelayCommand]
-    private void StartVersion() => IsCreatingVersion = true;
-
-    [RelayCommand]
-    private void AbandonVersion() => IsCreatingVersion = false;
+    private void AddBuildTo(VersionRowViewModel row)
+    {
+        SelectedVersion = row;
+        IsNewVersion = false;
+    }
 
     [RelayCommand]
     private async Task OpenProfileAsync(CancellationToken cancellationToken)
@@ -486,48 +537,6 @@ public sealed partial class DeveloperViewModel : PublisherDashboard
     }
 
     [RelayCommand]
-    private async Task CreateVersionAsync(CancellationToken cancellationToken)
-    {
-        if (Selected is null)
-        {
-            return;
-        }
-
-        ErrorMessage = null;
-        StatusMessage = null;
-
-        try
-        {
-            GameVersion created = await _publishing.CreateVersionAsync(
-                Selected.Game.Id,
-                new CreateVersionRequest
-                {
-                    Semver = NewVersionSemver.Trim(),
-                    Stage = NewVersionStage,
-                    ReleaseNotes = NewVersionNotes.Trim(),
-                    Publish = PublishVersionImmediately,
-                },
-                cancellationToken).ConfigureAwait(true);
-
-            VersionRowViewModel row = new(created, []);
-            Versions.Insert(0, row);
-            SelectedVersion = row;
-            NewVersionSemver = string.Empty;
-            NewVersionNotes = string.Empty;
-            IsCreatingVersion = false;
-            StatusMessage = _localization.Translate("Publish.VersionCreated", created.Semver);
-        }
-        catch (ApiException exception)
-        {
-            ErrorMessage = _errors.Describe(exception);
-        }
-        finally
-        {
-            RaiseDerived();
-        }
-    }
-
-    [RelayCommand]
     private async Task ChooseDirectoryAsync()
     {
         string? chosen = await _folders
@@ -542,8 +551,9 @@ public sealed partial class DeveloperViewModel : PublisherDashboard
         BuildDirectory = chosen;
 
         // A build almost always has one obvious executable, and typing its name again is a
-        // chance to get it wrong in a way that only shows up after the upload.
-        if (Entrypoint.Length == 0)
+        // chance to get it wrong in a way that only shows up after the upload. One that is not in
+        // this directory was left by the directory before it.
+        if (Entrypoint.Length == 0 || !File.Exists(Path.Combine(chosen, Entrypoint)))
         {
             Entrypoint = GuessEntrypoint(chosen) ?? string.Empty;
         }
@@ -571,6 +581,7 @@ public sealed partial class DeveloperViewModel : PublisherDashboard
         try
         {
             Apk = await _apks.InspectAsync(chosen).ConfigureAwait(true);
+            FollowApkVersion(Apk.VersionName);
         }
         catch (ApkException exception)
         {
@@ -580,31 +591,42 @@ public sealed partial class DeveloperViewModel : PublisherDashboard
         RaiseDerived();
     }
 
+    /// <summary>
+    /// One press does the three steps a release is made of: the version if it is a new one, the
+    /// build, and then making it visible. In that order, so that players never see a version
+    /// with nothing in it, and an upload that fails leaves a draft to try again on.
+    /// </summary>
     [RelayCommand]
     private async Task PublishAsync()
     {
-        if (Selected is null || SelectedVersion is null)
+        if (Selected is null || !CanPublish)
         {
             return;
         }
 
+        string gameId = Selected.Game.Id;
+        string? unfinishedBuildId = BuildInTheWay?.Id;
         ErrorMessage = null;
         StatusMessage = null;
         Progress = new PublishProgress { Phase = PublishPhase.Packaging };
-        RaiseDerived();
 
         using CancellationTokenSource cancellation = new();
         _publishCancellation = cancellation;
 
         try
         {
+            VersionRowViewModel version = IsNewVersion
+                ? await CreateVersionAsync(gameId, cancellation.Token).ConfigureAwait(true)
+                : SelectedVersion!;
+
             PublishResult result = await _publisher.PublishAsync(
                 new PublishRequest
                 {
-                    GameIdOrSlug = Selected.Game.Id,
-                    VersionId = SelectedVersion.Id,
+                    GameIdOrSlug = gameId,
+                    VersionId = version.Id,
+                    UnfinishedBuildId = unfinishedBuildId,
                     Platform = BuildPlatform,
-                    Architecture = IsAndroidBuild ? BuildArchitecture.Arm64 : Architecture,
+                    Architecture = TargetArchitecture,
                     Name = BuildName.Trim(),
                     Directory = IsAndroidBuild
                         ? Path.GetDirectoryName(ApkPath) ?? string.Empty
@@ -612,31 +634,60 @@ public sealed partial class DeveloperViewModel : PublisherDashboard
                     Entrypoint = IsAndroidBuild ? Path.GetFileName(ApkPath) : Entrypoint.Trim(),
                     LaunchArgs = IsAndroidBuild ? string.Empty : LaunchArgs.Trim(),
                 },
-                new Progress<PublishProgress>(report => Progress = report),
+                new Progress<PublishProgress>(report =>
+                {
+                    if (IsPublishing)
+                    {
+                        Progress = report;
+                    }
+                }),
                 cancellation.Token).ConfigureAwait(true);
 
-            Builds.Insert(0, result.Build);
+            // Ready for the next release. The files go too, so that a second press cannot send
+            // the same ones again under the next number.
             BuildName = string.Empty;
-
-            // The package goes with it: publishing the same one twice is always a refusal, since
-            // the next version needs a higher version code.
+            BuildDirectory = string.Empty;
+            Entrypoint = string.Empty;
             ApkPath = string.Empty;
             Apk = null;
 
-            // The row above has just gained a build, and it is the thing the publisher is
-            // looking at. Refreshed in place rather than by rebuilding the list, which would
-            // drop the selection they are in the middle of using.
-            VersionRowFor(result.Build.VersionId)?.RefreshBuilds(BuildsOf(result.Build.VersionId));
-            StatusMessage = _localization.Translate(
+            if (IsShowing(gameId))
+            {
+                GameBuild? unfinished = Builds.FirstOrDefault(build => build.Id == result.Build.Id);
+                if (unfinished is not null)
+                {
+                    Builds.Remove(unfinished);
+                }
+
+                Builds.Insert(0, result.Build);
+                version.Builds = BuildsOf(version.Id);
+                IsNewVersion = true;
+            }
+
+            string uploaded = _localization.Translate(
                 "Publish.BuildReady",
                 ByteSize.Format(result.UploadedBytes, CultureInfo.CurrentCulture),
                 result.BlobsAlreadyPresent.ToString(CultureInfo.CurrentCulture));
+
+            if (!version.Published && PublishWhenReady)
+            {
+                version.Version = await _publishing.UpdateVersionAsync(
+                    gameId,
+                    version.Id,
+                    new VersionChanges { Published = true },
+                    cancellation.Token).ConfigureAwait(true);
+            }
+
+            StatusMessage = _localization.Translate(
+                version.Published ? "Publish.VersionPublished" : "Publish.VersionIsDraft",
+                version.Semver) + " " + uploaded;
         }
         catch (Exception exception) when (
             exception is ApiException or PublishingException or ApkException
                 or OperationCanceledException)
         {
             ErrorMessage = Describe(exception);
+            await FindUnfinishedBuildAsync(gameId).ConfigureAwait(true);
         }
         finally
         {
@@ -645,6 +696,131 @@ public sealed partial class DeveloperViewModel : PublisherDashboard
             RaiseDerived();
         }
     }
+
+    /// <summary>
+    /// Creates the version hidden and points the form at it, so that a second attempt does not
+    /// make a second version.
+    /// </summary>
+    private async Task<VersionRowViewModel> CreateVersionAsync(
+        string gameId, CancellationToken cancellationToken)
+    {
+        GameVersion created = await _publishing.CreateVersionAsync(
+            gameId,
+            new CreateVersionRequest
+            {
+                Semver = NewVersionSemver.Trim(),
+                Stage = NewVersionStage,
+                ReleaseNotes = NewVersionNotes.Trim(),
+                Publish = false,
+            },
+            cancellationToken).ConfigureAwait(true);
+
+        VersionRowViewModel row = new(created, []);
+        NewVersionNotes = string.Empty;
+
+        if (IsShowing(gameId))
+        {
+            Versions.Insert(0, row);
+            SelectedVersion = row;
+            IsNewVersion = false;
+            SuggestVersion();
+        }
+
+        return row;
+    }
+
+    /// <summary>
+    /// An upload that stopped halfway has left its build on the server, and creating it again
+    /// would be refused. Finding it is what lets the next attempt go on from there.
+    /// </summary>
+    private async Task FindUnfinishedBuildAsync(string gameId)
+    {
+        try
+        {
+            GameDetail detail = await _catalog.GetGameAsync(gameId).ConfigureAwait(true);
+            if (!IsShowing(gameId))
+            {
+                return;
+            }
+
+            Builds.Clear();
+            foreach (GameBuild build in detail.Builds)
+            {
+                Builds.Add(build);
+            }
+
+            foreach (VersionRowViewModel row in Versions)
+            {
+                row.Builds = BuildsOf(row.Id);
+            }
+        }
+        catch (ApiException)
+        {
+            // The failure already on screen is the one worth reading.
+        }
+    }
+
+    private bool IsShowing(string gameId) =>
+        string.Equals(Selected?.Game.Id, gameId, StringComparison.Ordinal);
+
+    private VersionRowViewModel? VersionNumbered(string semver) => Versions.FirstOrDefault(
+        row => string.Equals(row.Semver, semver.Trim(), StringComparison.Ordinal));
+
+    /// <summary>
+    /// Puts the number after the newest one in the box, unless somebody has typed their own.
+    /// </summary>
+    private void SuggestVersion()
+    {
+        if (NewVersionSemver != _suggestedSemver && VersionNumbered(NewVersionSemver) is null)
+        {
+            return;
+        }
+
+        string next = "0.1.0";
+        if (Versions.FirstOrDefault() is { } newest)
+        {
+            next = newest.Semver;
+            do
+            {
+                string[] parts = next.Split('.');
+                if (!int.TryParse(parts[^1], NumberStyles.None, CultureInfo.InvariantCulture, out int last)
+                    || last == int.MaxValue)
+                {
+                    next = string.Empty;
+                    break;
+                }
+
+                parts[^1] = (last + 1).ToString(CultureInfo.InvariantCulture);
+                next = string.Join('.', parts);
+            }
+            while (VersionNumbered(next) is not null);
+
+            NewVersionStage = newest.Stage;
+        }
+
+        _suggestedSemver = next;
+        NewVersionSemver = next;
+    }
+
+    /// <summary>
+    /// A package says which version it is, so the form follows it: the version with that number
+    /// if there is one, a new one if not.
+    /// </summary>
+    private void FollowApkVersion(string versionName)
+    {
+        if (VersionNumbered(versionName) is { } existing)
+        {
+            AddBuildTo(existing);
+        }
+        else if (IsNewVersion && NewVersionSemver == _suggestedSemver && SemverShape().IsMatch(versionName))
+        {
+            _suggestedSemver = versionName;
+            NewVersionSemver = versionName;
+        }
+    }
+
+    [GeneratedRegex(@"^[0-9]+(\.[0-9]+){0,2}\z")]
+    private static partial Regex SemverShape();
 
     [RelayCommand]
     private void CancelPublish() => _publishCancellation?.Cancel();
@@ -722,8 +898,8 @@ public sealed partial class DeveloperViewModel : PublisherDashboard
     }
 
     /// <summary>The builds hanging off one version, in the order the server listed them.</summary>
-    private IEnumerable<GameBuild> BuildsOf(string versionId) => Builds
-        .Where(build => string.Equals(build.VersionId, versionId, StringComparison.Ordinal));
+    private List<GameBuild> BuildsOf(string versionId) => [.. Builds
+        .Where(build => string.Equals(build.VersionId, versionId, StringComparison.Ordinal))];
 
     /// <summary>
     /// A packaging failure is local and specific, and saying which rule was broken is the
@@ -737,6 +913,11 @@ public sealed partial class DeveloperViewModel : PublisherDashboard
         _ => _errors.Describe(exception),
     };
 
+    private static readonly string[] ExecutableEndings = [".exe", ".x86_64", ".AppImage"];
+
+    /// <summary>What engines and installers put beside the game, and is never the game.</summary>
+    private static readonly string[] Helpers = ["UnityCrashHandler", "CrashReportClient", "unins"];
+
     private static string? GuessEntrypoint(string directory)
     {
         if (!Directory.Exists(directory))
@@ -744,13 +925,14 @@ public sealed partial class DeveloperViewModel : PublisherDashboard
             return null;
         }
 
-        string[] candidates = [.. Directory.EnumerateFiles(directory, "*.exe")];
-        if (candidates.Length == 1)
-        {
-            return Path.GetFileName(candidates[0]);
-        }
+        string[] candidates = [.. Directory.EnumerateFiles(directory)
+            .Select(file => Path.GetFileName(file))
+            .Where(name => ExecutableEndings.Any(
+                    ending => name.EndsWith(ending, StringComparison.OrdinalIgnoreCase))
+                && !Helpers.Any(
+                    helper => name.StartsWith(helper, StringComparison.OrdinalIgnoreCase)))];
 
-        return null;
+        return candidates.Length == 1 ? candidates[0] : null;
     }
 
     partial void OnSelectedGameChanged(Game? value)
@@ -758,7 +940,6 @@ public sealed partial class DeveloperViewModel : PublisherDashboard
         // Choosing a game is asking to see it, and the profile is standing in its place.
         IsProfileOpen = false;
         IsCreatingGame = false;
-        IsCreatingVersion = _suppressSelectionReload && IsCreatingVersion;
 
         MarkSelectedProduct();
         OnPropertyChanged(nameof(CanOpenGamePage));
@@ -793,7 +974,7 @@ public sealed partial class DeveloperViewModel : PublisherDashboard
                 Versions.Add(new VersionRowViewModel(version, BuildsOf(version.Id)));
             }
 
-            SelectedVersion = Versions.FirstOrDefault();
+            ChooseTarget();
 
             Editor.Show(detail.Game);
             await Artwork.ShowAsync(detail.Game).ConfigureAwait(true);
@@ -807,6 +988,18 @@ public sealed partial class DeveloperViewModel : PublisherDashboard
         {
             RaiseDerived();
         }
+    }
+
+    /// <summary>
+    /// What the form starts from: a new version, unless the newest one is still waiting for its
+    /// first build.
+    /// </summary>
+    private void ChooseTarget()
+    {
+        _suggestedSemver = NewVersionSemver = string.Empty;
+        SuggestVersion();
+        SelectedVersion = Versions.FirstOrDefault();
+        IsNewVersion = SelectedVersion is not { Published: false, HasReadyBuild: false };
     }
 
     // --- deleting a build or a version -----------------------------------------------------
@@ -836,7 +1029,11 @@ public sealed partial class DeveloperViewModel : PublisherDashboard
                     .ConfigureAwait(true);
 
                 Builds.Remove(build);
-                VersionRowFor(build.VersionId)?.RefreshBuilds(BuildsOf(build.VersionId));
+                if (VersionRowFor(build.VersionId) is { } row)
+                {
+                    row.Builds = BuildsOf(build.VersionId);
+                }
+
                 StatusMessage = _localization.Translate("Publish.BuildDeleted");
             });
 
@@ -859,7 +1056,7 @@ public sealed partial class DeveloperViewModel : PublisherDashboard
         ErrorMessage = null;
         StatusMessage = null;
 
-        int builds = BuildsOf(row.Id).Count();
+        int builds = row.Builds.Count;
 
         PendingDeletion = new PendingDeletion(
             _localization.Translate(
@@ -872,12 +1069,12 @@ public sealed partial class DeveloperViewModel : PublisherDashboard
                     Selected.Game.Id, row.Id, cancellationToken).ConfigureAwait(true);
 
                 Versions.Remove(row);
-                foreach (GameBuild build in BuildsOf(row.Id).ToList())
+                foreach (GameBuild build in BuildsOf(row.Id))
                 {
                     Builds.Remove(build);
                 }
 
-                SelectedVersion = Versions.FirstOrDefault();
+                ChooseTarget();
                 StatusMessage = _localization.Translate("Publish.VersionDeleted");
             });
 
@@ -951,6 +1148,7 @@ public sealed partial class DeveloperViewModel : PublisherDashboard
         SelectedVersion = null;
         Versions.Clear();
         Builds.Clear();
+        ChooseTarget();
 
         Editor.Show(null);
 
@@ -977,7 +1175,6 @@ public sealed partial class DeveloperViewModel : PublisherDashboard
     {
         IsProfileOpen = false;
         IsCreatingGame = false;
-        IsCreatingVersion = false;
         Profile.Clear();
         NewGameIsOther = false;
         NewGameTags.Clear();
@@ -996,10 +1193,9 @@ public sealed partial class DeveloperViewModel : PublisherDashboard
         NewGameSummary = string.Empty;
         NewGameVisibility = GameVisibility.Draft;
 
-        NewVersionSemver = string.Empty;
         NewVersionStage = BuildStage.Beta;
         NewVersionNotes = string.Empty;
-        PublishVersionImmediately = true;
+        PublishWhenReady = true;
 
         BuildName = string.Empty;
         BuildDirectory = string.Empty;
@@ -1101,8 +1297,11 @@ public sealed partial class DeveloperViewModel : PublisherDashboard
 
     partial void OnNewGameTitleChanged(string value) => OnPropertyChanged(nameof(CanCreateGame));
 
-    partial void OnNewVersionSemverChanged(string value) =>
-        OnPropertyChanged(nameof(CanCreateVersion));
+    partial void OnNewVersionSemverChanged(string value) => RaiseDerived();
+
+    partial void OnIsNewVersionChanged(bool value) => RaiseDerived();
+
+    partial void OnArchitectureChanged(BuildArchitecture value) => RaiseDerived();
 
     partial void OnBuildDirectoryChanged(string value) => OnPropertyChanged(nameof(CanPublish));
 
@@ -1118,7 +1317,11 @@ public sealed partial class DeveloperViewModel : PublisherDashboard
         OnPropertyChanged(nameof(HasPendingDeletion));
         OnPropertyChanged(nameof(IsPublishing));
         OnPropertyChanged(nameof(CanCreateGame));
-        OnPropertyChanged(nameof(CanCreateVersion));
+        OnPropertyChanged(nameof(HasVersions));
+        OnPropertyChanged(nameof(TargetSemver));
+        OnPropertyChanged(nameof(IsVersionTaken));
+        OnPropertyChanged(nameof(IsPlatformTaken));
+        OnPropertyChanged(nameof(CanChooseWhenVisible));
         OnPropertyChanged(nameof(CanPublish));
         OnPropertyChanged(nameof(CanOpenGamePage));
         OnPropertyChanged(nameof(PublishPhaseText));

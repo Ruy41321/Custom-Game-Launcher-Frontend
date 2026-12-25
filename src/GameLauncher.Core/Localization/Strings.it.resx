@@ -524,6 +524,45 @@
   <data name="Publish.NewVersion" xml:space="preserve">
     <value>Nuova versione</value>
   </data>
+  <data name="Publish.ExistingVersion" xml:space="preserve">
+    <value>Versione esistente</value>
+  </data>
+  <data name="Publish.YourBuild" xml:space="preserve">
+    <value>La tua build</value>
+  </data>
+  <data name="Publish.MoreOptions" xml:space="preserve">
+    <value>Altre opzioni</value>
+  </data>
+  <data name="Publish.VisibleWhenReady" xml:space="preserve">
+    <value>I giocatori la vedono appena è caricata</value>
+  </data>
+  <data name="Publish.PublishTo" xml:space="preserve">
+    <value>Pubblica la versione</value>
+  </data>
+  <data name="Publish.AddTo" xml:space="preserve">
+    <value>Aggiungi alla versione</value>
+  </data>
+  <data name="Publish.AddBuild" xml:space="preserve">
+    <value>Aggiungi una build</value>
+  </data>
+  <data name="Publish.NoBuildYet" xml:space="preserve">
+    <value>Ancora nessuna build: non c'è niente da scaricare.</value>
+  </data>
+  <data name="Publish.Unfinished" xml:space="preserve">
+    <value>Caricamento non finito</value>
+  </data>
+  <data name="Publish.VersionTaken" xml:space="preserve">
+    <value>Questa versione esiste già. Scegli "Versione esistente" per aggiungerle una build.</value>
+  </data>
+  <data name="Publish.PlatformTaken" xml:space="preserve">
+    <value>Questa versione ha già una build per questa piattaforma. Crea una versione nuova, oppure cancella prima quella build.</value>
+  </data>
+  <data name="Publish.VersionIsDraft" xml:space="preserve">
+    <value>La versione {0} è pronta ma non ancora pubblicata.</value>
+  </data>
+  <data name="Publish.DraftProduct" xml:space="preserve">
+    <value>Questo prodotto è ancora una bozza: i giocatori vedranno le sue versioni solo quando cambi la visibilità in Dettagli.</value>
+  </data>
   <data name="Publish.Semver" xml:space="preserve">
     <value>Numero di versione</value>
   </data>
@@ -532,9 +571,6 @@
   </data>
   <data name="Publish.ReleaseNotes" xml:space="preserve">
     <value>Note di rilascio</value>
-  </data>
-  <data name="Publish.PublishNow" xml:space="preserve">
-    <value>Pubblicala subito</value>
   </data>
   <data name="Publish.PublishVersion" xml:space="preserve">
     <value>Pubblica</value>
@@ -550,12 +586,6 @@
   </data>
   <data name="Publish.BuildName" xml:space="preserve">
     <value>Nome della build (facoltativo)</value>
-  </data>
-  <data name="Publish.VersionCreated" xml:space="preserve">
-    <value>Creata la versione {0}.</value>
-  </data>
-  <data name="Publish.Builds" xml:space="preserve">
-    <value>Build</value>
   </data>
   <data name="Publish.NewBuild" xml:space="preserve">
     <value>Pubblica una build</value>
@@ -581,9 +611,6 @@
   <data name="Publish.Architecture" xml:space="preserve">
     <value>Architettura</value>
   </data>
-  <data name="Publish.Start" xml:space="preserve">
-    <value>Pubblica</value>
-  </data>
   <data name="Publish.BuildReady" xml:space="preserve">
     <value>Build pubblicata: {0} caricati, {1} file che il server aveva già.</value>
   </data>
@@ -592,9 +619,6 @@
   </data>
   <data name="Publish.SelectGame" xml:space="preserve">
     <value>Seleziona un prodotto per vederne le versioni.</value>
-  </data>
-  <data name="Publish.SelectVersion" xml:space="preserve">
-    <value>Una build appartiene a una versione: scegline una prima.</value>
   </data>
   <data name="Publish.Packaging" xml:space="preserve">
     <value>Lettura e hash della build…</value>

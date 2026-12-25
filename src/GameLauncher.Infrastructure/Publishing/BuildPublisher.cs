@@ -72,7 +72,7 @@ public sealed class BuildPublisher(
                 }),
                 cancellationToken).ConfigureAwait(false);
 
-        GameBuild build = await api.CreateBuildAsync(
+        string buildId = request.UnfinishedBuildId ?? (await api.CreateBuildAsync(
             request.GameIdOrSlug,
             request.VersionId,
             new CreateBuildRequest
@@ -81,14 +81,14 @@ public sealed class BuildPublisher(
                 Architecture = request.Architecture,
                 Name = request.Name,
             },
-            cancellationToken).ConfigureAwait(false);
+            cancellationToken).ConfigureAwait(false)).Id;
 
         state = state with { Phase = PublishPhase.Negotiating };
         progress?.Report(state);
 
         IReadOnlyList<BlobDeclaration> declared = package.DistinctBlobs;
         IReadOnlyList<string> missing = await api
-            .MissingBlobsAsync(build.Id, declared, cancellationToken)
+            .MissingBlobsAsync(buildId, declared, cancellationToken)
             .ConfigureAwait(false);
 
         HashSet<string> wanted = new(missing, StringComparer.OrdinalIgnoreCase);
@@ -115,7 +115,7 @@ public sealed class BuildPublisher(
                 string.Equals(candidate.Sha256, blob.Sha256, StringComparison.OrdinalIgnoreCase));
 
             long sent = await UploadAsync(
-                build.Id, blob, file, chunkBytes, state, progress, cancellationToken)
+                buildId, blob, file, chunkBytes, state, progress, cancellationToken)
                 .ConfigureAwait(false);
 
             state = state with
@@ -130,7 +130,7 @@ public sealed class BuildPublisher(
         progress?.Report(state);
 
         GameBuild ready = await api.SubmitManifestAsync(
-            build.Id, package.ToManifest(request.LaunchArgs), cancellationToken)
+            buildId, package.ToManifest(request.LaunchArgs), cancellationToken)
             .ConfigureAwait(false);
 
         progress?.Report(state with { Phase = PublishPhase.Done });

@@ -373,8 +373,8 @@ pointing a publisher at somebody's other title is worse than showing nothing.
 
 `DeveloperViewModel` shows the publisher's own games **including drafts** (via
 `ICatalogApi.GetMyGamesAsync`), the versions and builds of the selected one, and the publish
-form. The games are a list in the sidebar (`ProductCardViewModel`), and the form for a new game or a
-new version opens in place of what it adds to. Three child view models hang off the page, shown as
+form. The games are a list in the sidebar (`ProductCardViewModel`), and the form for a new game
+opens in place of the page. Three child view models hang off the page, shown as
 tabs:
 
 | Child | Covers |
@@ -403,8 +403,22 @@ Two conveniences worth keeping:
 
 - **Platform and architecture default to the machine doing the publishing**, which is what it
   is nearly always building for — and being wrong here produces a build nobody can install.
-- **The entrypoint is guessed** when the chosen directory contains exactly one `.exe`. Typing
+- **The entrypoint is guessed** when the chosen directory contains exactly one executable, not
+  counting what engines put beside a game (`UnityCrashHandler64.exe`). Typing
   the name again is a chance to get it wrong in a way that only surfaces after the upload.
+
+### Releasing: one form, one button (D97)
+
+The form asks for the files, the version and nothing else that matters every time; name, arguments
+and architecture are under "More options". Pressing the button:
+
+1. creates the version, hidden, when it is a new one;
+2. uploads the build, going on with an unfinished one if an earlier attempt left it;
+3. publishes the version, unless the box was unticked.
+
+A failure at step 2 leaves a draft version selected in the form, and pressing again resumes. A
+number already used and a platform the version already has are said in the form before anything
+travels, because the server would refuse both.
 
 ### The version list: publish afterwards, and what is under each row (D65)
 
@@ -422,12 +436,8 @@ this one is undone by pressing the other button. Publishing is safe to repeat, b
 server keeps the original publication date.
 
 **Which builds are under it.** The server sends versions and builds as two flat lists, so
-joining them is this page's job. The summary shows each build's **name** where it has one and
-falls back to its platform and architecture where it does not — the same information the builds
-list below repeats, and the only thing that distinguishes two rows both reading
-"0.3.0 beta published". The summary is refreshed **in place** after a build is published or
-deleted, rather than the list being rebuilt, which would drop the selection the publisher is in
-the middle of using.
+joining them is this page's job. Each build is shown inside its version, with one that never
+finished marked as such, and the row's list is replaced **in place** after a change.
 
 A build is named on the publish form, and the field is cleared afterwards: the next build is a
 different one, and inheriting the last label is how two builds end up called the same thing by

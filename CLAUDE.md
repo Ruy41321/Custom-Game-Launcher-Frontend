@@ -178,6 +178,7 @@ belongs in Infrastructure behind an interface declared in Core.
 | D94 | **Kinds of game are the server's keys and this client's words, chosen with one control in four places** | The list comes from `/capabilities`; `Tag.<key>` gives the name in each language and a key without one is shown made readable, so the server can add one with no client release. `TagPickerViewModel` is the control for Explore, the library and both publishing forms. The library offers only the kinds it has and filters in memory, so it works offline. A tag the server no longer offers stays on a game that has it. | A list in the client (two lists that disagree); a filter in the library asked of the server (nothing offline); a combo box (one kind at a time) |
 | D95 | **Featured games are in front whatever the page is narrowed to, and only the operator is offered the button** | Not filtered by platform or category: being always there is what featuring is for. A search hides them, because somebody is looking for something else. `ICurationApi` is apart from `IPublishingApi` for the reason D30 gives: no publisher can call it. | A button for the publisher (the server refuses, and rightly); a screen of its own in the console (the game's page is where the operator is when they decide) |
 | D96 | **The account's picture is its publisher picture** | Asked once per account and only for those who publish; the profile editor announces a new one. A failure leaves the initial. | A picture of its own for the account (two pictures, and a new route); asking at every page |
+| D97 | **A release is one form and one button: the build comes first and the version is a field of it** | It used to be a version made in one form, chosen in a list, and filled from another form. `PublishAsync` now makes the version hidden, uploads, and only then publishes it, so players never see an empty version and a failure leaves a draft. The form starts from a new version with the next number, or from the newest one if it still waits for a build; an APK chooses by the number it carries. The server keeps one build for each platform of a version, an unfinished one included, so a second attempt sends `UnfinishedBuildId` and goes on with it: before, trying again was refused. Builds are shown inside their version. After a success the files leave the form, so a second press cannot send them again under the next number. It supersedes the summary line and the separate form of D65; Publish and Withdraw on a version stay. | A wizard (three pages for five fields); publishing the version first (a version with nothing to download while it uploads); deleting the version when an upload fails (the resume goes with it); versions with no build made by hand (nothing to download) |
 
 ---
 
@@ -1476,6 +1477,11 @@ D93-D96, on `feat/featured-and-tags` in both repositories, not pushed and not re
 - ✅ The phone's pages rendered off screen at a phone's width against the same server
 - ⬜ Not on a real phone, and not on Linux
 - ⬜ None of it shows against a server without migration 0011, by design
+
+### One form to release a build — 2026-12-25
+
+D97, same branch. Driven through the desktop views and view models against a local server: a first
+release, a second platform on it, an upload left unfinished and taken up again, and a draft.
 
 ### Next up
 

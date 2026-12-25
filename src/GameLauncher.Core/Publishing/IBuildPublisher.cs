@@ -9,6 +9,12 @@ public sealed record PublishRequest
 
     public required string VersionId { get; init; }
 
+    /// <summary>
+    /// A build an earlier attempt created and did not finish. The server keeps one for each
+    /// platform of a version, so the next attempt has to go on with it.
+    /// </summary>
+    public string? UnfinishedBuildId { get; init; }
+
     public required GamePlatform Platform { get; init; }
 
     public BuildArchitecture Architecture { get; init; } = BuildArchitecture.X64;
