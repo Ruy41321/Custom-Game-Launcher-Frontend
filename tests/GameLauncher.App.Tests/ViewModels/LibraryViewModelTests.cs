@@ -926,4 +926,28 @@ public sealed class LibraryViewModelTests
         model.MarkOpen(null);
         Assert.DoesNotContain(model.Games, card => card.IsOpen);
     }
+
+    /// <summary>In memory, so it works offline; and only the kinds these games have are offered.</summary>
+    [Fact]
+    public async Task TheLibraryIsFilteredByTheKindsItHas()
+    {
+        _library.GetLibraryAsync(Arg.Any<CancellationToken>()).Returns(
+        [
+            new Game { Id = "a", Title = "A", Tags = ["action", "co-op"] },
+            new Game { Id = "b", Title = "B", Tags = ["action"] },
+            new Game { Id = "c", Title = "C" },
+        ]);
+        LibraryViewModel model = CreateViewModel();
+        await model.LoadAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(2, model.Tags.Options.Count);
+
+        model.Tags.Options.Single(option => option.Tag == "action").IsSelected = true;
+        Assert.Equal(2, model.Shown.Count);
+
+        model.Tags.Options.Single(option => option.Tag == "co-op").IsSelected = true;
+        Assert.Equal("a", Assert.Single(model.Shown).Game.Id);
+
+        model.ResetForAccountChange();
+        Assert.False(model.Tags.HasOptions);
+    }
 }

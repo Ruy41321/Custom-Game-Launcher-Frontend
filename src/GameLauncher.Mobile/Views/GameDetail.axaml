@@ -26,6 +26,21 @@
             <TextBlock Classes="soft" Text="{Binding Summary}" FontSize="15" TextWrapping="Wrap" IsVisible="{Binding Summary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
           </StackPanel>
 
+          <ItemsControl ItemsSource="{Binding TagNames}" IsVisible="{Binding HasTags}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <WrapPanel ItemSpacing="8" LineSpacing="8" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:String">
+                  <Border Classes="badge">
+                    <TextBlock Text="{Binding}" />
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
             <StackPanel Spacing="10">
             <Button Classes="accent wide large" Command="{Binding PlayCommand}" IsVisible="{Binding ShowPlay}"
@@ -53,6 +68,8 @@
               <Button Classes="wide large" Content="{loc:Tr Detail.CancelDownload}" Command="{Binding CancelInstallCommand}"
                       IsVisible="{Binding IsWorking}" />
               <Button Classes="wide" Content="{loc:Tr Explore.AddToLibrary}" Command="{Binding AddToLibraryCommand}" IsVisible="{Binding !InLibrary}" />
+              <Button Classes="wide" Content="{loc:Tr Detail.Feature}" Command="{Binding FeatureCommand}" IsVisible="{Binding CanFeature}" />
+              <Button Classes="wide" Content="{loc:Tr Detail.Unfeature}" Command="{Binding UnfeatureCommand}" IsVisible="{Binding CanUnfeature}" />
             </StackPanel>
             <Button Grid.Column="1" Classes="icon tall" VerticalAlignment="Top" AutomationProperties.Name="{loc:Tr Library.MoreActions}">
               <Button.IsVisible>
@@ -123,8 +140,23 @@
 
                 <StackPanel Spacing="12" IsVisible="{Binding HasVideos}">
                   <TextBlock Classes="section" Text="{loc:Tr Detail.Videos}" />
+                  <Button Classes="bare" IsEnabled="{Binding ShowStartVideo}" Command="{Binding ToggleVideoCommand}"
+                          AutomationProperties.Name="{loc:Tr Detail.PlayVideo}">
+                    <Border Classes="frame" CornerRadius="12">
+                      <controls:AspectBox Ratio="1.7778">
+                        <Panel>
+                          <controls:GameArt Source="{Binding Hero}" Seed="{Binding Title}" />
+                          <Border Background="#66000000" />
+                          <Border Width="68" Height="68" CornerRadius="34" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                  Background="{DynamicResource AccentFillBrush}">
+                            <controls:Icon Kind="Play" Size="26" Foreground="{DynamicResource OnAccentBrush}" />
+                          </Border>
+                        </Panel>
+                      </controls:AspectBox>
+                    </Border>
+                  </Button>
                   <TextBlock Classes="error" Text="{Binding VideoError}" IsVisible="{Binding VideoError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                  <ItemsControl ItemsSource="{Binding Videos}">
+                  <ItemsControl ItemsSource="{Binding Videos}" IsVisible="{Binding HasManyVideos}">
                     <ItemsControl.ItemTemplate>
                       <DataTemplate x:DataType="vm:MediaCardViewModel">
                         <Button Classes="bare" Margin="0,0,0,8" AutomationProperties.Name="{Binding AltText}"

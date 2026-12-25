@@ -192,5 +192,13 @@ public sealed record CatalogCapabilities
     /// </summary>
     public IReadOnlyList<string> Categories { get; init; } = [];
 
+    /// <summary>The kinds of game a publisher can choose from. Empty where the server has none.</summary>
+    public IReadOnlyList<string> Tags { get; init; } = [];
+
+    public int MaxTagsPerGame { get; init; }
+
+    /// <summary>Whether games can be featured on this server.</summary>
+    public bool Featured { get; init; }
+
     public bool SupportsOther => Categories.Contains("other", StringComparer.OrdinalIgnoreCase);
 }

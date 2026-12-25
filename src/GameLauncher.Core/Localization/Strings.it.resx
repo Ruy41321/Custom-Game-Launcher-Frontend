@@ -1289,4 +1289,247 @@
   <data name="Legal.ProvidersUnnamed" xml:space="preserve">
     <value>Le aziende che ospitano il server e recapitano le sue email. Per sapere quali sono, scrivi al contatto indicato sopra.</value>
   </data>
+  <data name="Tag.action" xml:space="preserve">
+    <value>Azione</value>
+  </data>
+  <data name="Tag.adventure" xml:space="preserve">
+    <value>Avventura</value>
+  </data>
+  <data name="Tag.rpg" xml:space="preserve">
+    <value>GDR</value>
+  </data>
+  <data name="Tag.strategy" xml:space="preserve">
+    <value>Strategia</value>
+  </data>
+  <data name="Tag.simulation" xml:space="preserve">
+    <value>Simulazione</value>
+  </data>
+  <data name="Tag.puzzle" xml:space="preserve">
+    <value>Rompicapo</value>
+  </data>
+  <data name="Tag.platformer" xml:space="preserve">
+    <value>Platform</value>
+  </data>
+  <data name="Tag.shooter" xml:space="preserve">
+    <value>Sparatutto</value>
+  </data>
+  <data name="Tag.fighting" xml:space="preserve">
+    <value>Picchiaduro</value>
+  </data>
+  <data name="Tag.racing" xml:space="preserve">
+    <value>Corse</value>
+  </data>
+  <data name="Tag.sports" xml:space="preserve">
+    <value>Sport</value>
+  </data>
+  <data name="Tag.survival" xml:space="preserve">
+    <value>Sopravvivenza</value>
+  </data>
+  <data name="Tag.horror" xml:space="preserve">
+    <value>Horror</value>
+  </data>
+  <data name="Tag.arcade" xml:space="preserve">
+    <value>Arcade</value>
+  </data>
+  <data name="Tag.casual" xml:space="preserve">
+    <value>Casual</value>
+  </data>
+  <data name="Tag.party" xml:space="preserve">
+    <value>Party game</value>
+  </data>
+  <data name="Tag.music" xml:space="preserve">
+    <value>Musica e ritmo</value>
+  </data>
+  <data name="Tag.card" xml:space="preserve">
+    <value>Carte</value>
+  </data>
+  <data name="Tag.board" xml:space="preserve">
+    <value>Da tavolo</value>
+  </data>
+  <data name="Tag.educational" xml:space="preserve">
+    <value>Educativo</value>
+  </data>
+  <data name="Tag.first-person-shooter" xml:space="preserve">
+    <value>Sparatutto in prima persona</value>
+  </data>
+  <data name="Tag.hack-and-slash" xml:space="preserve">
+    <value>Hack and slash</value>
+  </data>
+  <data name="Tag.stealth" xml:space="preserve">
+    <value>Furtivo</value>
+  </data>
+  <data name="Tag.roguelike" xml:space="preserve">
+    <value>Roguelike</value>
+  </data>
+  <data name="Tag.metroidvania" xml:space="preserve">
+    <value>Metroidvania</value>
+  </data>
+  <data name="Tag.souls-like" xml:space="preserve">
+    <value>Souls-like</value>
+  </data>
+  <data name="Tag.tower-defense" xml:space="preserve">
+    <value>Tower defense</value>
+  </data>
+  <data name="Tag.turn-based" xml:space="preserve">
+    <value>A turni</value>
+  </data>
+  <data name="Tag.real-time-strategy" xml:space="preserve">
+    <value>Strategia in tempo reale</value>
+  </data>
+  <data name="Tag.battle-royale" xml:space="preserve">
+    <value>Battle royale</value>
+  </data>
+  <data name="Tag.moba" xml:space="preserve">
+    <value>MOBA</value>
+  </data>
+  <data name="Tag.mmo" xml:space="preserve">
+    <value>MMO</value>
+  </data>
+  <data name="Tag.sandbox" xml:space="preserve">
+    <value>Sandbox</value>
+  </data>
+  <data name="Tag.open-world" xml:space="preserve">
+    <value>Mondo aperto</value>
+  </data>
+  <data name="Tag.building" xml:space="preserve">
+    <value>Costruzione</value>
+  </data>
+  <data name="Tag.crafting" xml:space="preserve">
+    <value>Creazione oggetti</value>
+  </data>
+  <data name="Tag.exploration" xml:space="preserve">
+    <value>Esplorazione</value>
+  </data>
+  <data name="Tag.management" xml:space="preserve">
+    <value>Gestionale</value>
+  </data>
+  <data name="Tag.idle" xml:space="preserve">
+    <value>Idle</value>
+  </data>
+  <data name="Tag.visual-novel" xml:space="preserve">
+    <value>Visual novel</value>
+  </data>
+  <data name="Tag.point-and-click" xml:space="preserve">
+    <value>Punta e clicca</value>
+  </data>
+  <data name="Tag.story-rich" xml:space="preserve">
+    <value>Ricco di storia</value>
+  </data>
+  <data name="Tag.physics" xml:space="preserve">
+    <value>Fisica</value>
+  </data>
+  <data name="Tag.singleplayer" xml:space="preserve">
+    <value>Giocatore singolo</value>
+  </data>
+  <data name="Tag.multiplayer" xml:space="preserve">
+    <value>Multigiocatore</value>
+  </data>
+  <data name="Tag.co-op" xml:space="preserve">
+    <value>Cooperativo</value>
+  </data>
+  <data name="Tag.local-multiplayer" xml:space="preserve">
+    <value>Multigiocatore locale</value>
+  </data>
+  <data name="Tag.competitive" xml:space="preserve">
+    <value>Competitivo</value>
+  </data>
+  <data name="Tag.2d" xml:space="preserve">
+    <value>2D</value>
+  </data>
+  <data name="Tag.3d" xml:space="preserve">
+    <value>3D</value>
+  </data>
+  <data name="Tag.pixel-art" xml:space="preserve">
+    <value>Pixel art</value>
+  </data>
+  <data name="Tag.retro" xml:space="preserve">
+    <value>Retrò</value>
+  </data>
+  <data name="Tag.anime" xml:space="preserve">
+    <value>Anime</value>
+  </data>
+  <data name="Tag.fantasy" xml:space="preserve">
+    <value>Fantasy</value>
+  </data>
+  <data name="Tag.medieval" xml:space="preserve">
+    <value>Medievale</value>
+  </data>
+  <data name="Tag.mythology" xml:space="preserve">
+    <value>Mitologia</value>
+  </data>
+  <data name="Tag.sci-fi" xml:space="preserve">
+    <value>Fantascienza</value>
+  </data>
+  <data name="Tag.space" xml:space="preserve">
+    <value>Spazio</value>
+  </data>
+  <data name="Tag.zombies" xml:space="preserve">
+    <value>Zombi</value>
+  </data>
+  <data name="Tag.vr" xml:space="preserve">
+    <value>Realtà virtuale</value>
+  </data>
+  <data name="Tag.relaxing" xml:space="preserve">
+    <value>Rilassante</value>
+  </data>
+  <data name="Tag.difficult" xml:space="preserve">
+    <value>Difficile</value>
+  </data>
+  <data name="Tag.funny" xml:space="preserve">
+    <value>Divertente</value>
+  </data>
+  <data name="Tag.family" xml:space="preserve">
+    <value>Per famiglie</value>
+  </data>
+  <data name="Tags.Label" xml:space="preserve">
+    <value>Categorie</value>
+  </data>
+  <data name="Tags.LabelCount" xml:space="preserve">
+    <value>Categorie ({0})</value>
+  </data>
+  <data name="Tags.Clear" xml:space="preserve">
+    <value>Azzera</value>
+  </data>
+  <data name="Tags.Limit" xml:space="preserve">
+    <value>{0} di {1} scelte</value>
+  </data>
+  <data name="Tags.PublishHint" xml:space="preserve">
+    <value>Dicono che tipo di gioco è: chi cerca le usa per filtrare Esplora e la libreria.</value>
+  </data>
+  <data name="Explore.Featured" xml:space="preserve">
+    <value>In primo piano</value>
+  </data>
+  <data name="Detail.Feature" xml:space="preserve">
+    <value>Metti in primo piano</value>
+  </data>
+  <data name="Detail.Unfeature" xml:space="preserve">
+    <value>Togli dal primo piano</value>
+  </data>
+  <data name="Detail.Featured" xml:space="preserve">
+    <value>Ora è in primo piano in Esplora, per tutti.</value>
+  </data>
+  <data name="Detail.Unfeatured" xml:space="preserve">
+    <value>Non è più in primo piano in Esplora.</value>
+  </data>
+  <data name="Video.Pause" xml:space="preserve">
+    <value>Pausa</value>
+  </data>
+  <data name="Video.Back" xml:space="preserve">
+    <value>Indietro di 10 secondi</value>
+  </data>
+  <data name="Video.Forward" xml:space="preserve">
+    <value>Avanti di 10 secondi</value>
+  </data>
+  <data name="Video.Position" xml:space="preserve">
+    <value>Posizione</value>
+  </data>
+  <data name="Video.Volume" xml:space="preserve">
+    <value>Volume</value>
+  </data>
+  <data name="Video.Mute" xml:space="preserve">
+    <value>Disattiva audio</value>
+  </data>
+  <data name="Video.Unmute" xml:space="preserve">
+    <value>Attiva audio</value>
+  </data>
 </root>

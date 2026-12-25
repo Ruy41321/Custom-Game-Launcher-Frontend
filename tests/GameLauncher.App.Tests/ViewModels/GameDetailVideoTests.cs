@@ -105,6 +105,7 @@ public sealed class GameDetailVideoTests
             Substitute.For<IFolderPicker>(),
             SettingsStore(),
             new InstallConsentNotNeeded(),
+            Substitute.For<ICurationApi>(),
             new FakeTimeProvider(Now));
     }
 
@@ -298,5 +299,52 @@ public sealed class GameDetailVideoTests
         await model.LoadAsync("g1", TestContext.Current.CancellationToken);
 
         Assert.Equal(0, model.SelectedTab);
+    }
+
+    // --- the frame -----------------------------------------------------------------------------
+
+    [Fact]
+    public async Task TheFrameWaitsWithTheFirstVideoAndOneButtonPlaysAndPausesIt()
+    {
+        GameDetailViewModel model = await ShowingAsync(Video("clip"), Video("other", 1));
+
+        Assert.Equal("clip", model.SelectedVideo?.Id);
+        Assert.True(model.ShowStartVideo);
+        Assert.True(model.HasManyVideos);
+
+        model.ToggleVideoCommand.Execute(null);
+        _playback.Received(1).Play("https://files.example/media/clip.mp4");
+        Assert.True(model.IsVideoRunning);
+        Assert.False(model.ShowStartVideo);
+
+        model.ToggleVideoCommand.Execute(null);
+        _playback.Received(1).SetPaused(true);
+        Assert.True(model.IsPlayingVideo);
+        Assert.False(model.IsVideoRunning);
+    }
+
+    /// <summary>At the end the still frame comes back, ready to be started again.</summary>
+    [Fact]
+    public async Task AVideoThatEndsGivesTheFrameBack()
+    {
+        GameDetailViewModel model = await ShowingAsync(Video("clip"));
+        model.ToggleVideoCommand.Execute(null);
+
+        _playback.HasEnded.Returns(true);
+        _playback.Changed += Raise.Event<EventHandler>(this, EventArgs.Empty);
+
+        Assert.False(model.IsPlayingVideo);
+        Assert.True(model.ShowStartVideo);
+    }
+
+    /// <summary>Asking loads the native library, which a page with nothing to play has no use for.</summary>
+    [Fact]
+    public async Task APageWithoutVideosNeverAsksWhetherItCouldPlay()
+    {
+        GameDetailViewModel model = await ShowingAsync(Shot("a"));
+
+        Assert.False(model.CanPlayVideo);
+        Assert.False(model.ShowStartVideo);
+        _ = _playback.DidNotReceive().IsAvailable;
     }
 }

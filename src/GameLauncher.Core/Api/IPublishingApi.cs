@@ -24,6 +24,8 @@ public sealed record CreateGameRequest
 
     /// <summary>Null, and so not sent, to a server that has no categories.</summary>
     public GameCategory? Category { get; init; }
+
+    public IReadOnlyList<string>? Tags { get; init; }
 }
 
 /// <summary>
@@ -45,6 +47,9 @@ public sealed record GameChanges
     public GameVisibility? Visibility { get; init; }
 
     public GameCategory? Category { get; init; }
+
+    /// <summary>The whole list, replacing the one the game has. Empty takes them all away.</summary>
+    public IReadOnlyList<string>? Tags { get; init; }
 }
 
 public sealed record CreateVersionRequest

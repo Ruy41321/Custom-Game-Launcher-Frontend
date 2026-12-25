@@ -74,9 +74,27 @@
             </StackPanel>
           </Border>
 
-          <Grid ColumnDefinitions="*,Auto">
+          <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
             <TextBlock Classes="section" Text="{loc:Tr Library.Yours}" VerticalAlignment="Center" />
-            <Button Grid.Column="1" Classes="quiet round" Command="{Binding LoadCommand}"
+            <Button Grid.Column="1" Classes="chip" IsVisible="{Binding Tags.HasOptions}"
+                  Classes.strong="{Binding Tags.HasSelected}" AutomationProperties.Name="{Binding Tags.Label}">
+            <Button.Flyout>
+              <Flyout Placement="BottomEdgeAlignedRight">
+                <StackPanel Spacing="14" Width="300">
+                  <ScrollViewer MaxHeight="380">
+                    <controls:TagPicker DataContext="{Binding Tags}" />
+                  </ScrollViewer>
+                  <Button Content="{loc:Tr Tags.Clear}" Command="{Binding Tags.ClearCommand}"
+                          IsEnabled="{Binding Tags.HasSelected}" />
+                </StackPanel>
+              </Flyout>
+            </Button.Flyout>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <controls:Icon Kind="Tag" Size="16" />
+              <TextBlock Text="{Binding Tags.Label}" />
+            </StackPanel>
+          </Button>
+            <Button Grid.Column="2" Classes="quiet round" Command="{Binding LoadCommand}"
                     AutomationProperties.Name="{loc:Tr Common.Refresh}">
               <controls:Icon Kind="Refresh" Size="20" Foreground="{DynamicResource MutedBrush}" />
             </Button>

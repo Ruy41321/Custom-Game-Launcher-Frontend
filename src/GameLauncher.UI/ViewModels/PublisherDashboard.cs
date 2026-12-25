@@ -1,3 +1,5 @@
+using Avalonia.Media.Imaging;
+
 namespace GameLauncher.UI.ViewModels;
 
 /// <summary>
@@ -12,6 +14,9 @@ public abstract class PublisherDashboard : ViewModelBase, IAccountScopedPage
 
     /// <summary>The publisher's own public page was asked for, by id.</summary>
     public abstract event EventHandler<string>? PublicPageRequested;
+
+    /// <summary>The publisher's own picture was changed, or taken away and is null.</summary>
+    public abstract event EventHandler<Bitmap?>? OwnAvatarChanged;
 
     public abstract Task LoadAsync(CancellationToken cancellationToken);
 

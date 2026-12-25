@@ -69,16 +69,34 @@
             </Grid>
           </Border>
 
-          <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+          <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="10">
             <TextBlock Classes="section" Text="{loc:Tr Library.Yours}" VerticalAlignment="Center" />
-            <TextBox Grid.Column="1" Width="260" Text="{Binding SearchText}"
+            <Button Grid.Column="1" Classes="chip" IsVisible="{Binding Tags.HasOptions}"
+                  Classes.strong="{Binding Tags.HasSelected}" AutomationProperties.Name="{Binding Tags.Label}">
+            <Button.Flyout>
+              <Flyout Placement="BottomEdgeAlignedRight">
+                <StackPanel Spacing="14" Width="410">
+                  <ScrollViewer MaxHeight="380">
+                    <controls:TagPicker DataContext="{Binding Tags}" />
+                  </ScrollViewer>
+                  <Button Content="{loc:Tr Tags.Clear}" Command="{Binding Tags.ClearCommand}"
+                          IsEnabled="{Binding Tags.HasSelected}" />
+                </StackPanel>
+              </Flyout>
+            </Button.Flyout>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <controls:Icon Kind="Tag" Size="16" />
+              <TextBlock Text="{Binding Tags.Label}" />
+            </StackPanel>
+          </Button>
+            <TextBox Grid.Column="2" Width="260" Text="{Binding SearchText}"
                      PlaceholderText="{loc:Tr Library.Search}" IsVisible="{Binding HasGames}">
               <TextBox.InnerLeftContent>
                 <controls:Icon Kind="Search" Size="16" Margin="12,0,0,0"
                                Foreground="{DynamicResource MutedBrush}" />
               </TextBox.InnerLeftContent>
             </TextBox>
-            <Button Grid.Column="2" Classes="icon" Command="{Binding LoadCommand}"
+            <Button Grid.Column="3" Classes="icon" Command="{Binding LoadCommand}"
                     ToolTip.Tip="{loc:Tr Common.Refresh}"
                     AutomationProperties.Name="{loc:Tr Common.Refresh}">
               <controls:Icon Kind="Refresh" Size="18" />

@@ -43,6 +43,7 @@ public sealed class ServiceCollectionExtensionsTests
     [InlineData(typeof(IAccountApi))]
     [InlineData(typeof(IAccountService))]
     [InlineData(typeof(ICatalogApi))]
+    [InlineData(typeof(ICurationApi))]
     [InlineData(typeof(ILibraryApi))]
     [InlineData(typeof(IDownloadApi))]
     [InlineData(typeof(IInstallStore))]

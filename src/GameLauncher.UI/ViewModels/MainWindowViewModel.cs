@@ -1,4 +1,5 @@
 using System.Globalization;
+using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GameLauncher.Core.Api;
@@ -46,6 +47,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     private readonly IApplicationShutdown _shutdown;
     private readonly IApiErrorPresenter _errors;
     private readonly IServerCapabilityProvider _capabilities;
+    private readonly IPublisherApi _publisherApi;
+    private readonly IImageProvider _images;
 
     private ViewModelBase _documentOpenedFrom;
 
@@ -57,6 +60,9 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     private string? _accountId;
 
     private bool _hasStarted;
+
+    /// <summary>Whose picture was asked for already, so that every page change does not ask again.</summary>
+    private string? _avatarAccountId;
 
     /// <summary>The verified release the banner is about; null when there is nothing to offer.</summary>
     private UpdateCheckResult? _availableUpdate;
@@ -90,6 +96,16 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(AccountInitial))]
     private string _accountName = string.Empty;
+
+    /// <summary>
+    /// The picture of the account's publisher profile. Null for an account that publishes nothing
+    /// or chose none, and the initial takes its place.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasAccountAvatar))]
+    private Bitmap? _accountAvatar;
+
+    public bool HasAccountAvatar => AccountAvatar is not null;
 
     /// <summary>
     /// In the launcher with no session, because the server could not be reached and somebody
@@ -137,6 +153,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         IApplicationShutdown shutdown,
         IApiErrorPresenter errors,
         IServerCapabilityProvider capabilities,
+        IPublisherApi publisherApi,
+        IImageProvider images,
         LoginViewModel login,
         ExploreViewModel explore,
         PublishersViewModel publishers,
@@ -159,6 +177,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         _shutdown = shutdown;
         _errors = errors;
         _capabilities = capabilities;
+        _publisherApi = publisherApi;
+        _images = images;
 
         Login = login;
         Explore = explore;
@@ -226,8 +246,12 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         if (Developer is not null)
         {
             Developer.GameSelected += async (_, idOrSlug) => await ShowGameAsync(idOrSlug).ConfigureAwait(true);
+            Developer.OwnAvatarChanged += (_, avatar) => AccountAvatar = avatar;
             Developer.PublicPageRequested += async (_, id) => await ShowPublisherAsync(id).ConfigureAwait(true);
         }
+
+        GameDetail.FeaturedChanged +=
+            async (_, _) => await Explore.LoadFeaturedAsync().ConfigureAwait(true);
 
         GameDetail.BackRequested += async (_, _) => await GoBackAsync().ConfigureAwait(true);
         PublisherPage.BackRequested += async (_, _) => await GoBackAsync().ConfigureAwait(true);
@@ -567,6 +591,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         ShowList(Explore, ShellSection.Explore);
         MarkOwnedGames();
         await Explore.LoadAsync(cancellationToken).ConfigureAwait(true);
+        await Explore.LoadFeaturedAsync(cancellationToken).ConfigureAwait(true);
         await Explore.LoadRecentAsync(cancellationToken).ConfigureAwait(true);
         await RefreshPublisherPagesAsync(cancellationToken).ConfigureAwait(true);
     }
@@ -789,8 +814,33 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         Explore.MarkOwned(owned.Contains);
     }
 
-    partial void OnCurrentPageChanged(ViewModelBase value) =>
+    /// <summary>
+    /// The launcher is behind something else. On a phone that is the same as leaving the page, and
+    /// a trailer must not go on under another application.
+    /// </summary>
+    public void Suspend() => StopVideo();
+
+    /// <summary>
+    /// Every way of leaving the game's page ends here, the menu included, which the page itself
+    /// never hears of.
+    /// </summary>
+    partial void OnCurrentPageChanged(ViewModelBase value)
+    {
+        if (value != GameDetail)
+        {
+            StopVideo();
+        }
+
         Library.MarkOpen(value == GameDetail ? _shownGame : null);
+    }
+
+    private void StopVideo()
+    {
+        if (GameDetail.IsPlayingVideo)
+        {
+            GameDetail.StopVideoCommand.Execute(null);
+        }
+    }
 
     private Task GoBackAsync()
     {
@@ -818,6 +868,44 @@ public sealed partial class MainWindowViewModel : ViewModelBase
 
         HasPublisherPages = server.Publishers.Supported;
         GameDetail.CanOpenPublisher = HasPublisherPages;
+        GameDetail.ServerFeaturesGames = server.Catalog.Featured;
+
+        if (HasPublisherPages && _authentication.HasPermission(Permissions.GamePublish))
+        {
+            await LoadAccountAvatarAsync(cancellationToken).ConfigureAwait(true);
+        }
+    }
+
+    private async Task LoadAccountAvatarAsync(CancellationToken cancellationToken)
+    {
+        string? accountId = _authentication.CurrentSession?.User.Id;
+        if (accountId is null || accountId == _avatarAccountId)
+        {
+            return;
+        }
+
+        _avatarAccountId = accountId;
+        try
+        {
+            PublisherProfile profile = await _publisherApi
+                .GetOwnAsync(cancellationToken)
+                .ConfigureAwait(true);
+
+            Bitmap? avatar = await _images
+                .GetAsync(profile.AvatarUrl, cancellationToken)
+                .ConfigureAwait(true);
+
+            // Somebody else may have signed in while it was on its way.
+            if (_avatarAccountId == accountId)
+            {
+                AccountAvatar = avatar;
+            }
+        }
+        catch (Exception exception) when (exception is ApiException or OperationCanceledException)
+        {
+            // The initial stays, and the next page asks again.
+            _avatarAccountId = null;
+        }
     }
 
     /// <summary>
@@ -855,6 +943,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         if (!string.Equals(accountId, _accountId, StringComparison.Ordinal))
         {
             _accountId = accountId;
+            _avatarAccountId = null;
+            AccountAvatar = null;
             ForgetHistory();
             _shownGame = null;
             _shownPublisher = null;

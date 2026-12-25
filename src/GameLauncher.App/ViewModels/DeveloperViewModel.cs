@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.Globalization;
+using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GameLauncher.App.Services;
@@ -145,6 +146,7 @@ public sealed partial class DeveloperViewModel : PublisherDashboard
         _files = files;
         _apks = apks;
         _capabilities = capabilities;
+        NewGameTags = new TagPickerViewModel(localization);
 
         Editor = editor;
         Artwork = artwork;
@@ -174,6 +176,15 @@ public sealed partial class DeveloperViewModel : PublisherDashboard
         add => Profile.PublicPageRequested += value;
         remove => Profile.PublicPageRequested -= value;
     }
+
+    public override event EventHandler<Bitmap?>? OwnAvatarChanged
+    {
+        add => Profile.AvatarChanged += value;
+        remove => Profile.AvatarChanged -= value;
+    }
+
+    /// <summary>What kind of game the new one is.</summary>
+    public TagPickerViewModel NewGameTags { get; }
 
     /// <summary>The selected game's own fields — title, summary, release date, visibility.</summary>
     public GameEditorViewModel Editor { get; }
@@ -339,6 +350,8 @@ public sealed partial class DeveloperViewModel : PublisherDashboard
             CanEditProfile = server.Publishers.Supported;
             CanChooseCategory = server.Catalog.SupportsOther;
             Editor.CanChooseCategory = CanChooseCategory;
+            NewGameTags.Offer(server.Catalog.Tags, server.Catalog.MaxTagsPerGame);
+            Editor.Tags.Offer(server.Catalog.Tags, server.Catalog.MaxTagsPerGame);
 
             if (server.Builds.Accepts(GamePlatform.Android)
                 && !Platforms.Contains(GamePlatform.Android))
@@ -450,6 +463,7 @@ public sealed partial class DeveloperViewModel : PublisherDashboard
                     Category = CanChooseCategory
                         ? NewGameIsOther ? GameCategory.Other : GameCategory.Game
                         : null,
+                    Tags = NewGameTags.HasSelected ? NewGameTags.Selected : null,
                 },
                 cancellationToken).ConfigureAwait(true);
 
@@ -458,6 +472,7 @@ public sealed partial class DeveloperViewModel : PublisherDashboard
             NewGameTitle = string.Empty;
             NewGameSummary = string.Empty;
             NewGameIsOther = false;
+            NewGameTags.Clear();
             StatusMessage = _localization.Translate("Publish.GameCreated", created.Slug);
         }
         catch (ApiException exception)
@@ -965,6 +980,7 @@ public sealed partial class DeveloperViewModel : PublisherDashboard
         IsCreatingVersion = false;
         Profile.Clear();
         NewGameIsOther = false;
+        NewGameTags.Clear();
         _publishCancellation?.Cancel();
 
         ClearSelection();

@@ -42,6 +42,13 @@ public sealed class MainActivity : AvaloniaMainActivity
         base.OnPause();
     }
 
+    /// <summary>Not at OnPause, which also comes for a dialog over a page that is still there.</summary>
+    protected override void OnStop()
+    {
+        (Avalonia.Application.Current as MobileApp)?.Suspend();
+        base.OnStop();
+    }
+
     /// <summary>
     /// Android 16 no longer calls <c>OnBackPressed</c>, which is what the toolkit listens to. At
     /// the first page the launcher steps aside rather than closing: a download may be running.

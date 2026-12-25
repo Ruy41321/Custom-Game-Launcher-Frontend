@@ -55,6 +55,9 @@ public partial class MobileApp : Application
         }
     }
 
+    /// <summary>Another application is in front.</summary>
+    public void Suspend() => _shell?.Suspend();
+
     /// <summary>The phone's Back. False means there is nowhere left to go inside the launcher.</summary>
     public bool HandleBack() => _shell?.HandleBack() ?? false;
 

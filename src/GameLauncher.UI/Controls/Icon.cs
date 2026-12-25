@@ -32,6 +32,13 @@ public enum IconKind
     SignOut,
     SignIn,
     User,
+    Pause,
+    SkipBack,
+    SkipForward,
+    Volume,
+    Mute,
+    Star,
+    Tag,
 }
 
 /// <summary>
@@ -137,6 +144,13 @@ public sealed class Icon : Control
         IconKind.More => "M5 12 H5.01 M12 12 H12.01 M19 12 H19.01",
         IconKind.Back => "M15 5 L8 12 L15 19",
         IconKind.Close => "M6 6 L18 18 M18 6 L6 18",
+        IconKind.Pause => "M8 5 V19 M16 5 V19",
+        IconKind.SkipBack => "M11 6 L5 12 L11 18 M19 6 L13 12 L19 18",
+        IconKind.SkipForward => "M5 6 L11 12 L5 18 M13 6 L19 12 L13 18",
+        IconKind.Volume => "M3 9.5 H7 L12 5 V19 L7 14.5 H3 Z M15.5 9 A4.5 4.5 0 0 1 15.5 15 M18 6.5 A8 8 0 0 1 18 17.5",
+        IconKind.Mute => "M3 9.5 H7 L12 5 V19 L7 14.5 H3 Z M16 9.5 L21 14.5 M21 9.5 L16 14.5",
+        IconKind.Star => "M12 3.5 L14.6 9 L20.5 9.8 L16.2 13.9 L17.3 19.8 L12 17 L6.7 19.8 L7.8 13.9 L3.5 9.8 L9.4 9 Z",
+        IconKind.Tag => "M3 12 V4 H11 L21 14 L14 21 Z M7.5 8 H7.51",
         IconKind.Play => "M6 3.5 V20.5 L21 12 Z",
         IconKind.Plus => "M12 5 V19 M5 12 H19",
         IconKind.Copy => "M9 9 H20 V20 H9 Z M5 15 H4 V4 H15 V5",

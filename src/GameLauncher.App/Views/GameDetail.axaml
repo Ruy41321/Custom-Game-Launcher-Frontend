@@ -29,6 +29,21 @@
                        TextWrapping="Wrap" MaxWidth="620" HorizontalAlignment="Left"
                        IsVisible="{Binding Summary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
+            <ItemsControl ItemsSource="{Binding TagNames}" IsVisible="{Binding HasTags}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <WrapPanel ItemSpacing="8" LineSpacing="8" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:String">
+                  <Border Classes="badge">
+                    <TextBlock Text="{Binding}" />
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
             <!-- Wraps rather than running off the page: French is long and windows are not. -->
             <WrapPanel ItemSpacing="12" LineSpacing="12" Margin="0,8,0,0">
                   <Button Classes="accent large" Command="{Binding PlayCommand}" IsVisible="{Binding ShowPlay}"
@@ -74,6 +89,20 @@
                           Content="{loc:Tr Library.Remove}" />
                   <Button Classes="overart large" Command="{Binding CancelInstallCommand}" IsVisible="{Binding IsWorking}"
                           Content="{loc:Tr Detail.CancelDownload}" />
+                  <Button Classes="overart large" Command="{Binding FeatureCommand}" IsVisible="{Binding CanFeature}"
+                          AutomationProperties.Name="{loc:Tr Detail.Feature}">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                      <controls:Icon Kind="Star" Size="18" />
+                      <TextBlock Text="{loc:Tr Detail.Feature}" />
+                    </StackPanel>
+                  </Button>
+                  <Button Classes="overart large" Command="{Binding UnfeatureCommand}" IsVisible="{Binding CanUnfeature}"
+                          AutomationProperties.Name="{loc:Tr Detail.Unfeature}">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                      <controls:Icon Kind="Star" Size="18" />
+                      <TextBlock Text="{loc:Tr Detail.Unfeature}" />
+                    </StackPanel>
+                  </Button>
                   <Button Classes="overart icon" Width="52" Height="52" IsVisible="{Binding CanUninstall}"
                           ToolTip.Tip="{loc:Tr Library.MoreActions}"
                           AutomationProperties.Name="{loc:Tr Library.MoreActions}">
@@ -115,6 +144,116 @@
                   <TextBlock Classes="soft" Text="{Binding Description}" TextWrapping="Wrap" FontSize="15"
                              LineHeight="24" IsVisible="{Binding Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
+                  <StackPanel Spacing="14" IsVisible="{Binding HasVideos}">
+                    <TextBlock Classes="section" Text="{loc:Tr Detail.Videos}" />
+
+                    <Border Classes="frame" CornerRadius="12">
+                      <controls:AspectBox Ratio="1.7778">
+                        <Panel Background="Black">
+                          <controls:GameArt Source="{Binding Hero}" Seed="{Binding Title}" IsVisible="{Binding !IsPlayingVideo}" />
+                          <Border Background="#66000000" IsVisible="{Binding !IsPlayingVideo}" />
+                          <Button Classes="bare" IsVisible="{Binding ShowStartVideo}" Command="{Binding ToggleVideoCommand}"
+                                  VerticalAlignment="Stretch" AutomationProperties.Name="{loc:Tr Detail.PlayVideo}">
+                            <Panel Background="Transparent">
+                              <Border Width="88" Height="88" CornerRadius="44" HorizontalAlignment="Center"
+                                      VerticalAlignment="Center" Background="{DynamicResource AccentFillBrush}">
+                                <controls:Icon Kind="Play" Size="34" Foreground="{DynamicResource OnAccentBrush}" />
+                              </Border>
+                            </Panel>
+                          </Button>
+
+                          <!-- A ContentControl and not a hidden VideoView: `IsVisible` does not take a
+                               control out of the visual tree, and a NativeControlHost creates its child
+                               window the moment it is attached. Bound to null until something plays,
+                               this creates nothing at all (D76). Nothing can be drawn over the window
+                               once it is there, which is why the controls are under it. -->
+                          <ContentControl Content="{Binding VideoPlayer}" IsVisible="{Binding IsPlayingVideo}"
+                                          HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+                            <ContentControl.DataTemplates>
+                              <DataTemplate DataType="vlcshared:MediaPlayer">
+                                <vlc:VideoView MediaPlayer="{Binding}" />
+                              </DataTemplate>
+                            </ContentControl.DataTemplates>
+                          </ContentControl>
+                        </Panel>
+                      </controls:AspectBox>
+                    </Border>
+
+                    <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto,110" ColumnSpacing="8"
+                          IsVisible="{Binding CanPlayVideo}">
+                      <Panel>
+                        <Button Classes="quiet icon" Command="{Binding ToggleVideoCommand}" IsVisible="{Binding IsVideoRunning}"
+                                ToolTip.Tip="{loc:Tr Video.Pause}" AutomationProperties.Name="{loc:Tr Video.Pause}">
+                          <controls:Icon Kind="Pause" />
+                        </Button>
+                        <Button Classes="quiet icon" Command="{Binding ToggleVideoCommand}" IsVisible="{Binding !IsVideoRunning}"
+                                ToolTip.Tip="{loc:Tr Detail.PlayVideo}" AutomationProperties.Name="{loc:Tr Detail.PlayVideo}">
+                          <controls:Icon Kind="Play" />
+                        </Button>
+                      </Panel>
+                      <Button Grid.Column="1" Classes="quiet icon" Command="{Binding VideoControls.SkipBackCommand}"
+                              IsEnabled="{Binding VideoControls.CanSeek}" ToolTip.Tip="{loc:Tr Video.Back}"
+                              AutomationProperties.Name="{loc:Tr Video.Back}">
+                        <controls:Icon Kind="SkipBack" />
+                      </Button>
+                      <Button Grid.Column="2" Classes="quiet icon" Command="{Binding VideoControls.SkipForwardCommand}"
+                              IsEnabled="{Binding VideoControls.CanSeek}" ToolTip.Tip="{loc:Tr Video.Forward}"
+                              AutomationProperties.Name="{loc:Tr Video.Forward}">
+                        <controls:Icon Kind="SkipForward" />
+                      </Button>
+                      <Slider Grid.Column="3" Minimum="0" Maximum="{Binding VideoControls.Duration}"
+                              Value="{Binding VideoControls.Position}" IsEnabled="{Binding VideoControls.CanSeek}"
+                              SmallChange="5" LargeChange="10" VerticalAlignment="Center"
+                              AutomationProperties.Name="{loc:Tr Video.Position}" />
+                      <TextBlock Grid.Column="4" Classes="muted" Text="{Binding VideoControls.TimeText}" FontSize="13"
+                                 VerticalAlignment="Center" />
+                      <Panel Grid.Column="5">
+                        <Button Classes="quiet icon" Command="{Binding VideoControls.ToggleMuteCommand}" IsVisible="{Binding !VideoControls.IsMuted}"
+                                ToolTip.Tip="{loc:Tr Video.Mute}" AutomationProperties.Name="{loc:Tr Video.Mute}">
+                          <controls:Icon Kind="Volume" />
+                        </Button>
+                        <Button Classes="quiet icon" Command="{Binding VideoControls.ToggleMuteCommand}" IsVisible="{Binding VideoControls.IsMuted}"
+                                ToolTip.Tip="{loc:Tr Video.Unmute}" AutomationProperties.Name="{loc:Tr Video.Unmute}">
+                          <controls:Icon Kind="Mute" />
+                        </Button>
+                      </Panel>
+                      <Slider Grid.Column="6" Minimum="0" Maximum="100" Value="{Binding VideoControls.Volume}"
+                              SmallChange="5" LargeChange="10" VerticalAlignment="Center"
+                              AutomationProperties.Name="{loc:Tr Video.Volume}" />
+                    </Grid>
+                    <TextBlock Classes="error" Text="{Binding VideoError}" IsVisible="{Binding VideoError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                    <ItemsControl ItemsSource="{Binding Videos}" IsVisible="{Binding HasManyVideos}">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                          <controls:CardGrid MinItemWidth="180" Spacing="14" RowSpacing="14" />
+                        </ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:MediaCardViewModel">
+                          <Button Classes="bare" AutomationProperties.Name="{loc:Tr Detail.PlayVideo}"
+                                  Command="{Binding #Page.((vm:GameDetailViewModel)DataContext).PlayVideoCommand}"
+                                  CommandParameter="{Binding}" ToolTip.Tip="{Binding AltText}">
+                            <StackPanel Spacing="8">
+                              <Border Classes="frame">
+                                <controls:AspectBox Ratio="1.7778">
+                                  <Panel>
+                                    <controls:GameArt Seed="{Binding Id}" />
+                                    <controls:Icon Kind="Play" Size="26" Foreground="White" />
+                                  </Panel>
+                                </controls:AspectBox>
+                              </Border>
+                              <TextBlock Classes="muted" Text="{Binding AltText}" FontSize="13" TextTrimming="CharacterEllipsis"
+                                         IsVisible="{Binding AltText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            </StackPanel>
+                          </Button>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Classes="muted" Text="{loc:Tr Detail.VideoUnavailable}" TextWrapping="Wrap"
+                               IsVisible="{Binding ShowVideoUnavailable}" />
+                  </StackPanel>
+
                   <ItemsControl ItemsSource="{Binding Screenshots}" IsVisible="{Binding HasScreenshots}">
                     <ItemsControl.ItemsPanel>
                       <ItemsPanelTemplate>
@@ -135,57 +274,6 @@
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>
                   </ItemsControl>
-
-                  <StackPanel Spacing="14" IsVisible="{Binding HasVideos}">
-                    <TextBlock Classes="section" Text="{loc:Tr Detail.Videos}" />
-
-                    <!-- A ContentControl and not a hidden VideoView: `IsVisible` does not take a
-                         control out of the visual tree, and a NativeControlHost creates its child
-                         window the moment it is attached. Bound to null until something plays,
-                         this creates nothing at all (D76). -->
-                    <Border CornerRadius="8" ClipToBounds="True" Height="400" Background="Black"
-                            IsVisible="{Binding IsPlayingVideo}">
-                      <ContentControl Content="{Binding VideoPlayer}">
-                        <ContentControl.DataTemplates>
-                          <DataTemplate DataType="vlcshared:MediaPlayer">
-                            <vlc:VideoView MediaPlayer="{Binding}" />
-                          </DataTemplate>
-                        </ContentControl.DataTemplates>
-                      </ContentControl>
-                    </Border>
-                    <Button Content="{loc:Tr Detail.StopVideo}" Command="{Binding StopVideoCommand}"
-                            IsVisible="{Binding IsPlayingVideo}" />
-                    <TextBlock Classes="error" Text="{Binding VideoError}" IsVisible="{Binding VideoError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-
-                    <ItemsControl ItemsSource="{Binding Videos}">
-                      <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                          <controls:CardGrid MinItemWidth="220" Spacing="14" RowSpacing="14" />
-                        </ItemsPanelTemplate>
-                      </ItemsControl.ItemsPanel>
-                      <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:MediaCardViewModel">
-                          <Button Classes="bare" AutomationProperties.Name="{loc:Tr Detail.PlayVideo}"
-                                  Command="{Binding #Page.((vm:GameDetailViewModel)DataContext).PlayVideoCommand}"
-                                  CommandParameter="{Binding}" ToolTip.Tip="{Binding AltText}">
-                            <Border Classes="card" Padding="16">
-                              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
-                                <controls:Icon Kind="Play" Foreground="{DynamicResource AccentTextBrush}" />
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-                                  <TextBlock Text="{loc:Tr Detail.PlayVideo}" FontWeight="SemiBold" />
-                                  <TextBlock Classes="muted" Text="{Binding AltText}" FontSize="13"
-                                             TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
-                                             IsVisible="{Binding AltText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                                </StackPanel>
-                              </Grid>
-                            </Border>
-                          </Button>
-                        </DataTemplate>
-                      </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <TextBlock Classes="muted" Text="{loc:Tr Detail.VideoUnavailable}" TextWrapping="Wrap"
-                               IsVisible="{Binding ShowVideoUnavailable}" />
-                  </StackPanel>
                 </StackPanel>
 
                 <Border Grid.Column="1" Classes="card" VerticalAlignment="Top" Padding="20">

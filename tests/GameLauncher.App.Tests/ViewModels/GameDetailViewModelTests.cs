@@ -42,6 +42,7 @@ public sealed class GameDetailViewModelTests
     /// Playback is unavailable unless a test says otherwise, which is the honest default:
     /// a substitute has no native library behind it, and so does a machine without VLC.
     /// </summary>
+    private readonly ICurationApi _curation = Substitute.For<ICurationApi>();
     private readonly IVideoPlayback _playback = Substitute.For<IVideoPlayback>();
 
     private readonly IFileBrowser _files = Substitute.For<IFileBrowser>();
@@ -97,6 +98,7 @@ public sealed class GameDetailViewModelTests
             _folders,
             _settings,
             _consent,
+            _curation,
             new FakeTimeProvider(Now));
     }
 
@@ -591,6 +593,7 @@ public sealed class GameDetailViewModelTests
             _folders,
             _settings,
             _consent,
+            _curation,
             clock);
 
         model.Progress = new DownloadProgress
@@ -1078,5 +1081,91 @@ public sealed class GameDetailViewModelTests
 
         Assert.True(model.IsInstalled);
         Assert.NotNull(model.ErrorMessage);
+    }
+
+    // --- featured ------------------------------------------------------------------------------
+
+    private static GameDetail PublicGame()
+    {
+        GameDetail detail = DetailWith();
+        return detail with { Game = detail.Game with { Visibility = GameVisibility.Public } };
+    }
+
+    private void IsOperator() =>
+        _authentication.HasPermission(Permissions.AdminGamesManage).Returns(true);
+
+    [Fact]
+    public async Task TheOperatorFeaturesAGameAndTakesItDown()
+    {
+        IsOperator();
+        Returns(PublicGame());
+        GameDetailViewModel model = CreateViewModel();
+        model.ServerFeaturesGames = true;
+        int changes = 0;
+        model.FeaturedChanged += (_, _) => changes++;
+        await model.LoadAsync("g1", TestContext.Current.CancellationToken);
+        Assert.True(model.CanFeature);
+
+        await model.FeatureCommand.ExecuteAsync(null);
+
+        await _curation.Received(1).SetFeaturedAsync("g1", true, Arg.Any<CancellationToken>());
+        Assert.False(model.CanFeature);
+        Assert.True(model.CanUnfeature);
+
+        await model.UnfeatureCommand.ExecuteAsync(null);
+
+        await _curation.Received(1).SetFeaturedAsync("g1", false, Arg.Any<CancellationToken>());
+        Assert.True(model.CanFeature);
+        Assert.Equal(2, changes);
+    }
+
+    /// <summary>A publisher, on their own game too; a draft; and a server that has no such thing.</summary>
+    [Theory]
+    [InlineData(false, true, GameVisibility.Public)]
+    [InlineData(true, false, GameVisibility.Public)]
+    [InlineData(true, true, GameVisibility.Draft)]
+    public async Task NobodyElseIsOfferedIt(bool isOperator, bool supported, GameVisibility visibility)
+    {
+        _authentication.HasPermission(Arg.Any<string>())
+            .Returns(call => isOperator || call.Arg<string>() == Permissions.GamePublish);
+        GameDetail detail = PublicGame();
+        Returns(detail with { Game = detail.Game with { Visibility = visibility } });
+        GameDetailViewModel model = CreateViewModel();
+        model.ServerFeaturesGames = supported;
+
+        await model.LoadAsync("g1", TestContext.Current.CancellationToken);
+
+        Assert.False(model.CanFeature);
+        Assert.False(model.CanUnfeature);
+    }
+
+    [Fact]
+    public async Task ARefusalLeavesTheGameAsItWas()
+    {
+        IsOperator();
+        Returns(PublicGame());
+        GameDetailViewModel model = CreateViewModel();
+        model.ServerFeaturesGames = true;
+        await model.LoadAsync("g1", TestContext.Current.CancellationToken);
+        _curation.SetFeaturedAsync(Arg.Any<string>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromException(new ApiException(ApiErrorCode.Forbidden, "no")));
+
+        await model.FeatureCommand.ExecuteAsync(null);
+
+        Assert.NotNull(model.ErrorMessage);
+        Assert.True(model.CanFeature);
+    }
+
+    [Fact]
+    public async Task ThePageNamesTheKindsOfGame()
+    {
+        GameDetail detail = DetailWith();
+        Returns(detail with { Game = detail.Game with { Tags = ["co-op", "sci-fi"] } });
+        GameDetailViewModel model = CreateViewModel();
+
+        await model.LoadAsync("g1", TestContext.Current.CancellationToken);
+
+        Assert.True(model.HasTags);
+        Assert.Equal("Co-op,Sci-fi", string.Join(',', model.TagNames));
     }
 }

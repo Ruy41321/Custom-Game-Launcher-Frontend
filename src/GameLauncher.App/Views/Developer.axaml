@@ -108,6 +108,14 @@
             </StackPanel>
             <CheckBox Content="{loc:Tr Publish.IsOther}" IsChecked="{Binding NewGameIsOther}"
                       ToolTip.Tip="{loc:Tr Publish.IsOtherHint}" IsVisible="{Binding CanChooseCategory}" />
+            <StackPanel Spacing="8" IsVisible="{Binding NewGameTags.HasOptions}">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes="label" Text="{loc:Tr Tags.Label}" Margin="0" />
+                <TextBlock Grid.Column="1" Classes="muted" Text="{Binding NewGameTags.LimitText}" FontSize="13" />
+              </Grid>
+              <TextBlock Classes="muted" Text="{loc:Tr Tags.PublishHint}" FontSize="13" TextWrapping="Wrap" />
+              <controls:TagPicker DataContext="{Binding NewGameTags}" />
+            </StackPanel>
             <StackPanel Orientation="Horizontal" Spacing="10">
               <Button Content="{loc:Tr Publish.Create}" Classes="accent" Height="44" Padding="22,0"
                       Command="{Binding CreateGameCommand}" IsEnabled="{Binding CanCreateGame}" />

@@ -174,6 +174,10 @@ belongs in Infrastructure behind an interface declared in Core.
 | D90 | **A game with no pictures gets a backdrop drawn from its title** | The design puts artwork behind everything, and most games here start with none. `GameArt` picks from the title's own hash (FNV, because `string.GetHashCode` changes at every start), so a game keeps its picture between runs and machines, and nothing is downloaded or stored. It supersedes the first letter of D36. | A grey frame with a letter (half of every page empty); one default picture (every game the same); generating it on the server (a file for something that is six numbers) |
 | D91 | **Archivo ships in the binary, and the wide cut has a directory of its own** | A launcher that takes the system's typeface looks different on every machine. Four files, 750 KB, SIL licence beside them. Inter stays as the fallback for what Archivo does not draw. | The system's typeface; a variable font (Avalonia picks files by weight) |
 | D92 | **The privacy policy and the licence agreement are Markdown inside the binary, and what they say is what the server does** | They have to be readable before an account exists and with no server. The names come from `legal` in `launcher.config.json`; one a fork leaves out is said in words. Registering needs a tick, signing in does not. The policy describes the backend as it is (its D68), so a change to what the server stores or for how long is a change to `Core/Legal/*.md` in all three languages and to their date. | A web page (a browser, and a host that has to be up); a template from the internet (promises nobody checked); asking the server for the text (nothing to read offline, and an older server has none); recording the acceptance server-side (a migration for what the registration date already says) |
+| D93 | **The video has a frame and a bar under it, and it belongs to its page** | The frame is there from the start, with the game's banner and a button in the middle. LibVLC draws into a window of its own that nothing can be drawn over, so the controls are under it. `VideoControlsViewModel` follows `IVideoPlayback.Changed`; what the player reports must not come back to it as a seek, and right after a seek its old position is ignored for a few reports. The shell stops the video whenever the page is no longer the game's, because the menu changes pages without the page hearing of it, and the phone stops it when another application is in front. On the phone the controls are Android's own. | Controls over the picture (hidden by the native window); stopping it in every command that leaves (the menu was the one forgotten); pausing instead (a video at half on a page somebody comes back to, with a decoder held open) |
+| D94 | **Kinds of game are the server's keys and this client's words, chosen with one control in four places** | The list comes from `/capabilities`; `Tag.<key>` gives the name in each language and a key without one is shown made readable, so the server can add one with no client release. `TagPickerViewModel` is the control for Explore, the library and both publishing forms. The library offers only the kinds it has and filters in memory, so it works offline. A tag the server no longer offers stays on a game that has it. | A list in the client (two lists that disagree); a filter in the library asked of the server (nothing offline); a combo box (one kind at a time) |
+| D95 | **Featured games are in front whatever the page is narrowed to, and only the operator is offered the button** | Not filtered by platform or category: being always there is what featuring is for. A search hides them, because somebody is looking for something else. `ICurationApi` is apart from `IPublishingApi` for the reason D30 gives: no publisher can call it. | A button for the publisher (the server refuses, and rightly); a screen of its own in the console (the game's page is where the operator is when they decide) |
+| D96 | **The account's picture is its publisher picture** | Asked once per account and only for those who publish; the profile editor announces a new one. A failure leaves the initial. | A picture of its own for the account (two pictures, and a new route); asking at every page |
 
 ---
 
@@ -1462,6 +1466,16 @@ looks at it first.
 - ✅ Driven in the real window against the local server, in Italian: every page, both themes, at
   1440x900 and at the minimum 1000x640. The phone's pages were rendered at 390x844 on the PC
 - ⬜ **Not seen on a phone, and not on Linux** — the window's own title bar is the part to look at
+
+### Featured games, kinds of game, a real video player — verified on Windows on 2026-12-25
+
+D93-D96, on `feat/featured-and-tags` in both repositories, not pushed and not released.
+
+- ✅ Tried in the window against a local server: the featured banner, both filters, the forms, the
+  picture of the account, and a video played, paused, moved, muted, left and played to its end
+- ✅ The phone's pages rendered off screen at a phone's width against the same server
+- ⬜ Not on a real phone, and not on Linux
+- ⬜ None of it shows against a server without migration 0011, by design
 
 ### Next up
 

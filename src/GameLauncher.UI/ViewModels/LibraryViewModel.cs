@@ -263,6 +263,9 @@ public sealed partial class LibraryViewModel : ViewModelBase, IAccountScopedPage
         _localization = localization;
         _images = images;
 
+        Tags = new TagPickerViewModel(localization);
+        Tags.Changed += (_, _) => RaiseShown();
+
         // The server came back while somebody was looking at an offline library. Reloading is
         // what they would do themselves, and doing it for them is the difference between a
         // launcher that recovers and one that has to be restarted. Only from the offline state:
@@ -309,10 +312,27 @@ public sealed partial class LibraryViewModel : ViewModelBase, IAccountScopedPage
     public IReadOnlyList<GameCardViewModel> OnThisDevice =>
         [.. Games.Where(card => card.Install is not null)];
 
-    /// <summary>What the search leaves, which is everything while nothing is typed.</summary>
-    public IReadOnlyList<GameCardViewModel> Shown => SearchText.Trim() is { Length: > 0 } wanted
-        ? [.. Games.Where(card => card.Title.Contains(wanted, StringComparison.CurrentCultureIgnoreCase))]
-        : [.. Games];
+    /// <summary>
+    /// The kinds of game to look for, out of those the library has: a filter that can only empty
+    /// the list is not worth offering.
+    /// </summary>
+    public TagPickerViewModel Tags { get; }
+
+    /// <summary>What the search and the kinds leave, which is everything while there are none.</summary>
+    public IReadOnlyList<GameCardViewModel> Shown
+    {
+        get
+        {
+            string wanted = SearchText.Trim();
+            IReadOnlyList<string> tags = Tags.Selected;
+            return
+            [
+                .. Games.Where(card =>
+                    card.Title.Contains(wanted, StringComparison.CurrentCultureIgnoreCase)
+                    && tags.All(tag => card.Game.Tags.Contains(tag))),
+            ];
+        }
+    }
 
     public bool HasGames => Games.Count > 0;
 
@@ -608,6 +628,7 @@ public sealed partial class LibraryViewModel : ViewModelBase, IAccountScopedPage
         Games.Clear();
         IsSearching = false;
         SearchText = string.Empty;
+        Tags.Clear();
         _openGame = null;
         ErrorMessage = null;
         IsBusy = false;
@@ -645,7 +666,9 @@ public sealed partial class LibraryViewModel : ViewModelBase, IAccountScopedPage
         }
     }
 
-    partial void OnSearchTextChanged(string value)
+    partial void OnSearchTextChanged(string value) => RaiseShown();
+
+    private void RaiseShown()
     {
         OnPropertyChanged(nameof(Shown));
         OnPropertyChanged(nameof(HasNoMatches));
@@ -653,6 +676,7 @@ public sealed partial class LibraryViewModel : ViewModelBase, IAccountScopedPage
 
     private void RaiseLists()
     {
+        Tags.Offer([.. Games.SelectMany(card => card.Game.Tags).Distinct(StringComparer.Ordinal)]);
         Featured = ChooseFeatured();
         MarkOpen(_openGame);
         OnPropertyChanged(nameof(Shown));

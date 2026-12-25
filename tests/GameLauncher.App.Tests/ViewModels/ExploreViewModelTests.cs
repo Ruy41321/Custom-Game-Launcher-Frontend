@@ -740,4 +740,89 @@ public sealed class ExploreViewModelTests
         await model.LoadAsync(TestContext.Current.CancellationToken);
         Assert.Equal("mine", Assert.Single(model.Games, card => card.IsInLibrary).Title);
     }
+
+    // --- kinds of game -------------------------------------------------------------------------
+
+    [Fact]
+    public async Task ChoosingAKindAsksTheServerForIt()
+    {
+        Returns(PageOf(0, 20, 0));
+        ServerSays(new ServerCapabilities
+        {
+            Catalog = new CatalogCapabilities { Tags = ["action", "puzzle"], MaxTagsPerGame = 10 },
+        });
+        ExploreViewModel model = CreateViewModel();
+        await model.LoadAsync(TestContext.Current.CancellationToken);
+        Assert.True(model.Tags.HasOptions);
+
+        model.Tags.Options.Single(option => option.Tag == "puzzle").IsSelected = true;
+
+        await _catalog.Received(1).ExploreAsync(
+            Arg.Is<GameQuery>(query => query!.Tags.Count == 1 && query.Tags[0] == "puzzle"),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task AServerWithoutKindsOffersNoFilter()
+    {
+        Returns(PageOf(1, 20, 0, "Orbital Drift"));
+        ExploreViewModel model = CreateViewModel();
+
+        await model.LoadAsync(TestContext.Current.CancellationToken);
+
+        Assert.False(model.Tags.HasOptions);
+    }
+
+    // --- featured ------------------------------------------------------------------------------
+
+    private static readonly ServerCapabilities Features = new()
+    {
+        Catalog = new CatalogCapabilities { Featured = true },
+    };
+
+    /// <summary>Whatever the page is narrowed to: being always there is the point.</summary>
+    [Fact]
+    public async Task FeaturedGamesComeFirstWhateverTheirPlatformAndCategory()
+    {
+        ServerSays(Features);
+        Returns(PageOf(2, 6, 0, "Makhia", "Deep Cut"));
+        _catalog.GetGameAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(new GameDetail
+            {
+                Media = [new GameMedia { Kind = MediaKind.Banner, Url = "https://f/wide.png" }],
+            });
+        ExploreViewModel model = CreateViewModel();
+
+        await model.LoadFeaturedAsync(TestContext.Current.CancellationToken);
+
+        Assert.True(model.ShowFeatured);
+        Assert.Equal("Makhia", model.Featured?.Title);
+        Assert.True(model.Featured?.IsShown);
+        await _catalog.Received(1).ExploreAsync(
+            Arg.Is<GameQuery>(query => query!.OnlyFeatured
+                && query.Category == CategoryFilter.All
+                && query.Platform == null),
+            Arg.Any<CancellationToken>());
+        await _images.Received().GetAsync("https://f/wide.png", Arg.Any<CancellationToken>());
+
+        model.ShowFeaturedGameCommand.Execute(model.FeaturedGames[1]);
+        Assert.Equal("Deep Cut", model.Featured?.Title);
+        Assert.False(model.FeaturedGames[0].IsShown);
+
+        model.ResetForAccountChange();
+        Assert.False(model.ShowFeatured);
+    }
+
+    /// <summary>An older server would ignore the parameter and answer with every game it has.</summary>
+    [Fact]
+    public async Task AServerThatCannotFeatureIsNotAsked()
+    {
+        ExploreViewModel model = CreateViewModel();
+
+        await model.LoadFeaturedAsync(TestContext.Current.CancellationToken);
+
+        Assert.False(model.ShowFeatured);
+        await _catalog.DidNotReceive()
+            .ExploreAsync(Arg.Any<GameQuery>(), Arg.Any<CancellationToken>());
+    }
 }

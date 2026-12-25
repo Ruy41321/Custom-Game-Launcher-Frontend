@@ -40,10 +40,19 @@ public sealed record GameQuery
 
     public CategoryFilter Category { get; init; }
 
-    /// <summary>1-based, because that is what the UI shows.</summary>
+    /// <summary>Only what carries every one of these.</summary>
+    public IReadOnlyList<string> Tags { get; init; } = [];
+
+    /// <summary>
+    /// Only what the operator featured. A server without it ignores the parameter and answers with
+    /// the whole catalog, so <see cref="CatalogCapabilities.Featured"/> is asked first.
+    /// </summary>
+    public bool OnlyFeatured { get; init; }
+
     /// <summary>Only games with a build for it. Null asks for everything.</summary>
     public GamePlatform? Platform { get; init; }
 
+    /// <summary>1-based, because that is what the UI shows.</summary>
     public int Page { get; init; } = 1;
 
     public int PageSize { get; init; } = DefaultPageSize;
@@ -79,6 +88,16 @@ public sealed record GameQuery
         if (Platform is { } platform)
         {
             parameters.Add("platform=" + ReleaseTargets.NameOf(platform));
+        }
+
+        if (Tags.Count > 0)
+        {
+            parameters.Add("tags=" + string.Join(',', Tags.Select(Uri.EscapeDataString)));
+        }
+
+        if (OnlyFeatured)
+        {
+            parameters.Add("featured=true");
         }
 
         if (Page > 1)

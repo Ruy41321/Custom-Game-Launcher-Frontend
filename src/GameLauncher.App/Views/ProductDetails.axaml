@@ -53,6 +53,15 @@
       <TextBlock Classes="muted" Text="{loc:Tr Publish.IsOtherHint}" FontSize="13" TextWrapping="Wrap" />
     </StackPanel>
 
+    <StackPanel Spacing="8" IsVisible="{Binding Tags.HasOptions}">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Classes="label" Text="{loc:Tr Tags.Label}" Margin="0" />
+        <TextBlock Grid.Column="1" Classes="muted" Text="{Binding Tags.LimitText}" FontSize="13" />
+      </Grid>
+      <TextBlock Classes="muted" Text="{loc:Tr Tags.PublishHint}" FontSize="13" TextWrapping="Wrap" />
+      <controls:TagPicker DataContext="{Binding Tags}" />
+    </StackPanel>
+
     <StackPanel Orientation="Horizontal" Spacing="14">
       <Button Content="{loc:Tr Publish.SaveChanges}" Classes="accent" Height="44" Padding="22,0"
               Command="{Binding SaveCommand}" IsEnabled="{Binding CanSave}" />

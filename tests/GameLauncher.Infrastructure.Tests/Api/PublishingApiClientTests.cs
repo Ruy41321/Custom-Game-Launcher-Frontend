@@ -584,4 +584,31 @@ public sealed class PublishingApiClientTests
 
         Assert.Equal("/api/v1/games/a%2Fb", handler.LastRequest.PathAndQuery);
     }
+
+    /// <summary>An empty list takes every kind away, which is not the same as saying nothing.</summary>
+    [Fact]
+    public async Task KindsAreSentAsAListEvenWhenEmpty()
+    {
+        var handler = StubHttpMessageHandler.RespondingWith(HttpStatusCode.OK, GameJson);
+        var client = new PublishingApiClient(ClientOver(handler));
+
+        await client.UpdateGameAsync(
+            "g1", new GameChanges { Tags = [] }, TestContext.Current.CancellationToken);
+
+        Assert.Equal("""{"tags":[]}""", handler.LastRequest.Body);
+    }
+
+    [Theory]
+    [InlineData(true, "PUT")]
+    [InlineData(false, "DELETE")]
+    public async Task FeaturingIsARouteOfItsOwn(bool featured, string method)
+    {
+        var handler = StubHttpMessageHandler.RespondingWith(HttpStatusCode.OK, GameJson);
+        var client = new CurationApiClient(ClientOver(handler));
+
+        await client.SetFeaturedAsync("g1", featured, TestContext.Current.CancellationToken);
+
+        Assert.Equal("/api/v1/games/g1/featured", handler.LastRequest.PathAndQuery);
+        Assert.Equal(method, handler.LastRequest.Method.Method);
+    }
 }

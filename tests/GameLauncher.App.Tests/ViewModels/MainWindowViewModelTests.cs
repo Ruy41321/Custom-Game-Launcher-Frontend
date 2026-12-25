@@ -45,6 +45,8 @@ public sealed class MainWindowViewModelTests
 
     private readonly IImageProvider _images = Substitute.For<IImageProvider>();
 
+    private readonly IVideoPlayback _playback = Substitute.For<IVideoPlayback>();
+
     private readonly IUpdateChecker _updates = Substitute.For<IUpdateChecker>();
 
     private readonly ILauncherUpdateDownloader _updateDownloader =
@@ -107,6 +109,8 @@ public sealed class MainWindowViewModelTests
             _shutdown,
             errors,
             _capabilities,
+            _publishers,
+            _images,
             new LoginViewModel(
                 _authentication,
                 _capabilities,
@@ -150,11 +154,12 @@ public sealed class MainWindowViewModelTests
                 Substitute.For<IInstallStore>(),
                 Substitute.For<IGameLauncher>(),
                 _images,
-                Substitute.For<IVideoPlayback>(),
+                _playback,
                 Substitute.For<IFileBrowser>(),
                 Substitute.For<IFolderPicker>(),
                 _settings,
                 new InstallConsentNotNeeded(),
+                Substitute.For<ICurationApi>(),
                 TimeProvider.System),
             new SettingsViewModel(
                 _settings,
@@ -1115,4 +1120,102 @@ public sealed class MainWindowViewModelTests
 
     [Fact]
     public void TheSignInScreenHasNoColumn() => Assert.False(CreateShell().ShowSidebar);
+
+    // --- a video belongs to its page -----------------------------------------------------------
+
+    private async Task<MainWindowViewModel> WithAVideoPlayingAsync()
+    {
+        _playback.IsAvailable.Returns(true);
+        _playback.Play(Arg.Any<string>()).Returns(true);
+        _catalog.GetMyGamesAsync(Arg.Any<GameQuery>(), Arg.Any<CancellationToken>())
+            .Returns(new PagedResult<Game>());
+        _catalog.GetGameAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(new GameDetail
+            {
+                Game = new Game { Id = "g1", Title = "Orbital Drift" },
+                Media = [new GameMedia { Id = "clip", Kind = MediaKind.Video, Url = "https://f/clip.mp4" }],
+            });
+
+        MainWindowViewModel shell = CreateShell();
+        await shell.ShowExploreCommand.ExecuteAsync(null);
+        shell.Explore.OpenGameCommand.Execute(new StoreCardViewModel(new Game { Id = "g1" }));
+        shell.GameDetail.ToggleVideoCommand.Execute(null);
+        Assert.True(shell.GameDetail.IsPlayingVideo);
+        return shell;
+    }
+
+    /// <summary>The menu changes the page without the game's page hearing of it.</summary>
+    [Theory]
+    [InlineData("library")]
+    [InlineData("explore")]
+    [InlineData("developer")]
+    [InlineData("settings")]
+    [InlineData("password")]
+    [InlineData("suspend")]
+    public async Task LeavingTheGameStopsItsVideo(string way)
+    {
+        MainWindowViewModel shell = await WithAVideoPlayingAsync();
+
+        switch (way)
+        {
+            case "library":
+                await shell.ShowLibraryCommand.ExecuteAsync(null);
+                break;
+            case "explore":
+                await shell.ShowExploreCommand.ExecuteAsync(null);
+                break;
+            case "developer":
+                await shell.ShowDeveloperCommand.ExecuteAsync(null);
+                break;
+            case "settings":
+                await shell.ShowSettingsCommand.ExecuteAsync(null);
+                break;
+            case "password":
+                shell.ShowChangePasswordCommand.Execute(null);
+                break;
+            default:
+                shell.Suspend();
+                break;
+        }
+
+        Assert.False(shell.GameDetail.IsPlayingVideo);
+        _playback.Received().StopPlayback();
+    }
+
+    // --- the account's picture -----------------------------------------------------------------
+
+    private void SignedInAs(string id, bool publishes)
+    {
+        AuthSession session = new() { User = new AuthenticatedUser { Id = id, DisplayName = id } };
+        _authentication.CurrentSession.Returns(session);
+        _authentication.IsAuthenticated.Returns(true);
+        _authentication.HasPermission(Permissions.GamePublish).Returns(publishes);
+        _authentication.SessionChanged += Raise.EventWith(new SessionChangedEventArgs(session));
+    }
+
+    /// <summary>A bitmap cannot be made here, so what is checked is whose picture is asked for.</summary>
+    [Fact]
+    public async Task TheAccountShowsThePictureOfItsOwnProfile()
+    {
+        MainWindowViewModel shell = CreateShell();
+        _capabilities.GetAsync(Arg.Any<CancellationToken>()).Returns(new ServerCapabilities
+        {
+            Publishers = new PublisherCapabilities { MaxBioLength = 300 },
+        });
+        _publishers.GetOwnAsync(Arg.Any<CancellationToken>())
+            .Returns(new PublisherProfile { Id = "luigi", AvatarUrl = "https://f/luigi.png" });
+
+        SignedInAs("player", publishes: false);
+        await shell.ShowLibraryCommand.ExecuteAsync(null);
+        await _publishers.DidNotReceive().GetOwnAsync(Arg.Any<CancellationToken>());
+
+        SignedInAs("luigi", publishes: true);
+        await shell.ShowLibraryCommand.ExecuteAsync(null);
+        await shell.ShowExploreCommand.ExecuteAsync(null);
+
+        await _publishers.Received(1).GetOwnAsync(Arg.Any<CancellationToken>());
+        await _images.Received(1).GetAsync("https://f/luigi.png", Arg.Any<CancellationToken>());
+        Assert.False(shell.HasAccountAvatar);
+        Assert.Equal("L", shell.AccountInitial);
+    }
 }

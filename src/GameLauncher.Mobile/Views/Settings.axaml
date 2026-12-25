@@ -18,7 +18,16 @@
       <Border Classes="card">
         <StackPanel Spacing="16">
           <TextBlock Classes="section" Text="{loc:Tr Settings.Account}" />
-          <TextBlock Text="{Binding $parent[views:MobileShell].((vm:MainWindowViewModel)DataContext).AccountName}" TextWrapping="Wrap" />
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                <Border Classes="avatar" Width="44" Height="44" CornerRadius="22">
+                  <Panel>
+                    <TextBlock Text="{Binding $parent[views:MobileShell].((vm:MainWindowViewModel)DataContext).AccountInitial}" IsVisible="{Binding !$parent[views:MobileShell].((vm:MainWindowViewModel)DataContext).HasAccountAvatar}" />
+                    <Image Source="{Binding $parent[views:MobileShell].((vm:MainWindowViewModel)DataContext).AccountAvatar}" Stretch="UniformToFill"
+                           IsVisible="{Binding $parent[views:MobileShell].((vm:MainWindowViewModel)DataContext).HasAccountAvatar}" />
+                  </Panel>
+                </Border>
+            <TextBlock Grid.Column="1" Text="{Binding $parent[views:MobileShell].((vm:MainWindowViewModel)DataContext).AccountName}" TextWrapping="Wrap" VerticalAlignment="Center" />
+          </Grid>
           <Button Classes="wide" Content="{loc:Tr Account.ChangePassword}" Command="{Binding $parent[views:MobileShell].((vm:MainWindowViewModel)DataContext).ShowChangePasswordCommand}" />
           <Button Classes="wide" Content="{loc:Tr Auth.SignOut}" Command="{Binding $parent[views:MobileShell].((vm:MainWindowViewModel)DataContext).SignOutCommand}" />
         </StackPanel>

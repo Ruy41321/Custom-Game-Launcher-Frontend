@@ -86,16 +86,6 @@
     <Setter Property="Foreground" Value="{DynamicResource OnInverseBrush}" />
   </Style>
 
-  <Style Selector="Border.badge">
-    <Setter Property="Background" Value="{DynamicResource ControlBrush}" />
-    <Setter Property="CornerRadius" Value="6" />
-    <Setter Property="Padding" Value="8,3" />
-    <Setter Property="VerticalAlignment" Value="Center" />
-  </Style>
-  <Style Selector="Border.badge > TextBlock">
-    <Setter Property="FontSize" Value="12" />
-  </Style>
-
   <Style Selector="TextBox">
     <Setter Property="MinHeight" Value="40" />
     <Setter Property="VerticalContentAlignment" Value="Center" />

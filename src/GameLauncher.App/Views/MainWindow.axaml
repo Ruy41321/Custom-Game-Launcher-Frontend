@@ -195,7 +195,11 @@
               </Button.Flyout>
               <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
                 <Border Classes="avatar" Width="34" Height="34" CornerRadius="17">
-                  <TextBlock Text="{Binding AccountInitial}" />
+                  <Panel>
+                    <TextBlock Text="{Binding AccountInitial}" IsVisible="{Binding !HasAccountAvatar}" />
+                    <Image Source="{Binding AccountAvatar}" Stretch="UniformToFill"
+                           IsVisible="{Binding HasAccountAvatar}" />
+                  </Panel>
                 </Border>
                 <TextBlock Grid.Column="1" Text="{Binding AccountName}" FontSize="14"
                            FontWeight="SemiBold" VerticalAlignment="Center"

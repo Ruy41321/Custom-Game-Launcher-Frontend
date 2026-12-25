@@ -134,6 +134,7 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
     private readonly IFolderPicker _folders;
     private readonly IUserSettingsStore _settings;
     private readonly IInstallConsent _permission;
+    private readonly ICurationApi _curation;
     private readonly TransferRateEstimator _rate;
 
     private CancellationTokenSource? _installCancellation;
@@ -245,8 +246,19 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
         IFolderPicker folders,
         IUserSettingsStore settings,
         IInstallConsent permission,
+        ICurationApi curation,
         TimeProvider time)
     {
+        _curation = curation;
+        VideoControls = new VideoControlsViewModel(playback);
+        VideoControls.Ended += (_, _) => StopVideo();
+        VideoControls.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(VideoControlsViewModel.IsPaused))
+            {
+                OnPropertyChanged(nameof(IsVideoRunning));
+            }
+        };
         _images = images;
         _playback = playback;
         _files = files;
@@ -264,6 +276,8 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
         _games = games;
         _rate = new TransferRateEstimator(time);
 
+        _localization.LanguageChanged += (_, _) => OnPropertyChanged(nameof(TagNames));
+
         // The process exits on a thread that is not the UI's, and the page only has to know
         // that its own game stopped.
         _games.GameExited += (_, args) => OnUiThread(() =>
@@ -277,12 +291,53 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
 
     public event EventHandler? BackRequested;
 
+    /// <summary>The operator featured this game or took it down.</summary>
+    public event EventHandler? FeaturedChanged;
+
     /// <summary>Raised when somebody asks who published this.</summary>
     public event EventHandler<string>? PublisherSelected;
 
     /// <summary>Set by the shell: whether this server has publisher pages at all.</summary>
     [ObservableProperty]
     private bool _canOpenPublisher;
+
+    /// <summary>Set by the shell: whether this server has featured games.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanFeature))]
+    [NotifyPropertyChangedFor(nameof(CanUnfeature))]
+    private bool _serverFeaturesGames;
+
+    /// <summary>
+    /// The operator's alone, and only for a game everybody can see. Whoever published it has no
+    /// say: the server refuses them too.
+    /// </summary>
+    public bool CanFeature => MayFeature
+        && Detail?.Game is { Featured: false, Visibility: GameVisibility.Public };
+
+    public bool CanUnfeature => MayFeature && Detail?.Game.Featured == true;
+
+    private bool MayFeature =>
+        ServerFeaturesGames && _authentication.HasPermission(Permissions.AdminGamesManage);
+
+    /// <summary>What kind of game it is, in words.</summary>
+    public IReadOnlyList<string> TagNames =>
+        [.. (Detail?.Game.Tags ?? []).Select(tag => TagPickerViewModel.NameOf(_localization, tag))];
+
+    public bool HasTags => Detail?.Game.Tags.Count > 0;
+
+    /// <summary>The video in the frame, playing or not.</summary>
+    [ObservableProperty]
+    private MediaCardViewModel? _selectedVideo;
+
+    public bool HasManyVideos => Videos.Count > 1;
+
+    /// <summary>The button over the still frame.</summary>
+    public bool ShowStartVideo => !IsPlayingVideo && CanPlayVideo;
+
+    /// <summary>Playing and not paused, which is when the bar offers a pause.</summary>
+    public bool IsVideoRunning => IsPlayingVideo && !VideoControls.IsPaused;
+
+    public VideoControlsViewModel VideoControls { get; }
 
     public ObservableCollection<VersionCardViewModel> Versions { get; } = [];
 
@@ -323,9 +378,10 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
     /// <summary>
     /// Whether this machine can play anything. False is ordinary rather than broken — there is
     /// no libvlc package for Linux, so a machine without VLC installed lands here — and the
-    /// page says so instead of offering a button that does nothing.
+    /// page says so instead of offering a button that does nothing. Not asked where there is no
+    /// video, because asking loads the library.
     /// </summary>
-    public bool CanPlayVideo => _playback.IsAvailable;
+    public bool CanPlayVideo => HasVideos && _playback.IsAvailable;
 
     /// <summary>
     /// What a <c>VideoView</c> binds to, and <b>null until something is playing</b> — which is
@@ -547,6 +603,7 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
         Versions.Clear();
         Screenshots.Clear();
         Videos.Clear();
+        SelectedVideo = null;
         Devlog.Clear();
         RaiseDerived();
 
@@ -629,6 +686,8 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
         {
             Videos.Add(new MediaCardViewModel(video));
         }
+
+        SelectedVideo = Videos.FirstOrDefault();
 
         SelectedScreenshot = Screenshots.FirstOrDefault();
         RaiseDerived();
@@ -777,8 +836,63 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
             return;
         }
 
+        SelectedVideo = video;
         PlayingVideo = video;
+        VideoControls.Reset(isActive: true);
         RaiseVideoDerived();
+    }
+
+    /// <summary>The one button of the bar: it starts, pauses and goes on.</summary>
+    [RelayCommand]
+    private void ToggleVideo()
+    {
+        if (IsPlayingVideo)
+        {
+            VideoControls.TogglePause();
+        }
+        else
+        {
+            PlayVideo(SelectedVideo);
+        }
+    }
+
+    [RelayCommand]
+    private Task FeatureAsync(CancellationToken cancellationToken) =>
+        SetFeaturedAsync(true, cancellationToken);
+
+    [RelayCommand]
+    private Task UnfeatureAsync(CancellationToken cancellationToken) =>
+        SetFeaturedAsync(false, cancellationToken);
+
+    private async Task SetFeaturedAsync(bool featured, CancellationToken cancellationToken)
+    {
+        if (Detail is not { } detail)
+        {
+            return;
+        }
+
+        ErrorMessage = null;
+        StatusMessage = null;
+        try
+        {
+            await _curation
+                .SetFeaturedAsync(detail.Game.Id, featured, cancellationToken)
+                .ConfigureAwait(true);
+        }
+        catch (ApiException exception)
+        {
+            ErrorMessage = _errors.Describe(exception);
+            return;
+        }
+
+        FeaturedChanged?.Invoke(this, EventArgs.Empty);
+
+        // Another game may have been opened meanwhile.
+        if (Detail?.Game.Id == detail.Game.Id)
+        {
+            Detail = Detail with { Game = Detail.Game with { Featured = featured } };
+            StatusMessage = _localization.Translate(featured ? "Detail.Featured" : "Detail.Unfeatured");
+        }
     }
 
     /// <summary>
@@ -791,6 +905,7 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
     {
         _playback.StopPlayback();
         PlayingVideo = null;
+        VideoControls.Reset(isActive: false);
         RaiseVideoDerived();
     }
 
@@ -1240,9 +1355,11 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
     private void RaiseVideoDerived()
     {
         OnPropertyChanged(nameof(IsPlayingVideo));
+        OnPropertyChanged(nameof(IsVideoRunning));
         OnPropertyChanged(nameof(VideoPlayer));
         OnPropertyChanged(nameof(CanPlayVideo));
         OnPropertyChanged(nameof(ShowVideoUnavailable));
+        OnPropertyChanged(nameof(ShowStartVideo));
     }
 
     private void RaiseDevlogDerived()
@@ -1288,6 +1405,7 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
         Versions.Clear();
         Screenshots.Clear();
         Videos.Clear();
+        SelectedVideo = null;
         Devlog.Clear();
 
         RaiseDerived();
@@ -1306,6 +1424,12 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
         OnPropertyChanged(nameof(HasSizeOnDisk));
         OnPropertyChanged(nameof(ShowDownloadSize));
         OnPropertyChanged(nameof(HasVideos));
+        OnPropertyChanged(nameof(HasManyVideos));
+        OnPropertyChanged(nameof(ShowStartVideo));
+        OnPropertyChanged(nameof(CanFeature));
+        OnPropertyChanged(nameof(CanUnfeature));
+        OnPropertyChanged(nameof(TagNames));
+        OnPropertyChanged(nameof(HasTags));
         OnPropertyChanged(nameof(CanPlayVideo));
         OnPropertyChanged(nameof(ShowVideoUnavailable));
         OnPropertyChanged(nameof(Title));
