@@ -9,6 +9,21 @@
       <Color x:Key="OnAccentColor">#FFFFFF</Color>
       <Color x:Key="AccentOnDarkPageColor">#A78DFF</Color>
       <Color x:Key="AccentOnLightPageColor">#5B3FE0</Color>
+      <!-- How much of a picture is there, for one that ends in the page. -->
+      <LinearGradientBrush x:Key="FadeLeftMask" StartPoint="0%,0%" EndPoint="100%,0%">
+        <GradientStop Offset="0" Color="#00000000" />
+        <GradientStop Offset="0.08" Color="#14000000" />
+        <GradientStop Offset="0.17" Color="#4D000000" />
+        <GradientStop Offset="0.28" Color="#B3000000" />
+        <GradientStop Offset="0.36" Color="#EB000000" />
+        <GradientStop Offset="0.44" Color="#FF000000" />
+      </LinearGradientBrush>
+      <LinearGradientBrush x:Key="FadeDownMask" StartPoint="0%,0%" EndPoint="0%,100%">
+        <GradientStop Offset="0.8" Color="#FF000000" />
+        <GradientStop Offset="0.88" Color="#C0000000" />
+        <GradientStop Offset="0.95" Color="#40000000" />
+        <GradientStop Offset="1" Color="#00000000" />
+      </LinearGradientBrush>
       <SolidColorBrush x:Key="AccentFillBrush" Color="{DynamicResource SystemAccentColor}" />
       <SolidColorBrush x:Key="AccentHoverBrush" Color="{DynamicResource SystemAccentColorLight1}" />
       <SolidColorBrush x:Key="AccentPressedBrush" Color="{DynamicResource SystemAccentColorDark1}" />
@@ -406,6 +421,30 @@
   <!-- Something that cannot be opened is still there to be read. -->
   <Style Selector="Button.bare:disabled /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+  </Style>
+
+  <!-- Which of a few things is shown: a short line, in a target a finger can hit. -->
+  <Style Selector="Button.dash">
+    <Setter Property="Height" Value="44" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Margin" Value="0,0,12,0" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+  </Style>
+  <Style Selector="Button.dash /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="Button.dash Border">
+    <Setter Property="Background" Value="{DynamicResource MutedBrush}" />
+    <Setter Property="Opacity" Value="0.5" />
+  </Style>
+  <Style Selector="Button.dash:pointerover Border">
+    <Setter Property="Opacity" Value="1" />
+  </Style>
+  <Style Selector="Button.dash.shown Border">
+    <Setter Property="Background" Value="{DynamicResource InverseBrush}" />
+    <Setter Property="Opacity" Value="1" />
   </Style>
 
   <!-- Panels, cards and the banner that says something about the whole page. -->
