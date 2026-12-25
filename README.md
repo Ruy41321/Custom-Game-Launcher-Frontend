@@ -36,6 +36,7 @@ The server side lives in
 - **Per-game launch options** — pick the executable and pass command-line arguments
 - **A developer dashboard** — create a game, publish a build from a directory, upload covers
   and screenshots, write the devlog, and delete any of it
+- **`gldev`** — the same from a terminal or an AI assistant, with a token that does only what you allow
 - **Crash reports** — off until you turn them on, redacted before they are written to disk
 - **Self-updating** — the launcher tells you when a newer signed release exists, fetches it
   (refusing anything not strictly newer and any bytes the signature did not cover), replaces
@@ -125,6 +126,7 @@ it, and what is deliberately not implemented.
 | [catalog-and-artwork.md](Documentation/catalog-and-artwork.md) | Explore, the library, the game page, covers, the image cache, the devlog |
 | [downloads-and-installs.md](Documentation/downloads-and-installs.md) | Plan, staging, apply, verification, install states, startup recovery |
 | [launching-games.md](Documentation/launching-games.md) | Starting a game, the four refusals, per-game launch options |
+| [developer-tools.md](Documentation/developer-tools.md) | `gldev`: publishing from a terminal, a script or an AI assistant |
 | [publishing.md](Documentation/publishing.md) | Packaging, resumable upload, server capabilities, the developer dashboard |
 | [configuration-and-localization.md](Documentation/configuration-and-localization.md) | `launcher.config.json`, user settings, `.resx`, forking and rebranding |
 | [android.md](Documentation/android.md) | The phone's launcher: installing an APK, the session, building and signing it |

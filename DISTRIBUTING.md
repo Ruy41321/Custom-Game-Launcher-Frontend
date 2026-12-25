@@ -700,6 +700,12 @@ Then, in order:
 Your testers add the game from Explore and install it. An update is the same flow: new version,
 new build. They get a delta — only what changed travels.
 
+### From a script or an AI
+
+`gldev` does all of this from a terminal, and lets an AI assistant do it within the limits you choose.
+Build it with your server's address and hand it to your developers:
+[Documentation/developer-tools.md](Documentation/developer-tools.md).
+
 ### What deleting means
 
 A deletion is armed and then confirmed, and the confirmation sentence says what actually goes.

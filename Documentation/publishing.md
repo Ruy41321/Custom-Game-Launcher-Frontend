@@ -468,6 +468,20 @@ somebody clicked.
 
 ---
 
+### Replacing a build
+
+A ready build has a "Replace this build" button. It sets the form to that version and platform and
+ticks "Replace the build already there". The old one stays until the new one is complete, so closing
+the launcher halfway costs nothing and the upload can be taken up again. All of it is hidden from a
+server without `builds.replace`.
+
+### Developer tokens
+
+"Developer tokens" in the sidebar creates, lists and revokes the credentials that let a script or an AI
+publish. A new one starts from "Drafts only" and the game that was open. The secret is shown once, is in
+no log, and is dropped from memory when the page is left. The page is hidden from a server that does
+not announce `developerTokens`. What uses them is [developer-tools.md](developer-tools.md).
+
 ## Errors a publisher sees
 
 A `PublishingException` is localized by its `Reason` and then followed by the specific message,
@@ -492,6 +506,7 @@ game the caller may not edit, and the client must not translate that into a perm
 
 ## Related documents
 
+- [developer-tools.md](developer-tools.md) — the same from a terminal, a script or an AI
 - [catalog-and-artwork.md](catalog-and-artwork.md) — artwork and the devlog, the other publisher surfaces
 - [downloads-and-installs.md](downloads-and-installs.md) — the same content-addressed model, in reverse
 - [authentication-and-session.md](authentication-and-session.md) — the permissions a publisher needs

@@ -47,6 +47,9 @@ src/GameLauncher.App             The desktop: Views/, windows, dialogs, LibVLC, 
 src/GameLauncher.Mobile          The phone's views and composition root, on plain .NET.
 src/GameLauncher.Android         What only Android can do. Not in the solution (D86).
 
+src/GameLauncher.DevTool         `gldev`: publishing from a terminal, and as an MCP server for
+                                 an AI. Infrastructure and Core only, no Avalonia (D99).
+
 src/GameLauncher.Updater         Small standalone executable that replaces the installation
                                  while the launcher is closed, relaunches it, and puts the
                                  old one back if it does not start. References Core only,
@@ -56,6 +59,7 @@ tests/GameLauncher.Core.Tests
 tests/GameLauncher.Infrastructure.Tests
 tests/GameLauncher.App.Tests            View models, exercised as plain objects.
 tests/GameLauncher.Mobile.Tests         Every phone page, built and laid out at a phone's width.
+tests/GameLauncher.DevTool.Tests        Commands, the MCP protocol, confirmations, build checks.
 tests/GameLauncher.Updater.Tests        The swap against real directories, with the
                                         launcher substituted.
 ```
@@ -180,6 +184,10 @@ belongs in Infrastructure behind an interface declared in Core.
 | D96 | **The account's picture is its publisher picture** | Asked once per account and only for those who publish; the profile editor announces a new one. A failure leaves the initial. | A picture of its own for the account (two pictures, and a new route); asking at every page |
 | D97 | **A release is one form and one button: the build comes first and the version is a field of it** | It used to be a version made in one form, chosen in a list, and filled from another form. `PublishAsync` now makes the version hidden, uploads, and only then publishes it, so players never see an empty version and a failure leaves a draft. The form starts from a new version with the next number, or from the newest one if it still waits for a build; an APK chooses by the number it carries. The server keeps one build for each platform of a version, an unfinished one included, so a second attempt sends `UnfinishedBuildId` and goes on with it: before, trying again was refused. Builds are shown inside their version. After a success the files leave the form, so a second press cannot send them again under the next number. It supersedes the summary line and the separate form of D65; Publish and Withdraw on a version stay. | A wizard (three pages for five fields); publishing the version first (a version with nothing to download while it uploads); deleting the version when an upload fails (the resume goes with it); versions with no build made by hand (nothing to download) |
 | D98 | **Explore opens on the most installed games** | What other people have is the best guess at what somebody new wants, and with few games a release date orders almost nothing. The server counts accounts, not updates (its D71). A server without this order answers by release date, as it does for any it does not know. | Time played (a new thing to collect about the player); showing the count (a small number under every game is a reason not to install it) |
+| D99 | **`gldev` is a third head over Core and Infrastructure, and one catalogue describes every operation for both the command line and the AI** | The rules of an upload are the ones most expensive to write twice, so `BuildPublisher` and `IPublishingApi` are used as they are and only `IAccessTokenSource` differs. `OperationCatalogue` holds each operation once with its options, scopes and what it changes, so the two cannot drift apart. The secret comes from a prompt, a variable or a file of the user, and there is no option for it. [developer-tools.md](Documentation/developer-tools.md) | A script over `curl` (a second uploader, without resuming); a remote MCP server (it could not read the build folder); the tool inside the launcher's executable (a window program has no console on Windows) |
+| D100 | **An AI uploads drafts, and what players notice or cannot be undone takes two calls — and the documentation says that this is a help and the token's scopes are the guarantee** | The first call answers with what will happen and a random value bound to the operation, its arguments and that text; it works once, for 15 minutes. Nothing can prove that a person read it, so somebody who wants to be the one who publishes gives a "Drafts only" token | A `confirm: true` argument (the AI fills it in at the first call); MCP elicitation as the only way (not every client has it) |
+| D101 | **`check` stops an upload that would not start for anybody else** | An Unreal game was once published from what looked like `Binaries/Win64` alone: the program with no content. Missing content is an error, debug symbols and likely secrets are warnings | Checking on the server (after the upload, and it would have to know every engine) |
+| D102 | **A token page starts from the least: "Drafts only", the game that was open, 90 days** | Whoever changes nothing gets a token that cannot reach a player. The page, and the button that replaces a build, are shown only when the server announces them | Starting from everything, or from nothing chosen |
 
 ---
 
@@ -273,6 +281,13 @@ dotnet workload install android                              # once
 dotnet build src/GameLauncher.Android                        # Debug
 dotnet format src/GameLauncher.Android --verify-no-changes   # the sln's format does not reach it
 scripts/package-android.sh                                   # the signed APK, see DISTRIBUTING.md
+```
+
+`gldev`, with a home of its own so that a trial does not touch the saved token:
+
+```bash
+GLDEV_HOME=/tmp/gldev-trial dotnet run --project src/GameLauncher.DevTool -- help
+dotnet publish src/GameLauncher.DevTool -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:DebugType=none -o dist/gldev-win-x64
 ```
 
 Self-contained publish (per RID: `win-x64`, `linux-x64` — see D59):
@@ -473,6 +488,7 @@ a different key and one holding none.
 | **`avares://GameLauncher/…` breaks a fork that renames the executable** | The assembly is named after it, so the build stops with "assembly was not found". Inside the App project use a path from its root, `/Styles/Desktop.axaml` |
 | **`MaxWidth` with `HorizontalAlignment="Left"` does not make a page shrink** | The panel takes the width its content asks for and overflows a narrow window. A `ColumnDefinition Width="*" MaxWidth="…"` does what was meant |
 | **A test that binds a control needs Avalonia's own thread** | xUnit runs tests on its own, and a binding made elsewhere is applied when the dispatcher gets to it, that is never. `AvaloniaFixture.Run` in `GameLauncher.Views.Tests` starts the platform on one thread and runs the test there |
+| **The Windows clipboard can refuse, and an `async void` handler turns that into a closed launcher** | `SetTextAsync` throws a `COMException` (`CLIPBRD_E_CANT_OPEN`) while another program holds the clipboard. It closed the launcher on "Copy" right after a token was created, with the secret on screen. `CopyText` now catches it |
 
 ---
 
@@ -1483,6 +1499,19 @@ D93-D96, on `feat/featured-and-tags` in both repositories, not pushed and not re
 
 D97, same branch. Driven through the desktop views and view models against a local server: a first
 release, a second platform on it, an upload left unfinished and taken up again, and a draft.
+
+### `gldev`, developer tokens, replacing a build — verified on Windows on 2026-12-25
+
+D99-D102, on `feat/developer-tokens` in both repositories, not pushed and not released. The server half
+is the backend's D72-D74.
+
+- ✅ Every command of the developer section, on published games too, driven against a local server from
+  the command line and over MCP, with what a missing scope and another game refuse
+- ✅ The examples of the guide, run as they are written
+- ✅ The token page and the replacement in the real window, in English and Italian
+- ⬜ Not with a real AI client: the protocol was driven by a script
+- ⬜ Not with a real APK through `gldev`, not on Linux, and the token page not looked at in French
+- ⬜ No packaged download of `gldev`: it is built by hand
 
 ### Next up
 
