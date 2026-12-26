@@ -1568,6 +1568,27 @@
   <data name="Token.Explain" xml:space="preserve">
     <value>A token lets a program publish for you without your password: a script, or the AI you work with. It can do only what you choose here, and you can take it back at any time.</value>
   </data>
+  <data name="Token.ToolTitle" xml:space="preserve">
+    <value>Publish with your AI</value>
+  </data>
+  <data name="Token.ToolExplain" xml:space="preserve">
+    <value>gldev is a free program that uploads builds and looks after your games' pages from a terminal, or for the AI you work with. Download it, create a token here, and give it to gldev.</value>
+  </data>
+  <data name="Token.ToolDownload" xml:space="preserve">
+    <value>Download gldev</value>
+  </data>
+  <data name="Token.GuideOpen" xml:space="preserve">
+    <value>Read the guide</value>
+  </data>
+  <data name="Token.GuideAsk" xml:space="preserve">
+    <value>Write this to your AI and it will guide you</value>
+  </data>
+  <data name="Token.GuideCopy" xml:space="preserve">
+    <value>Copy the message for your AI</value>
+  </data>
+  <data name="Token.GuideRequest" xml:space="preserve">
+    <value>Read {0} and guide me step by step to publish my game.</value>
+  </data>
   <data name="Token.New" xml:space="preserve">
     <value>New token</value>
   </data>

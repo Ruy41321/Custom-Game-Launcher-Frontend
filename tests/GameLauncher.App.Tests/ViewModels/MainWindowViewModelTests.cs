@@ -220,7 +220,12 @@ public sealed class MainWindowViewModelTests
                 Substitute.For<IFilePicker>(),
                 _images),
             new DeveloperTokensViewModel(
-                Substitute.For<IDeveloperTokenApi>(), capabilities, errors, _localization),
+                Substitute.For<IDeveloperTokenApi>(),
+                capabilities,
+                new LauncherConfiguration(),
+                runtime,
+                errors,
+                _localization),
             _images);
     }
 

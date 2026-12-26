@@ -482,6 +482,10 @@ publish. A new one starts from "Drafts only" and the game that was open. The sec
 no log, and is dropped from memory when the page is left. The page is hidden from a server that does
 not announce `developerTokens`. What uses them is [developer-tools.md](developer-tools.md).
 
+A card at the top says what `gldev` is, downloads the one for this system, and has a message to copy for
+an AI that has never heard of it. The addresses are `developerTools` in `launcher.config.json`; without
+them the card is not there.
+
 ## Errors a publisher sees
 
 A `PublishingException` is localized by its `Reason` and then followed by the specific message,

@@ -1568,6 +1568,27 @@
   <data name="Token.Explain" xml:space="preserve">
     <value>Un jeton permet à un programme de publier pour vous sans votre mot de passe : un script, ou l'IA avec laquelle vous travaillez. Il ne peut faire que ce que vous choisissez ici, et vous pouvez le lui retirer à tout moment.</value>
   </data>
+  <data name="Token.ToolTitle" xml:space="preserve">
+    <value>Publiez avec votre IA</value>
+  </data>
+  <data name="Token.ToolExplain" xml:space="preserve">
+    <value>gldev est un programme gratuit qui envoie les builds et s'occupe des pages de vos jeux depuis un terminal, ou pour l'IA avec laquelle vous travaillez. Téléchargez-le, créez un jeton ici et donnez-le à gldev.</value>
+  </data>
+  <data name="Token.ToolDownload" xml:space="preserve">
+    <value>Télécharger gldev</value>
+  </data>
+  <data name="Token.GuideOpen" xml:space="preserve">
+    <value>Lire le guide</value>
+  </data>
+  <data name="Token.GuideAsk" xml:space="preserve">
+    <value>Écrivez ceci à votre IA et elle vous guidera</value>
+  </data>
+  <data name="Token.GuideCopy" xml:space="preserve">
+    <value>Copier le message pour votre IA</value>
+  </data>
+  <data name="Token.GuideRequest" xml:space="preserve">
+    <value>Lisez {0} et guidez-moi pas à pas pour publier mon jeu.</value>
+  </data>
   <data name="Token.New" xml:space="preserve">
     <value>Nouveau jeton</value>
   </data>

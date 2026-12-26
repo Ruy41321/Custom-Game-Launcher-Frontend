@@ -43,6 +43,7 @@ has to be out of reach.
   "theme": { "variant": "dark", "accentColor": "#7C5CFF" },
   "branding": { "logoPath": "assets/logo.png", "windowIconPath": null },
   "legal": { "operator": "Example Studio", "contact": "privacy@example.com", "providers": "Example Hosting" },
+  "developerTools": { "windowsUrl": null, "linuxUrl": null, "guideUrl": null },
   "localization": { "defaultLanguage": null, "supportedLanguages": ["en", "it", "fr"] },
   "updates": { "channel": "stable" },
   "defaultInstallDirectory": null
@@ -60,6 +61,8 @@ has to be out of reach.
 | `branding.windowIconPath` | the toolkit's default window icon. A PNG is fine here, unlike the executable's own icon |
 | `legal.operator`, `legal.contact` | the privacy policy and the licence agreement say "whoever distributes this launcher". **Fill both in before giving the launcher to anybody**: the GDPR requires the policy to name who is responsible and how to reach them |
 | `legal.providers` | the policy says to ask the contact which companies host the server and deliver its mail |
+| `developerTools.windowsUrl`, `developerTools.linuxUrl` | the token page does not mention `gldev`. Set them to where you host it; the page offers the one for the system it runs on |
+| `developerTools.guideUrl` | no guide button and no message for an AI. The address has to be public, because the developer's AI reads it |
 | `localization.defaultLanguage` | **follow the operating system's UI language** |
 | `updates.channel` | `stable`. `beta` is the other one, and anything unrecognised is read as `stable` |
 | `defaultInstallDirectory` | decide from the platform — the right answer on a machine the packager knows nothing about |

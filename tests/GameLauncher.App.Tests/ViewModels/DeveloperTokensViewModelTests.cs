@@ -1,7 +1,9 @@
 using GameLauncher.App.ViewModels;
 using GameLauncher.Core.Api;
+using GameLauncher.Core.Configuration;
 using GameLauncher.Core.Localization;
 using GameLauncher.Core.Models;
+using GameLauncher.Core.Platform;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
@@ -14,6 +16,8 @@ public sealed class DeveloperTokensViewModelTests
     private readonly IServerCapabilityProvider _capabilities = Substitute.For<IServerCapabilityProvider>();
     private readonly Game _first = new() { Id = "g1", Title = "First" };
     private readonly Game _second = new() { Id = "g2", Title = "Second" };
+    private readonly IRuntimePlatform _platform = Substitute.For<IRuntimePlatform>();
+    private DeveloperToolsConfiguration _tools = new();
     private CreateDeveloperTokenRequest? _requested;
 
     public DeveloperTokensViewModelTests()
@@ -40,6 +44,8 @@ public sealed class DeveloperTokensViewModelTests
         var model = new DeveloperTokensViewModel(
             _tokens,
             _capabilities,
+            new LauncherConfiguration { DeveloperTools = _tools },
+            _platform,
             new ApiErrorPresenter(localization, NullLogger<ApiErrorPresenter>.Instance),
             localization);
         await model.LoadAsync([_first, _second], selected, TestContext.Current.CancellationToken);
@@ -48,6 +54,42 @@ public sealed class DeveloperTokensViewModelTests
 
     private static string[] Chosen(DeveloperTokensViewModel model) =>
         [.. model.Scopes.Where(scope => scope.IsSelected).Select(scope => scope.Name)];
+
+    [Theory]
+    [InlineData(GamePlatform.Windows, "https://example.test/win.zip")]
+    [InlineData(GamePlatform.Linux, "https://example.test/linux.tar.gz")]
+    public async Task OffersTheToolForThisSystemAndAMessageForAnAi(GamePlatform platform, string expected)
+    {
+        _platform.Platform.Returns(platform);
+        _tools = new DeveloperToolsConfiguration
+        {
+            WindowsUrl = "https://example.test/win.zip",
+            LinuxUrl = "https://example.test/linux.tar.gz",
+            GuideUrl = "https://example.test/guide.md",
+        };
+
+        DeveloperTokensViewModel model = await LoadAsync();
+
+        Assert.Equal(expected, model.ToolLink?.AbsoluteUri);
+        Assert.Contains("https://example.test/guide.md", model.GuideRequest, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("gldev.zip")]
+    [InlineData("file:///C:/Windows/notepad.exe")]
+    public async Task OffersNothingWithoutAnAddressForABrowser(string? address)
+    {
+        _platform.Platform.Returns(GamePlatform.Windows);
+        _tools = new DeveloperToolsConfiguration { WindowsUrl = address, GuideUrl = address };
+
+        DeveloperTokensViewModel model = await LoadAsync();
+
+        Assert.False(model.HasTool);
+        Assert.False(model.HasGuide);
+        Assert.Null(model.GuideRequest);
+    }
 
     [Fact]
     public async Task StartsFromTheNarrowestChoice()

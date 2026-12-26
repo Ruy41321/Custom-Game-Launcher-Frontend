@@ -24,6 +24,12 @@
     "providers": null
   },
 
+  "developerTools": {
+    "windowsUrl": null,
+    "linuxUrl": null,
+    "guideUrl": null
+  },
+
   "localization": {
     "defaultLanguage": null,
     "supportedLanguages": ["en", "it", "fr"]

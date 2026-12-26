@@ -2,6 +2,7 @@ using GameLauncher.App.Services;
 using GameLauncher.App.ViewModels;
 using GameLauncher.Core.Android;
 using GameLauncher.Core.Api;
+using GameLauncher.Core.Configuration;
 using GameLauncher.Core.Localization;
 using GameLauncher.Core.Models;
 using GameLauncher.Core.Platform;
@@ -71,7 +72,8 @@ public sealed class DeveloperViewModelTests
             new GameDevlogViewModel(_catalog, _publishing, errors, _localization),
             new ProfileEditorViewModel(
                 _publishers, _capabilities, errors, _localization, _files, _images),
-            new DeveloperTokensViewModel(_tokens, _capabilities, errors, _localization),
+            new DeveloperTokensViewModel(
+                _tokens, _capabilities, new LauncherConfiguration(), runtime, errors, _localization),
             _images);
     }
 

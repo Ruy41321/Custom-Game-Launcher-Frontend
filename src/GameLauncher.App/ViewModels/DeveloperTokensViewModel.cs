@@ -3,8 +3,10 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GameLauncher.Core.Api;
+using GameLauncher.Core.Configuration;
 using GameLauncher.Core.Localization;
 using GameLauncher.Core.Models;
+using GameLauncher.Core.Platform;
 using GameLauncher.UI.ViewModels;
 
 namespace GameLauncher.App.ViewModels;
@@ -17,6 +19,8 @@ namespace GameLauncher.App.ViewModels;
 public sealed partial class DeveloperTokensViewModel(
     IDeveloperTokenApi tokens,
     IServerCapabilityProvider capabilities,
+    LauncherConfiguration configuration,
+    IRuntimePlatform platform,
     IApiErrorPresenter errors,
     ILocalizationService localization) : ViewModelBase
 {
@@ -62,6 +66,26 @@ public sealed partial class DeveloperTokensViewModel(
     private string? _secret;
 
     public bool HasSecret => Secret is not null;
+
+    /// <summary>The build of <c>gldev</c> for the computer the launcher is running on.</summary>
+    public Uri? ToolLink { get; } = DeveloperToolsConfiguration.Link(platform.Platform switch
+    {
+        GamePlatform.Windows => configuration.DeveloperTools.WindowsUrl,
+        GamePlatform.Linux => configuration.DeveloperTools.LinuxUrl,
+        _ => null,
+    });
+
+    public Uri? GuideLink { get; } =
+        DeveloperToolsConfiguration.Link(configuration.DeveloperTools.GuideUrl);
+
+    public bool HasTool => ToolLink is not null;
+
+    public bool HasGuide => GuideLink is not null;
+
+    /// <summary>What to tell an AI that has never heard of any of this.</summary>
+    public string? GuideRequest => GuideLink is { } guide
+        ? localization.Translate("Token.GuideRequest", guide.AbsoluteUri)
+        : null;
 
     public IReadOnlyList<TokenPreset> Presets { get; } = Enum.GetValues<TokenPreset>();
 
