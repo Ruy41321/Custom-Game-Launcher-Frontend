@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 300" width="1000" height="300" role="img">
+<title>gldev: one list of operations for people, scripts and AI assistants</title>
+<style>text{font-family:"Segoe UI",Helvetica,Arial,sans-serif}.m{font-family:Consolas,Menlo,"DejaVu Sans Mono",monospace}</style>
+<defs><marker id="ab5aab8" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#b5aab8"/></marker><marker id="aa48bff" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#a48bff"/></marker><marker id="a55d6a3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#55d6a3"/></marker><marker id="aff8f80" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ff8f80"/></marker><marker id="affc861" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ffc861"/></marker></defs>
+<rect width="1000" height="300" rx="16" fill="#151216"/>
+<text x="30" y="44" font-size="18" fill="#f4f0f3" font-weight="700" text-anchor="start">One list of operations, and the server has the last word</text>
+<rect x="30" y="80" width="190" height="56" rx="10" fill="#231e25" stroke="#4a414e" stroke-width="1.5"/>
+<text x="125.0" y="103.0" font-size="15" fill="#f4f0f3" font-weight="600" text-anchor="middle">You or a script</text>
+<text x="125.0" y="123.0" font-size="13" fill="#b5aab8" font-weight="400" text-anchor="middle">gldev publish</text>
+<rect x="30" y="190" width="190" height="56" rx="10" fill="#231e25" stroke="#4a414e" stroke-width="1.5"/>
+<text x="125.0" y="213.0" font-size="15" fill="#f4f0f3" font-weight="600" text-anchor="middle">An AI assistant</text>
+<text x="125.0" y="233.0" font-size="13" fill="#b5aab8" font-weight="400" text-anchor="middle">gldev mcp</text>
+<rect x="300" y="126" width="190" height="74" rx="10" fill="#231e25" stroke="#a48bff" stroke-width="1.5"/>
+<text x="395.0" y="158.0" font-size="15" fill="#f4f0f3" font-weight="600" text-anchor="middle">One catalogue</text>
+<text x="395.0" y="178.0" font-size="13" fill="#b5aab8" font-weight="400" text-anchor="middle">the same operations</text>
+<path d="M220,108 L296,148" fill="none" stroke="#b5aab8" stroke-width="2" marker-end="url(#ab5aab8)"/>
+<path d="M220,218 L296,178" fill="none" stroke="#b5aab8" stroke-width="2" marker-end="url(#ab5aab8)"/>
+<rect x="570" y="126" width="170" height="74" rx="10" fill="#231e25" stroke="#a48bff" stroke-width="1.5"/>
+<text x="655.0" y="158.0" font-size="15" fill="#f4f0f3" font-weight="600" text-anchor="middle">Server</text>
+<text x="655.0" y="178.0" font-size="13" fill="#b5aab8" font-weight="400" text-anchor="middle">checks the token</text>
+<path d="M490,163 L566,163" fill="none" stroke="#a48bff" stroke-width="2" marker-end="url(#aa48bff)"/>
+<rect x="810" y="80" width="160" height="56" rx="10" fill="#231e25" stroke="#55d6a3" stroke-width="1.5"/>
+<text x="890.0" y="103.0" font-size="15" fill="#f4f0f3" font-weight="600" text-anchor="middle">Allowed</text>
+<text x="890.0" y="123.0" font-size="13" fill="#b5aab8" font-weight="400" text-anchor="middle">recorded by token</text>
+<rect x="810" y="190" width="160" height="56" rx="10" fill="#231e25" stroke="#ff8f80" stroke-width="1.5"/>
+<text x="890.0" y="213.0" font-size="15" fill="#f4f0f3" font-weight="600" text-anchor="middle">Refused</text>
+<text x="890.0" y="233.0" font-size="13" fill="#b5aab8" font-weight="400" text-anchor="middle">whatever the AI says</text>
+<path d="M740,148 L806,112" fill="none" stroke="#55d6a3" stroke-width="2" marker-end="url(#a55d6a3)"/>
+<path d="M740,178 L806,214" fill="none" stroke="#ff8f80" stroke-width="2" marker-end="url(#aff8f80)"/>
+<text x="30" y="280" font-size="14" fill="#b5aab8" font-weight="400" text-anchor="start">A token lists its permissions, its games and its last day. The account password is never shared.</text>
+</svg>
