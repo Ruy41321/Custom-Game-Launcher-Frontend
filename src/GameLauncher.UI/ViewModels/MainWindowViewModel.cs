@@ -468,15 +468,26 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         CanDownloadUpdate = false;
         SetUpdateStatus(() => _localization.Translate("Update.Downloading", 0));
 
+        // A paced report can arrive after the transfer, over what the line says by then.
+        bool transferring = true;
+
         try
         {
             string archive = await _updateDownloader
                 .DownloadAsync(
                     release,
                     _availableUpdate.ArtifactUrl,
-                    new Progress<long>(OnUpdateTransferred),
+                    new PacedProgress<long>(transferred =>
+                    {
+                        if (transferring)
+                        {
+                            OnUpdateTransferred(transferred);
+                        }
+                    }),
                     cancellationToken)
                 .ConfigureAwait(true);
+
+            transferring = false;
 
             SetUpdateStatus(() => _localization.Translate(
                 "Update.Restarting", release.Version.ToString(), AppName));
@@ -494,6 +505,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
             // wrong bytes and an archive refused for the names inside it are all worth one more
             // press, and every one of those refusals happens again identically. A phone's user
             // can also decline the system's confirmation, which arrives here as a cancellation.
+            transferring = false;
             SetUpdateStatus(() => _errors.Describe(exception));
             CanDownloadUpdate = true;
         }

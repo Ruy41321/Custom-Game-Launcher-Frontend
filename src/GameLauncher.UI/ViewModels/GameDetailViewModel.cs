@@ -1054,7 +1054,7 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
                     Build = build,
                     InstallRoot = root,
                 },
-                new Progress<DownloadProgress>(report => ReportInstall(gameId, report)),
+                new PacedProgress<DownloadProgress>(report => ReportInstall(gameId, report)),
                 cancellation.Token).ConfigureAwait(true);
 
             if (Detail?.Game.Id == gameId)
@@ -1342,11 +1342,20 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
     /// Every progress report funnels through the property, so the rate is fed from one place
     /// whether the report came from an install or from a test setting the state directly.
     /// </summary>
-    partial void OnProgressChanged(DownloadProgress? value)
+    partial void OnProgressChanged(DownloadProgress? oldValue, DownloadProgress? newValue)
     {
-        if (value is { Phase: InstallPhase.Downloading })
+        if (newValue is { Phase: InstallPhase.Downloading })
         {
-            _rate.Observe(value.TransferredBytes);
+            _rate.Observe(newValue.TransferredBytes);
+        }
+
+        // More bytes of the same step move the bar and its caption. Raising the rest would
+        // rebuild half the page several times a second.
+        if (oldValue is not null && oldValue.Phase == newValue?.Phase)
+        {
+            OnPropertyChanged(nameof(ProgressFraction));
+            OnPropertyChanged(nameof(ProgressDetail));
+            return;
         }
 
         RaiseDerived();

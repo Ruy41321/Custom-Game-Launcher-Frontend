@@ -569,6 +569,30 @@ public sealed class GameDetailViewModelTests
         Assert.Equal("1 GB of 5 GB", model.ProgressDetail);
     }
 
+    // The rest of the page does not depend on how many bytes arrived, and rebuilding it for each
+    // report is work a phone does not have time for.
+    [Fact]
+    public void MoreBytesOfTheSameStepOnlyMoveTheBar()
+    {
+        GameDetailViewModel model = CreateViewModel();
+        model.Progress = new DownloadProgress { Phase = InstallPhase.Downloading, TotalBytes = 100 };
+
+        List<string?> raised = [];
+        model.PropertyChanged += (_, change) => raised.Add(change.PropertyName);
+        model.Progress = model.Progress with { TransferredBytes = 50 };
+
+        Assert.Equal(
+            [
+                nameof(model.Progress),
+                nameof(model.ProgressDetail),
+                nameof(model.ProgressFraction),
+            ],
+            raised.Order(StringComparer.Ordinal));
+
+        model.Progress = model.Progress with { Phase = InstallPhase.Applying };
+        Assert.Contains(nameof(model.IsApplying), raised);
+    }
+
     [Fact]
     public void AnEstimateOnlyAppearsOnceThereIsSomethingToBaseItOn()
     {
