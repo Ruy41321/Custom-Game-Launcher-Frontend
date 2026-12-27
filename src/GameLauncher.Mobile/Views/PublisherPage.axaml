@@ -5,66 +5,72 @@
              xmlns:controls="clr-namespace:GameLauncher.UI.Controls;assembly=GameLauncher.UI"
              xmlns:models="clr-namespace:GameLauncher.Core.Models;assembly=GameLauncher.Core"
              x:Class="GameLauncher.Mobile.Views.PublisherPage"
+             x:Name="Page"
              x:DataType="vm:PublisherPageViewModel">
 
   <Panel>
     <ScrollViewer controls:InfiniteScroll.Command="{Binding LoadMoreCommand}"
                   controls:InfiniteScroll.Items="{Binding Items}">
-      <StackPanel Spacing="18" Margin="16,12,16,24">
-        <Button Classes="back" Margin="-8,0,0,0" AutomationProperties.Name="{loc:Tr Detail.Back}" Command="{Binding BackCommand}">
-          <Path />
+      <StackPanel Spacing="20" Margin="20,16,20,28">
+        <Button Classes="round" HorizontalAlignment="Left" AutomationProperties.Name="{loc:Tr Detail.Back}"
+                Command="{Binding BackCommand}">
+          <controls:Icon Kind="Back" />
         </Button>
 
         <TextBlock Classes="error" Text="{Binding ErrorMessage}" IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
-        <StackPanel Spacing="18" IsVisible="{Binding Profile, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <StackPanel Spacing="20" IsVisible="{Binding Profile, Converter={x:Static ObjectConverters.IsNotNull}}">
           <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
-            <Border Classes="frame" Width="88" Height="88" CornerRadius="44" VerticalAlignment="Center">
+                  <Border Classes="avatar" Width="88" Height="88" CornerRadius="44" VerticalAlignment="Center">
                     <Panel>
-                      <TextBlock Classes="letter" Text="{Binding Initial}" IsVisible="{Binding !HasAvatar}" />
+                      <TextBlock Text="{Binding Initial}" FontSize="34" IsVisible="{Binding !HasAvatar}" />
                       <Image Source="{Binding Avatar}" Stretch="UniformToFill" IsVisible="{Binding HasAvatar}" />
                     </Panel>
                   </Border>
             <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
-              <TextBlock Classes="page" Text="{Binding DisplayName}" />
+              <TextBlock Classes="page" Text="{Binding DisplayName}" FontSize="26" />
               <TextBlock Classes="note" Text="{Binding Products}" />
             </StackPanel>
           </Grid>
-          <TextBlock Text="{Binding Bio}" TextWrapping="Wrap" IsVisible="{Binding Bio, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <TextBlock Classes="soft" Text="{Binding Bio}" FontSize="15" LineHeight="23" TextWrapping="Wrap"
+                     IsVisible="{Binding Bio, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
-          <Grid ColumnDefinitions="*,*,*" ColumnSpacing="6" IsVisible="{Binding CanFilter}">
-            <Button Grid.Column="0" Classes="wide" Classes.accent="{Binding ShowsAll}" Content="{loc:Tr Category.All}"
-                  Command="{Binding ShowCategoryCommand}" CommandParameter="{x:Static models:CategoryFilter.All}" />
-            <Button Grid.Column="1" Classes="wide" Classes.accent="{Binding ShowsGames}" Content="{loc:Tr Category.Games}"
-                  Command="{Binding ShowCategoryCommand}" CommandParameter="{x:Static models:CategoryFilter.Game}" />
-            <Button Grid.Column="2" Classes="wide" Classes.accent="{Binding ShowsOther}" Content="{loc:Tr Category.Other}"
-                  Command="{Binding ShowCategoryCommand}" CommandParameter="{x:Static models:CategoryFilter.Other}" />
-          </Grid>
+          <WrapPanel ItemSpacing="8" LineSpacing="8" IsVisible="{Binding CanFilter}">
+            <Button Classes="chip" Classes.strong="{Binding ShowsAll}" Content="{loc:Tr Category.All}"
+                    Command="{Binding ShowCategoryCommand}" CommandParameter="{x:Static models:CategoryFilter.All}" />
+            <Button Classes="chip" Classes.strong="{Binding ShowsGames}" Content="{loc:Tr Category.Games}"
+                    Command="{Binding ShowCategoryCommand}" CommandParameter="{x:Static models:CategoryFilter.Game}" />
+            <Button Classes="chip" Classes.strong="{Binding ShowsOther}" Content="{loc:Tr Category.Other}"
+                    Command="{Binding ShowCategoryCommand}" CommandParameter="{x:Static models:CategoryFilter.Other}" />
+          </WrapPanel>
 
-          <ItemsControl ItemsSource="{Binding Items}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:StoreCardViewModel">
-                <Button Classes="bare" Margin="0,0,0,16" AutomationProperties.Name="{Binding Title}"
-                        Command="{Binding $parent[ItemsControl].((vm:PublisherPageViewModel)DataContext).OpenGameCommand}" CommandParameter="{Binding}">
-                  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-                  <Border Classes="frame" Width="72" Height="72">
-                    <Panel>
-                      <TextBlock Classes="letter" Text="{Binding CoverPlaceholder}" IsVisible="{Binding !HasCover}" />
-                      <Image Source="{Binding Cover}" Stretch="UniformToFill" IsVisible="{Binding HasCover}" />
-                    </Panel>
+        <ItemsControl ItemsSource="{Binding Items}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <controls:CardGrid MinItemWidth="145" Spacing="14" RowSpacing="22" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:StoreCardViewModel">
+              <Button Classes="bare" AutomationProperties.Name="{Binding Title}"
+                      Command="{Binding #Page.((vm:PublisherPageViewModel)DataContext).OpenGameCommand}" CommandParameter="{Binding}">
+                <StackPanel Spacing="10">
+                  <Border Classes="frame">
+                    <controls:AspectBox Ratio="1.7778">
+                      <controls:GameArt Source="{Binding Cover}" Seed="{Binding Title}" />
+                    </controls:AspectBox>
                   </Border>
-                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                      <TextBlock Classes="name" Text="{Binding Title}" />
-                      <TextBlock Classes="note" Text="{Binding Summary}" MaxLines="1" TextTrimming="CharacterEllipsis"
-                                 IsVisible="{Binding Summary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                      <TextBlock Classes="note" Text="{loc:Tr Category.Other}" IsVisible="{Binding IsOther}" />
-                      <TextBlock Classes="note" Text="{loc:Tr Explore.NotForAndroid}" IsVisible="{Binding IsElsewhere}" />
-                    </StackPanel>
-                  </Grid>
-                </Button>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
+                  <StackPanel Spacing="3">
+                    <TextBlock Classes="name" Text="{Binding Title}" />
+                    <TextBlock Classes="note one" Text="{Binding Summary}" IsVisible="{Binding Summary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <TextBlock Classes="note" Text="{loc:Tr Category.Other}" IsVisible="{Binding IsOther}" />
+                    <TextBlock Classes="note" Text="{loc:Tr Explore.NotForAndroid}" IsVisible="{Binding IsElsewhere}" />
+                  </StackPanel>
+                </StackPanel>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
           <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding IsLoadingMore}" />
         </StackPanel>
       </StackPanel>

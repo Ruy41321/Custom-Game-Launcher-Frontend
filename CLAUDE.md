@@ -47,6 +47,9 @@ src/GameLauncher.App             The desktop: Views/, windows, dialogs, LibVLC, 
 src/GameLauncher.Mobile          The phone's views and composition root, on plain .NET.
 src/GameLauncher.Android         What only Android can do. Not in the solution (D86).
 
+src/GameLauncher.DevTool         `gldev`: publishing from a terminal, and as an MCP server for
+                                 an AI. Infrastructure and Core only, no Avalonia (D99).
+
 src/GameLauncher.Updater         Small standalone executable that replaces the installation
                                  while the launcher is closed, relaunches it, and puts the
                                  old one back if it does not start. References Core only,
@@ -56,6 +59,7 @@ tests/GameLauncher.Core.Tests
 tests/GameLauncher.Infrastructure.Tests
 tests/GameLauncher.App.Tests            View models, exercised as plain objects.
 tests/GameLauncher.Mobile.Tests         Every phone page, built and laid out at a phone's width.
+tests/GameLauncher.DevTool.Tests        Commands, the MCP protocol, confirmations, build checks.
 tests/GameLauncher.Updater.Tests        The swap against real directories, with the
                                         launcher substituted.
 ```
@@ -169,6 +173,22 @@ belongs in Infrastructure behind an interface declared in Core.
 | D86 | **The phone's launcher is two projects, and the one that needs Android holds nothing that can be tested without it** | `GameLauncher.Mobile` is plain .NET in the solution, so its pages get the test D68 exists for, and the shell they run in is resolved from the real composition. `GameLauncher.Android` implements interfaces from Core and stays out of the solution, because building the desktop should not require a workload, an SDK and a JDK; CI builds and formats it in its own job. arm64 only: every phone worth supporting is. | One Android project (views nothing can open in a test); the project in the solution (every clone needs Android Studio); a second set of view models (two copies of the rules) |
 | D87 | **Installing on Android refuses first and downloads second, and the row follows what Android says** | The server's plan carries the package, version code and signer, so everything `PackageInstaller` would refuse at the end is known at the start. An install in progress is skipped by `RecoverAsync`, which on a phone runs at every return to the launcher and so in the middle of the confirmation screen. The launcher's own signing key, like its application id, is for good, so `package-android.sh` refuses a debug key instead of warning. | Letting Android refuse after the download (minutes of data for an answer already known); a package manager query on every page (the row is the record, and recovery reconciles it); swallowing a decline as an error (declining is an answer) |
 
+| D88 | **One set of styles for both heads, and the look lives in three files** | `Shared.axaml` in `GameLauncher.UI` holds the colours by role, the typeface and every control both heads use; `Desktop.axaml` and `Mobile.axaml` hold sizes and what only one of them has. A page names a class or a role and never a colour, which is what lets the light theme and a fork's accent reach every page without being thought of on each. Icons are paths drawn by `Icon`, not a font and not pictures, so they take the colour of the text beside them. | Colours on the pages (what the desktop had, and why the accent never reached it); a theme package (somebody else's look, and a dependency); an icon font (a glyph nobody can review) |
+| D89 | **A fork configures one accent, and what can be read on it is worked out** | Yellow needs dark writing and violet needs white, and an accent used as writing disappears on one of the two pages. `AccentPalette` computes the three from the one, to WCAG's 4.5, and a test runs it on black, white and grey. | Asking a fork for four colours (three of which it would get wrong); white on everything (unreadable on yellow) |
+| D90 | **A game with no pictures gets a backdrop drawn from its title** | The design puts artwork behind everything, and most games here start with none. `GameArt` picks from the title's own hash (FNV, because `string.GetHashCode` changes at every start), so a game keeps its picture between runs and machines, and nothing is downloaded or stored. It supersedes the first letter of D36. | A grey frame with a letter (half of every page empty); one default picture (every game the same); generating it on the server (a file for something that is six numbers) |
+| D91 | **Archivo ships in the binary, and the wide cut has a directory of its own** | A launcher that takes the system's typeface looks different on every machine. Four files, 750 KB, SIL licence beside them. Inter stays as the fallback for what Archivo does not draw. | The system's typeface; a variable font (Avalonia picks files by weight) |
+| D92 | **The privacy policy and the licence agreement are Markdown inside the binary, and what they say is what the server does** | They have to be readable before an account exists and with no server. The names come from `legal` in `launcher.config.json`; one a fork leaves out is said in words. Registering needs a tick, signing in does not. The policy describes the backend as it is (its D68), so a change to what the server stores or for how long is a change to `Core/Legal/*.md` in all three languages and to their date. | A web page (a browser, and a host that has to be up); a template from the internet (promises nobody checked); asking the server for the text (nothing to read offline, and an older server has none); recording the acceptance server-side (a migration for what the registration date already says) |
+| D93 | **The video has a frame and a bar under it, and it belongs to its page** | The frame is there from the start, with the game's banner and a button in the middle. LibVLC draws into a window of its own that nothing can be drawn over, so the controls are under it. `VideoControlsViewModel` follows `IVideoPlayback.Changed`; what the player reports must not come back to it as a seek, and right after a seek its old position is ignored for a few reports. The shell stops the video whenever the page is no longer the game's, because the menu changes pages without the page hearing of it, and the phone stops it when another application is in front. On the phone the controls are Android's own. | Controls over the picture (hidden by the native window); stopping it in every command that leaves (the menu was the one forgotten); pausing instead (a video at half on a page somebody comes back to, with a decoder held open) |
+| D94 | **Kinds of game are the server's keys and this client's words, chosen with one control in four places** | The list comes from `/capabilities`; `Tag.<key>` gives the name in each language and a key without one is shown made readable, so the server can add one with no client release. `TagPickerViewModel` is the control for Explore, the library and both publishing forms. The library offers only the kinds it has and filters in memory, so it works offline. A tag the server no longer offers stays on a game that has it. | A list in the client (two lists that disagree); a filter in the library asked of the server (nothing offline); a combo box (one kind at a time) |
+| D95 | **Featured games are in front whatever the page is narrowed to, and only the operator is offered the button** | Not filtered by platform or category: being always there is what featuring is for. A search hides them, because somebody is looking for something else. The picture is bright and fades into the page beside the writing, on the phone above it: a shade over it made the first thing on the page look like the last, and a frame with a panel under it shouted. `ICurationApi` is apart from `IPublishingApi` for the reason D30 gives: no publisher can call it. | A button for the publisher (the server refuses, and rightly); a screen of its own in the console (the game's page is where the operator is when they decide) |
+| D96 | **The account's picture is its publisher picture** | Asked once per account and only for those who publish; the profile editor announces a new one. A failure leaves the initial. | A picture of its own for the account (two pictures, and a new route); asking at every page |
+| D97 | **A release is one form and one button: the build comes first and the version is a field of it** | It used to be a version made in one form, chosen in a list, and filled from another form. `PublishAsync` now makes the version hidden, uploads, and only then publishes it, so players never see an empty version and a failure leaves a draft. The form starts from a new version with the next number, or from the newest one if it still waits for a build; an APK chooses by the number it carries. The server keeps one build for each platform of a version, an unfinished one included, so a second attempt sends `UnfinishedBuildId` and goes on with it: before, trying again was refused. Builds are shown inside their version. After a success the files leave the form, so a second press cannot send them again under the next number. It supersedes the summary line and the separate form of D65; Publish and Withdraw on a version stay. | A wizard (three pages for five fields); publishing the version first (a version with nothing to download while it uploads); deleting the version when an upload fails (the resume goes with it); versions with no build made by hand (nothing to download) |
+| D98 | **Explore opens on the most installed games** | What other people have is the best guess at what somebody new wants, and with few games a release date orders almost nothing. The server counts accounts, not updates (its D71). A server without this order answers by release date, as it does for any it does not know. | Time played (a new thing to collect about the player); showing the count (a small number under every game is a reason not to install it) |
+| D99 | **`gldev` is a third head over Core and Infrastructure, and one catalogue describes every operation for both the command line and the AI** | The rules of an upload are the ones most expensive to write twice, so `BuildPublisher` and `IPublishingApi` are used as they are and only `IAccessTokenSource` differs. `OperationCatalogue` holds each operation once with its options, scopes and what it changes, so the two cannot drift apart. The secret comes from a prompt, a variable or a file of the user, and there is no option for it. [developer-tools.md](Documentation/developer-tools.md) | A script over `curl` (a second uploader, without resuming); a remote MCP server (it could not read the build folder); the tool inside the launcher's executable (a window program has no console on Windows) |
+| D100 | **An AI uploads drafts, and what players notice or cannot be undone takes two calls — and the documentation says that this is a help and the token's scopes are the guarantee** | The first call answers with what will happen and a random value bound to the operation, its arguments and that text; it works once, for 15 minutes. Nothing can prove that a person read it, so somebody who wants to be the one who publishes gives a "Drafts only" token | A `confirm: true` argument (the AI fills it in at the first call); MCP elicitation as the only way (not every client has it) |
+| D101 | **`check` stops an upload that would not start for anybody else** | An Unreal game was once published from what looked like `Binaries/Win64` alone: the program with no content. Missing content is an error, debug symbols and likely secrets are warnings | Checking on the server (after the upload, and it would have to know every engine) |
+| D102 | **A token page starts from the least: "Drafts only", the game that was open, 90 days** | Whoever changes nothing gets a token that cannot reach a player. The page, and the button that replaces a build, are shown only when the server announces them | Starting from everything, or from nothing chosen |
+
 ---
 
 ## 4. Download and install model
@@ -261,6 +281,13 @@ dotnet workload install android                              # once
 dotnet build src/GameLauncher.Android                        # Debug
 dotnet format src/GameLauncher.Android --verify-no-changes   # the sln's format does not reach it
 scripts/package-android.sh                                   # the signed APK, see DISTRIBUTING.md
+```
+
+`gldev`, with a home of its own so that a trial does not touch the saved token:
+
+```bash
+GLDEV_HOME=/tmp/gldev-trial dotnet run --project src/GameLauncher.DevTool -- help
+dotnet publish src/GameLauncher.DevTool -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:DebugType=none -o dist/gldev-win-x64
 ```
 
 Self-contained publish (per RID: `win-x64`, `linux-x64` — see D59):
@@ -434,6 +461,8 @@ a different key and one holding none.
 | **A hung backend makes a green suite and a broken launcher look identical** | The offline paths were all present and correct — D29, the install-row fallback, the `ApiErrorCode.Network` catch — and the launcher was still unusable with the server down, because each of them waited 20+ seconds to be reached. Nothing in 1032 tests could see it: a substitute fails instantly. The question a test cannot ask is *how long the wrong answer takes to arrive* |
 | **Killing the launcher by name while somebody is using the machine loses whichever session was last written** | `session.json` is rewritten on every rotation, so `Stop-Process -Name GameLauncher` plus moving that file aside is a race with whatever the maintainer is doing in their own window. Copy it, do the run, and put the copy back — and check *whose* session came back afterwards, because it may not be the one that was set aside |
 | **A launcher started from a stale `bin/Debug` looks exactly like a bug in the code you just wrote** | Half an hour went into "the shell ignores `MustChangePassword`" when the window was running the previous build: `Start-Process` on the exe does not build anything, and the symptoms were a perfectly plausible ordering bug. Build immediately before starting, in the same command, and if a window disagrees with a passing test check `LastWriteTime` on `GameLauncher.dll` before believing the window |
+| **`dotnet test` can print every test as passed and still exit 1** | An exception in a background task that no test awaits fails the run without failing a test: two unarranged substitutes did it, and CI was red with a full count of green. Check the exit code, never the count |
+| **A control that leaves the screen writes null through a two-way `SelectedItem`** | When its `ItemsSource` comes from an ancestor (`$parent[MobileShell]`), the list unresolves first and the box pushes null into the view model. The phone's language box stayed empty until a restart. The setter of a shared property has to refuse null; the shell test in `MobileViewTests` covers it |
 | **`ecdsa.VerifyASN1` in Go takes `(pub, hash, sig)` — the signature is the *last* argument** | Passing `(pub, sig, hash)` compiles, because both are `[]byte`, and every signature fails to verify. On the registry side that showed up as a whole test file going red at once with "signature does not match payload", which reads like a broken signing step rather than two swapped arguments. Worth remembering because .NET's `VerifyData(data, signature, …)` puts them the other way round, and this project now writes both |
 | **A P-256 signature is *not* deterministic, so an ETag derived from one never matches** | ECDSA draws a fresh nonce per signature, so two responses with identical content carry different signatures. The registry's entity tag was derived from the signature while it was signing with Ed25519 — which is deterministic — and switching curve silently turned it into a cache that never hits. It hashes the payload now. Anything derived from a signature is worth checking against this |
 | **Docker Desktop's port forwarder holds a stale network after a failed `compose up`** | The backend's `api` container came up unable to resolve `db` — `Temporary failure in name resolution` on every migration attempt, retrying forever — after one `up` had failed on a port collision. Nothing is wrong with the compose file; `docker compose down` followed by `up` recreates the network and it works. Also: the service registry publishes 8080 and 9090 by default, which are the backend's API and admin ports, so running both stacks at once needs `HOST_PUBLIC_PORT` / `HOST_ADMIN_PORT` in the registry's `.env` |
@@ -448,10 +477,19 @@ a different key and one holding none.
 | **`Avalonia.Android` needs an AppCompat theme on its activity** | `Theme = "@style/Theme.AppCompat.NoActionBar"`; any other theme is an `IllegalStateException` in `onCreate` |
 | **Play Protect interrupts the first install of an APK it has never seen** | It recommends scanning the app, after the system's own confirmation and before the install. The result reaches the launcher only after that, and touching the phone meanwhile makes it `INSTALL_FAILED_VERIFICATION_FAILURE`. An update by the same installer asks nothing |
 | **Android 16 never calls `OnBackPressed`** | Avalonia 12.1.1 listens to it, so Back closed the launcher from every page. `MainActivity` registers an `OnBackPressedCallback` instead, which works on every version |
+| **Reporting every buffer of a transfer to the page makes Android close the launcher** | The toolkit's dispatcher on Android runs everything posted to it before it looks at input. At 16 KB a report, each redrawing the game page, a Galaxy A15 answered no touch for ten seconds: "is not responding". The prompt can then keep returning after the launcher is free again, until it is restarted. Progress for a page goes through `PacedProgress`, never `Progress<T>`. A PC hides it: an emulator needed 40 MB/s to show it |
 | **A native view inside a `ScrollViewer` is not clipped by it** | The video drew over the bottom bar. A `NativeControlHost` belongs in a layer over the page, not in the page |
 | **Something else can own `127.0.0.1:8080` on Windows while `localhost` works** | `localhost` tried `::1` first and reached Docker; `adb reverse` uses `127.0.0.1` and reached a dead WSL port proxy, so the phone saw a server that accepts and never answers. Compare `curl` against both before suspecting the client |
 | **A list of allowed values next to an enum will miss the next value** | `ReleaseDocument` refused `android` after `ReleaseTargets` had learned it, and the launcher silently never updated. It asks `ReleaseTargets` now, and a test walks the enum |
 | **`TextBlock`s in a `Panel` as a button's content leave it nameless to a screen reader** | It is announced as `Avalonia.Controls.Panel`. Two buttons with a `Content` each, one visible at a time |
+
+| **The same `Setter` twice in one `Style` compiles, and crashes when the first control uses it** | It throws from the property store at layout, so the build is clean and only a real window, or a test that applies the styles, shows it. Merging two styles by hand is how it happens |
+| **Avalonia styles have no specificity: the later one wins** | A `Button.accent` declared above `Button` loses to it. General selectors go first in the file, and a head's own styles are included after `Shared.axaml` |
+| **Two widths of one typeface in the same resource directory: the normal one always answers** | `#Archivo Expanded` fell through to Inter in the launcher and to the normal cut in a probe, and `FontStretch` changes neither. In a directory of its own the wide cut is found. Nothing fails: the title is simply narrower, so measure it (9.0 em against 7.0 for the same words) |
+| **`avares://GameLauncher/…` breaks a fork that renames the executable** | The assembly is named after it, so the build stops with "assembly was not found". Inside the App project use a path from its root, `/Styles/Desktop.axaml` |
+| **`MaxWidth` with `HorizontalAlignment="Left"` does not make a page shrink** | The panel takes the width its content asks for and overflows a narrow window. A `ColumnDefinition Width="*" MaxWidth="…"` does what was meant |
+| **A test that binds a control needs Avalonia's own thread** | xUnit runs tests on its own, and a binding made elsewhere is applied when the dispatcher gets to it, that is never. `AvaloniaFixture.Run` in `GameLauncher.Views.Tests` starts the platform on one thread and runs the test there |
+| **The Windows clipboard can refuse, and an `async void` handler turns that into a closed launcher** | `SetTextAsync` throws a `COMException` (`CLIPBRD_E_CANT_OPEN`) while another program holds the clipboard. It closed the launcher on "Copy" right after a token was created, with the secret on screen. `CopyText` now catches it |
 
 ---
 
@@ -469,7 +507,8 @@ a different key and one holding none.
    message then also proves the resource key exists in every language. There are no
    UI-automation tests.
 5a. `GameLauncher.Views.Tests` is the **only** project with a running Avalonia (headless), and
-   it asks one question per page: can this view be constructed at all (D68). Keep it that way —
+   it asks one question per page: can this view be constructed at all (D68), plus the arithmetic of
+   the shared controls, which are nothing without a toolkit. Keep it at that —
    view-model tests that need a UI thread are view-model tests that stop being written.
 6. Stack: **xUnit v3 + NSubstitute**, using xUnit's built-in `Assert` (see D11). Async tests
    take `TestContext.Current.CancellationToken`.
@@ -1421,6 +1460,61 @@ The reasoning is **D86** and **D87**, how it works is in [Documentation/android.
   any phone but that one
 - ⬜ Production: the server first, then the installers, then the APK. The owner's decision, and
   the APK needs the owner's permanent id and keystore
+
+### The first distribution on three platforms — 2026-12-22
+- ✅ A server from before the Android work upgraded with its data, launchers of the previous version
+  still working against it; the procedure is in `DISTRIBUTING.md` Step 8
+- ✅ The updater's swap on Linux, between two published builds, and its rollback from a launcher that
+  does not start: in an Ubuntu container with a virtual screen, not on a desktop
+- ✅ The phone's launcher against a deployed server over the internet, signed with a real key
+- ⬜ On the phone: a system font at 200% changes nothing. The launcher ignores the setting
+- ⬜ Not tried yet: mobile data, a second phone, a game installed from a deployed server
+- ⬜ The Windows payload carries libvlc for x86 and arm64 as well, about 180 MB nobody loads
+
+### The redesign — verified on Windows on 2026-12-24
+
+On the local branch `feat/cinema-redesign`, not pushed and not merged into `dev`: the maintainer
+looks at it first.
+
+- ✅ Every page of the desktop and of the phone, dark and light, on one set of styles (D88)
+- ✅ The accent reaches the desktop, and stays readable whatever it is (D89); backdrops for games
+  without pictures (D90); Archivo (D91)
+- ✅ New: search in the library, the three newest games at the top of Explore, a full-screen
+  screenshot viewer, installed games in the sidebar, the publisher's games in the sidebar
+- ✅ 1290 tests, both formats clean, the Android project builds
+- ✅ Driven in the real window against the local server, in Italian: every page, both themes, at
+  1440x900 and at the minimum 1000x640. The phone's pages were rendered at 390x844 on the PC
+- ⬜ **Not seen on a phone, and not on Linux** — the window's own title bar is the part to look at
+
+### Featured games, kinds of game, a real video player — verified on Windows on 2026-12-25
+
+D93-D96, on `feat/featured-and-tags` in both repositories, not pushed and not released.
+
+- ✅ Tried in the window against a local server: the featured banner, both filters, the forms, the
+  picture of the account, and a video played, paused, moved, muted, left and played to its end
+- ✅ The phone's pages rendered off screen at a phone's width against the same server
+- ⬜ Not on a real phone, and not on Linux
+- ⬜ None of it shows against a server without migration 0011, by design
+
+### One form to release a build — 2026-12-25
+
+D97, same branch. Driven through the desktop views and view models against a local server: a first
+release, a second platform on it, an upload left unfinished and taken up again, and a draft.
+
+### `gldev`, developer tokens, replacing a build — verified on Windows on 2026-12-25
+
+D99-D102, on `feat/developer-tokens` in both repositories, not pushed and not released. The server half
+is the backend's D72-D74.
+
+- ✅ Every command of the developer section, on published games too, driven against a local server from
+  the command line and over MCP, with what a missing scope and another game refuse
+- ✅ The examples of the guide, run as they are written
+- ✅ The token page and the replacement in the real window, in English and Italian
+- ⬜ Not with a real AI client: the protocol was driven by a script
+- ✅ The packaged `gldev` in a bare Ubuntu container: a draft, a release, a deletion, and the tools over MCP
+- ⬜ Not with a real APK through `gldev`, no launcher window on Linux, and the token page not looked at in
+  French
+- ⬜ No packaged download of `gldev`: it is built by hand
 
 ### Next up
 

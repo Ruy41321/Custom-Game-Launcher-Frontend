@@ -61,6 +61,7 @@ public sealed class GameDetailArtworkAndDevlogTests
             Substitute.For<IFolderPicker>(),
             SettingsStore(),
             new InstallConsentNotNeeded(),
+            Substitute.For<ICurationApi>(),
             new FakeTimeProvider(Now));
     }
 

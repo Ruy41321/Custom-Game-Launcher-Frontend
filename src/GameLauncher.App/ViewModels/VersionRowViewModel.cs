@@ -21,20 +21,16 @@ public sealed partial class VersionRowViewModel : ObservableObject
     public VersionRowViewModel(GameVersion version, IEnumerable<GameBuild> builds)
     {
         _version = version;
-        _buildsSummary = SummarizeBuilds(builds);
+        _builds = [.. builds];
     }
 
     [ObservableProperty]
     private GameVersion _version;
 
-    /// <summary>
-    /// The builds under this version, named. A build that was given a label shows the label;
-    /// one that was not falls back to what tells it apart anyway — its platform and
-    /// architecture. Empty when the version has no builds yet, which is a row that should say
-    /// nothing rather than "none".
-    /// </summary>
+    /// <summary>The builds under this version, shown inside its card.</summary>
     [ObservableProperty]
-    private string _buildsSummary;
+    [NotifyPropertyChangedFor(nameof(HasReadyBuild))]
+    private IReadOnlyList<GameBuild> _builds;
 
     public string Id => Version.Id;
 
@@ -44,17 +40,8 @@ public sealed partial class VersionRowViewModel : ObservableObject
 
     public bool Published => Version.Published;
 
-    public bool HasBuilds => BuildsSummary.Length > 0;
-
-    /// <summary>Recomputes the summary in place, so a publish does not rebuild the list.</summary>
-    public void RefreshBuilds(IEnumerable<GameBuild> builds) => BuildsSummary =
-        SummarizeBuilds(builds);
-
-    private static string SummarizeBuilds(IEnumerable<GameBuild> builds) => string.Join(
-        " · ",
-        builds.Select(build => build.Name.Length > 0
-            ? build.Name
-            : $"{build.Platform} {build.Architecture}"));
+    /// <summary>Without one there is nothing to download, published or not.</summary>
+    public bool HasReadyBuild => Builds.Any(build => build.Status == BuildStatus.Ready);
 
     partial void OnVersionChanged(GameVersion value)
     {
@@ -62,6 +49,4 @@ public sealed partial class VersionRowViewModel : ObservableObject
         OnPropertyChanged(nameof(Stage));
         OnPropertyChanged(nameof(Published));
     }
-
-    partial void OnBuildsSummaryChanged(string value) => OnPropertyChanged(nameof(HasBuilds));
 }

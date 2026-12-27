@@ -42,6 +42,9 @@ The install carries on by itself when the user comes back having granted it.
 
 A foreground service keeps a download alive while the screen is off. It does nothing itself.
 
+Progress reaches the page through `PacedProgress`: one report waiting at most, and a rest after
+each. Posting every buffer froze the launcher until Android offered to close it.
+
 ## The session
 
 Encrypted with AES-GCM under a key in the phone's keystore (`KeystoreTokenStore`), and excluded

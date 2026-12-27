@@ -1,0 +1,30 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:GameLauncher.UI.Localization;assembly=GameLauncher.UI"
+             xmlns:vm="clr-namespace:GameLauncher.UI.ViewModels;assembly=GameLauncher.UI"
+             xmlns:controls="clr-namespace:GameLauncher.UI.Controls;assembly=GameLauncher.UI"
+             x:Class="GameLauncher.App.Views.Legal"
+             x:Name="Page"
+             x:DataType="vm:LegalViewModel">
+
+  <!-- The way back stays in sight, and clear of the launcher's name, which is over this page when
+       nobody is signed in. -->
+  <Grid RowDefinitions="Auto,*">
+    <StackPanel Orientation="Horizontal" Spacing="16" Margin="36,64,36,16">
+      <Button Classes="icon" VerticalAlignment="Center" Command="{Binding BackCommand}"
+              ToolTip.Tip="{loc:Tr Detail.Back}" AutomationProperties.Name="{loc:Tr Detail.Back}">
+        <controls:Icon Kind="Back" />
+      </Button>
+      <TextBlock Classes="title" Text="{Binding Title}" VerticalAlignment="Center" />
+    </StackPanel>
+    <ScrollViewer Grid.Row="1">
+      <Grid Margin="36,0,36,40">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" MaxWidth="760" />
+        </Grid.ColumnDefinitions>
+        <controls:MarkdownPresenter Markdown="{Binding Body}" />
+      </Grid>
+    </ScrollViewer>
+  </Grid>
+
+</UserControl>

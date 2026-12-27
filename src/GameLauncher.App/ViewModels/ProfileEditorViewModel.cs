@@ -58,6 +58,9 @@ public sealed partial class ProfileEditorViewModel(
     /// <summary>Raised when the publisher asks to see the page the way others see it.</summary>
     public event EventHandler<string>? PublicPageRequested;
 
+    /// <summary>The picture was changed here. Not raised for one that was only read.</summary>
+    public event EventHandler<Bitmap?>? AvatarChanged;
+
     public bool HasProfile => Profile is not null && !IsBusy;
 
     public bool HasAvatar => Profile is { AvatarUrl.Length: > 0 } && !IsBusy;
@@ -149,6 +152,7 @@ public sealed partial class ProfileEditorViewModel(
                 .ConfigureAwait(true);
             StatusMessage = localization.Translate("Profile.Saved");
             await LoadAvatarAsync(cancellationToken).ConfigureAwait(true);
+            AvatarChanged?.Invoke(this, Avatar);
         }).ConfigureAwait(true);
     }
 
@@ -160,6 +164,7 @@ public sealed partial class ProfileEditorViewModel(
             await publishers.RemoveAvatarAsync(cancellationToken).ConfigureAwait(true);
             Profile = Profile with { AvatarUrl = string.Empty };
             Avatar = null;
+            AvatarChanged?.Invoke(this, null);
             StatusMessage = localization.Translate("Profile.Saved");
         });
 

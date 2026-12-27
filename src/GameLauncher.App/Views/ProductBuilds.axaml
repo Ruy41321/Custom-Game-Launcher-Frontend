@@ -1,0 +1,236 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:loc="clr-namespace:GameLauncher.UI.Localization;assembly=GameLauncher.UI"
+             xmlns:controls="clr-namespace:GameLauncher.UI.Controls;assembly=GameLauncher.UI"
+             xmlns:vm="clr-namespace:GameLauncher.App.ViewModels"
+             xmlns:shared="clr-namespace:GameLauncher.UI.ViewModels;assembly=GameLauncher.UI"
+             xmlns:models="clr-namespace:GameLauncher.Core.Models;assembly=GameLauncher.Core"
+             mc:Ignorable="d"
+             x:Class="GameLauncher.App.Views.ProductBuilds"
+             x:Name="Page"
+             x:DataType="vm:DeveloperViewModel">
+
+  <Grid ColumnDefinitions="*,388" ColumnSpacing="28" Margin="0,22,0,0">
+
+    <StackPanel Spacing="16">
+      <TextBlock Classes="section" Text="{loc:Tr Publish.Versions}" />
+
+      <!-- Each version with its own builds inside, so what belongs to what is seen and not read. -->
+      <ItemsControl ItemsSource="{Binding Versions}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:VersionRowViewModel">
+            <Border Classes="card" Padding="18,14" Margin="0,0,0,12">
+              <StackPanel Spacing="12">
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                  <WrapPanel ItemSpacing="10" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Semver}" FontSize="17" FontWeight="SemiBold" />
+                    <controls:EnumLabel Classes="muted" Group="Stage" Value="{Binding Stage}"
+                                        VerticalAlignment="Center" />
+                    <Ellipse Width="8" Height="8" Fill="{DynamicResource DoneBrush}" VerticalAlignment="Center"
+                             IsVisible="{Binding Published}" ToolTip.Tip="{loc:Tr Publish.IsPublished}" />
+                    <TextBlock Classes="pending" Text="{loc:Tr Publish.NotPublished}" FontSize="13"
+                               VerticalAlignment="Center" IsVisible="{Binding !Published}" />
+                  </WrapPanel>
+                  <!-- Without a build there would be nothing behind it. -->
+                  <Panel Grid.Column="1" IsVisible="{Binding !Published}">
+                    <Button Classes="strong" Height="38" Content="{loc:Tr Publish.PublishVersion}"
+                            IsVisible="{Binding HasReadyBuild}" CommandParameter="{Binding}"
+                            Command="{Binding #Page.((vm:DeveloperViewModel)DataContext).SetVersionPublishedCommand}" />
+                  </Panel>
+                  <Button Grid.Column="1" Height="38" Content="{loc:Tr Publish.WithdrawVersion}"
+                          IsVisible="{Binding Published}" CommandParameter="{Binding}"
+                          Command="{Binding #Page.((vm:DeveloperViewModel)DataContext).SetVersionPublishedCommand}" />
+                  <Button Grid.Column="2" Classes="quiet icon" ToolTip.Tip="{loc:Tr Publish.Delete}"
+                          AutomationProperties.Name="{loc:Tr Publish.Delete}" CommandParameter="{Binding}"
+                          Command="{Binding #Page.((vm:DeveloperViewModel)DataContext).AskToDeleteVersionCommand}">
+                    <controls:Icon Kind="Trash" Size="18" />
+                  </Button>
+                </Grid>
+
+                <ItemsControl ItemsSource="{Binding Builds}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="models:GameBuild">
+                      <Border BorderBrush="{DynamicResource ControlBrush}" BorderThickness="0,1,0,0" Padding="0,6">
+                        <Grid ColumnDefinitions="*,Auto,Auto">
+                          <WrapPanel ItemSpacing="12" VerticalAlignment="Center">
+                            <controls:EnumLabel Group="Platform" Value="{Binding Platform}" FontWeight="SemiBold" />
+                            <TextBlock Classes="muted" Text="{Binding Architecture}" />
+                            <TextBlock Text="{Binding Name}" IsVisible="{Binding Name, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            <Panel IsVisible="{Binding Status, Converter={x:Static ObjectConverters.NotEqual}, ConverterParameter={x:Static models:BuildStatus.Ready}}"
+                                   VerticalAlignment="Center">
+                              <TextBlock Classes="pending" Text="{loc:Tr Publish.Unfinished}" FontSize="13"
+                                         IsVisible="{Binding ReplacesBuildId, Converter={x:Static ObjectConverters.IsNull}}" />
+                              <TextBlock Classes="pending" Text="{loc:Tr Publish.UnfinishedReplacement}" FontSize="13"
+                                         IsVisible="{Binding ReplacesBuildId, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                            </Panel>
+                          </WrapPanel>
+                          <Panel Grid.Column="1" IsVisible="{Binding #Page.((vm:DeveloperViewModel)DataContext).CanReplaceBuilds}">
+                            <Button Classes="quiet icon" ToolTip.Tip="{loc:Tr Publish.ReplaceBuild}"
+                                    AutomationProperties.Name="{loc:Tr Publish.ReplaceBuild}" CommandParameter="{Binding}"
+                                    IsVisible="{Binding Status, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static models:BuildStatus.Ready}}"
+                                    Command="{Binding #Page.((vm:DeveloperViewModel)DataContext).StartReplacingCommand}">
+                              <controls:Icon Kind="Refresh" Size="18" />
+                            </Button>
+                          </Panel>
+                          <Button Grid.Column="2" Classes="quiet icon" ToolTip.Tip="{loc:Tr Publish.Delete}"
+                                  AutomationProperties.Name="{loc:Tr Publish.Delete}" CommandParameter="{Binding}"
+                                  Command="{Binding #Page.((vm:DeveloperViewModel)DataContext).AskToDeleteBuildCommand}">
+                            <controls:Icon Kind="Trash" Size="18" />
+                          </Button>
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <TextBlock Classes="muted" Text="{loc:Tr Publish.NoBuildYet}" FontSize="13" TextWrapping="Wrap"
+                           IsVisible="{Binding !Builds.Count}" />
+                <Button Classes="link" HorizontalAlignment="Left" Content="{loc:Tr Publish.AddBuild}"
+                        CommandParameter="{Binding}"
+                        Command="{Binding #Page.((vm:DeveloperViewModel)DataContext).AddBuildToCommand}" />
+              </StackPanel>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+
+    <!-- The whole release in one form: what, which version, one button. -->
+    <Border Grid.Column="1" Classes="card" Padding="22" VerticalAlignment="Top">
+      <StackPanel Spacing="16">
+        <TextBlock Classes="section" Text="{loc:Tr Publish.NewBuild}" FontSize="19" />
+
+        <StackPanel Spacing="12" IsEnabled="{Binding !IsPublishing}">
+          <TextBlock Classes="label" Text="{loc:Tr Publish.YourBuild}" Margin="0" />
+          <ListBox Classes="segments" ItemsSource="{Binding Platforms}" SelectedItem="{Binding BuildPlatform}">
+            <ListBox.ItemsPanel>
+              <ItemsPanelTemplate>
+                <UniformGrid Rows="1" ColumnSpacing="4" />
+              </ItemsPanelTemplate>
+            </ListBox.ItemsPanel>
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="models:GamePlatform">
+                <controls:EnumLabel Group="Platform" Value="{Binding}" />
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+
+          <StackPanel Spacing="12" IsVisible="{Binding !IsAndroidBuild}">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+              <TextBox PlaceholderText="{loc:Tr Publish.Directory}" Text="{Binding BuildDirectory}" />
+              <Button Grid.Column="1" Classes="icon" ToolTip.Tip="{loc:Tr Publish.Browse}"
+                      AutomationProperties.Name="{loc:Tr Publish.Browse}" Command="{Binding ChooseDirectoryCommand}">
+                <controls:Icon Kind="Folder" Size="18" />
+              </Button>
+            </Grid>
+            <TextBox PlaceholderText="{loc:Tr Publish.Entrypoint}" Text="{Binding Entrypoint}" />
+          </StackPanel>
+
+          <StackPanel Spacing="12" IsVisible="{Binding IsAndroidBuild}">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+              <TextBox IsReadOnly="True" PlaceholderText="{loc:Tr Publish.Apk}" Text="{Binding ApkPath}" />
+              <Button Grid.Column="1" Classes="icon" ToolTip.Tip="{loc:Tr Publish.BrowseApk}"
+                      AutomationProperties.Name="{loc:Tr Publish.BrowseApk}" Command="{Binding ChooseApkCommand}">
+                <controls:Icon Kind="Folder" Size="18" />
+              </Button>
+            </Grid>
+            <TextBlock Text="{Binding ApkSummary}" TextWrapping="Wrap" FontSize="13" IsVisible="{Binding ApkSummary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <TextBlock Classes="pending" Text="{loc:Tr Publish.ApkDebugKey}" TextWrapping="Wrap" FontSize="13"
+                       IsVisible="{Binding ShowApkDebugKeyWarning}" />
+            <TextBlock Classes="muted" Text="{loc:Tr Publish.ApkHint}" TextWrapping="Wrap" FontSize="13" />
+          </StackPanel>
+
+          <TextBlock Classes="label" Text="{loc:Tr Detail.Version}" Margin="0,8,0,0" />
+          <ListBox Classes="segments" SelectedIndex="{Binding VersionTargetIndex}" IsVisible="{Binding HasVersions}">
+            <ListBox.ItemsPanel>
+              <ItemsPanelTemplate>
+                <UniformGrid Rows="1" ColumnSpacing="6" />
+              </ItemsPanelTemplate>
+            </ListBox.ItemsPanel>
+            <ListBoxItem Content="{loc:Tr Publish.NewVersion}" />
+            <ListBoxItem Content="{loc:Tr Publish.ExistingVersion}" />
+          </ListBox>
+
+          <StackPanel Spacing="12" IsVisible="{Binding IsNewVersion}">
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+              <TextBox PlaceholderText="{loc:Tr Publish.Semver}" Text="{Binding NewVersionSemver}"
+                       AutomationProperties.Name="{loc:Tr Publish.Semver}" />
+              <ComboBox Grid.Column="1" ItemsSource="{Binding Stages}" SelectedItem="{Binding NewVersionStage}"
+                        HorizontalAlignment="Stretch">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="models:BuildStage">
+                    <controls:EnumLabel Group="Stage" Value="{Binding}" />
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+            </Grid>
+            <TextBox PlaceholderText="{loc:Tr Publish.ReleaseNotes}" Text="{Binding NewVersionNotes}"
+                     AcceptsReturn="True" Height="84" TextWrapping="Wrap" />
+          </StackPanel>
+          <ComboBox ItemsSource="{Binding Versions}" SelectedItem="{Binding SelectedVersion}"
+                    HorizontalAlignment="Stretch" IsVisible="{Binding !IsNewVersion}">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:VersionRowViewModel">
+                <TextBlock Text="{Binding Semver}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+
+          <TextBlock Classes="pending" Text="{loc:Tr Publish.VersionTaken}" FontSize="13" TextWrapping="Wrap"
+                     IsVisible="{Binding IsVersionTaken}" />
+          <TextBlock Classes="pending" Text="{loc:Tr Publish.PlatformTaken}" FontSize="13" TextWrapping="Wrap"
+                     IsVisible="{Binding MustChooseElsewhere}" />
+          <StackPanel Spacing="6" IsVisible="{Binding CanReplaceHere}">
+            <CheckBox IsChecked="{Binding ReplaceBuild}">
+              <TextBlock Text="{loc:Tr Publish.Replace}" TextWrapping="Wrap" />
+            </CheckBox>
+            <TextBlock Classes="muted" Text="{loc:Tr Publish.ReplaceHint}" FontSize="13" TextWrapping="Wrap" />
+          </StackPanel>
+
+          <CheckBox IsChecked="{Binding PublishWhenReady}" IsVisible="{Binding CanChooseWhenVisible}">
+            <TextBlock Text="{loc:Tr Publish.VisibleWhenReady}" TextWrapping="Wrap" />
+          </CheckBox>
+
+          <Button Classes="link" HorizontalAlignment="Left" Content="{loc:Tr Publish.MoreOptions}"
+                  Command="{Binding ToggleMoreOptionsCommand}" />
+        
+          <StackPanel Spacing="12" IsVisible="{Binding IsShowingMoreOptions}">
+            <TextBox PlaceholderText="{loc:Tr Publish.BuildName}" Text="{Binding BuildName}" />
+            <StackPanel Spacing="12" IsVisible="{Binding !IsAndroidBuild}">
+              <TextBox PlaceholderText="{loc:Tr Publish.LaunchArgs}" Text="{Binding LaunchArgs}" />
+              <ComboBox ItemsSource="{Binding Architectures}" SelectedItem="{Binding Architecture}"
+                        HorizontalAlignment="Stretch" />
+            </StackPanel>
+          </StackPanel>
+        </StackPanel>
+
+        <TextBlock Classes="muted" Text="{loc:Tr Publish.DraftProduct}" FontSize="13" TextWrapping="Wrap"
+                   IsVisible="{Binding IsDraftProduct}" />
+
+        <StackPanel Spacing="8" IsVisible="{Binding IsPublishing}">
+          <TextBlock Text="{Binding PublishPhaseText}" FontWeight="SemiBold" />
+          <ProgressBar Minimum="0" Maximum="1" Value="{Binding PublishFraction}" Height="5"
+                       IsIndeterminate="{Binding IsPublishProgressIndeterminate}" />
+          <TextBlock Classes="muted" Text="{Binding PublishDetail}" FontSize="13" />
+        </StackPanel>
+
+        <Button Classes="accent" Height="46" HorizontalAlignment="Stretch"
+                AutomationProperties.Name="{loc:Tr Publish.NewBuild}"
+                Command="{Binding PublishCommand}" IsEnabled="{Binding CanPublish}"
+                IsVisible="{Binding !IsPublishing}">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <TextBlock Text="{loc:Tr Publish.PublishTo}" IsVisible="{Binding IsNewVersion}" />
+            <TextBlock Text="{loc:Tr Publish.AddTo}" IsVisible="{Binding IsAdding}" />
+            <TextBlock Text="{loc:Tr Publish.ReplaceIn}" IsVisible="{Binding IsReplacing}" />
+            <TextBlock Text="{Binding TargetSemver}" />
+          </StackPanel>
+        </Button>
+        <Button Height="46" HorizontalAlignment="Stretch" Content="{loc:Tr Detail.CancelDownload}"
+                Command="{Binding CancelPublishCommand}" IsVisible="{Binding IsPublishing}" />
+      </StackPanel>
+    </Border>
+  </Grid>
+
+</UserControl>

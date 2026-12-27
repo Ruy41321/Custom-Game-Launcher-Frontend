@@ -56,6 +56,12 @@ public sealed record Game
     /// <summary>A server older than this field has only games.</summary>
     public GameCategory Category { get; init; } = GameCategory.Game;
 
+    /// <summary>What kind of game it is, in the server's own words. Text for the reason Platforms is.</summary>
+    public IReadOnlyList<string> Tags { get; init; } = [];
+
+    /// <summary>The operator of the server put it in front of everybody else's.</summary>
+    public bool Featured { get; init; }
+
     /// <summary>
     /// The game's cover, or an empty string when the publisher has not uploaded one. It rides
     /// on the game itself so a grid of cards costs one request rather than one per result;

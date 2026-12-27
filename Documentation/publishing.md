@@ -373,7 +373,9 @@ pointing a publisher at somebody's other title is worse than showing nothing.
 
 `DeveloperViewModel` shows the publisher's own games **including drafts** (via
 `ICatalogApi.GetMyGamesAsync`), the versions and builds of the selected one, and the publish
-form. Three child view models hang off it, shown as tabs:
+form. The games are a list in the sidebar (`ProductCardViewModel`), and the form for a new game
+opens in place of the page. Three child view models hang off the page, shown as
+tabs:
 
 | Child | Covers |
 |---|---|
@@ -401,8 +403,22 @@ Two conveniences worth keeping:
 
 - **Platform and architecture default to the machine doing the publishing**, which is what it
   is nearly always building for — and being wrong here produces a build nobody can install.
-- **The entrypoint is guessed** when the chosen directory contains exactly one `.exe`. Typing
+- **The entrypoint is guessed** when the chosen directory contains exactly one executable, not
+  counting what engines put beside a game (`UnityCrashHandler64.exe`). Typing
   the name again is a chance to get it wrong in a way that only surfaces after the upload.
+
+### Releasing: one form, one button (D97)
+
+The form asks for the files, the version and nothing else that matters every time; name, arguments
+and architecture are under "More options". Pressing the button:
+
+1. creates the version, hidden, when it is a new one;
+2. uploads the build, going on with an unfinished one if an earlier attempt left it;
+3. publishes the version, unless the box was unticked.
+
+A failure at step 2 leaves a draft version selected in the form, and pressing again resumes. A
+number already used and a platform the version already has are said in the form before anything
+travels, because the server would refuse both.
 
 ### The version list: publish afterwards, and what is under each row (D65)
 
@@ -420,12 +436,8 @@ this one is undone by pressing the other button. Publishing is safe to repeat, b
 server keeps the original publication date.
 
 **Which builds are under it.** The server sends versions and builds as two flat lists, so
-joining them is this page's job. The summary shows each build's **name** where it has one and
-falls back to its platform and architecture where it does not — the same information the builds
-list below repeats, and the only thing that distinguishes two rows both reading
-"0.3.0 beta published". The summary is refreshed **in place** after a build is published or
-deleted, rather than the list being rebuilt, which would drop the selection the publisher is in
-the middle of using.
+joining them is this page's job. Each build is shown inside its version, with one that never
+finished marked as such, and the row's list is replaced **in place** after a change.
 
 A build is named on the publish form, and the field is cleared afterwards: the next build is a
 different one, and inheriting the last label is how two builds end up called the same thing by
@@ -456,6 +468,24 @@ somebody clicked.
 
 ---
 
+### Replacing a build
+
+A ready build has a "Replace this build" button. It sets the form to that version and platform and
+ticks "Replace the build already there". The old one stays until the new one is complete, so closing
+the launcher halfway costs nothing and the upload can be taken up again. All of it is hidden from a
+server without `builds.replace`.
+
+### Developer tokens
+
+"Developer tokens" in the sidebar creates, lists and revokes the credentials that let a script or an AI
+publish. A new one starts from "Drafts only" and the game that was open. The secret is shown once, is in
+no log, and is dropped from memory when the page is left. The page is hidden from a server that does
+not announce `developerTokens`. What uses them is [developer-tools.md](developer-tools.md).
+
+A card at the top says what `gldev` is, downloads the one for this system, and has a message to copy for
+an AI that has never heard of it. The addresses are `developerTools` in `launcher.config.json`; without
+them the card is not there.
+
 ## Errors a publisher sees
 
 A `PublishingException` is localized by its `Reason` and then followed by the specific message,
@@ -480,6 +510,7 @@ game the caller may not edit, and the client must not translate that into a perm
 
 ## Related documents
 
+- [developer-tools.md](developer-tools.md) — the same from a terminal, a script or an AI
 - [catalog-and-artwork.md](catalog-and-artwork.md) — artwork and the devlog, the other publisher surfaces
 - [downloads-and-installs.md](downloads-and-installs.md) — the same content-addressed model, in reverse
 - [authentication-and-session.md](authentication-and-session.md) — the permissions a publisher needs

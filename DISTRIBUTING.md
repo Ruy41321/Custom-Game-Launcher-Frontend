@@ -431,6 +431,7 @@ git clone https://github.com/Ruy41321/Custom-Game-Launcher-Frontend && cd Custom
   "serviceRegistry": { "url": null, "serviceKey": "game-launcher-api", "environment": "production" },
   "theme": { "variant": "dark", "accentColor": "#7C5CFF" },
   "branding": { "logoPath": "assets/logo.png", "windowIconPath": "assets/icon.ico" },
+  "legal": { "operator": "Example Studio", "contact": "privacy@example.com", "providers": "Example Hosting" },
   "localization": { "defaultLanguage": null, "supportedLanguages": ["en", "it", "fr"] },
   "updates": { "channel": "stable" },
   "defaultInstallDirectory": null
@@ -444,11 +445,9 @@ git clone https://github.com/Ruy41321/Custom-Game-Launcher-Frontend && cd Custom
 - **`serviceRegistry.url`** is where §1.8 lives, or `null` for a launcher that asks nobody. It
   is configuration rather than code precisely because the *key* is not: an attacker who
   redirects a launcher to their own registry gains nothing, since the answer will not verify.
-- **`theme.accentColor` colours the Android launcher; on the desktop it is read and applied to
-  nothing.** It has shipped since the first
-  milestone and no code consults it; the views that use an accent take the toolkit's. It is left
-  in the example because forks already have it in their files, not because setting it does
-  anything. `theme.variant` — `dark`, `light`, `system` — does work.
+- **`theme.accentColor`** is the colour of the main buttons and of what is selected, on the desktop
+  and on Android. The launcher works out by itself what can be read on it, so a light colour is
+  fine. A value that is not a colour is ignored. `theme.variant` is `dark`, `light` or `system`.
 - **`updates.channel`** is `stable` or `beta`, and it is a shipped setting rather than a user
   preference on purpose: a player who could move themselves onto a stream you never published to
   could replace their launcher with a build that does not open, and the launcher is the program
@@ -493,6 +492,12 @@ a string that starts differently, or is not 124 long, did not survive the copy.
 
 ### 3.3 Logo and icon
 
+`legal` names who answers for the launcher in its privacy policy and licence agreement, which are in
+`src/GameLauncher.Core/Legal/`. They describe the server of this project with its standard settings:
+read them, and change them if yours keeps something else or for longer. The 30 days they give for
+server logs need one setting on the host, in section 6.4 of the backend's
+`Documentation/hardening-and-deployment.md`. They are not legal advice.
+
 Drop your files where `branding` points. Anything missing simply is not shown — a path that does
 not resolve is answered with no logo rather than with a launcher that will not open, so a typo
 here costs you a picture and never the program. **The paths are case-sensitive on Linux** and are
@@ -505,6 +510,9 @@ resource**: it has to be an `.ico`, and it has to exist when the build runs. Put
 `assets/icon.ico` and the project picks it up — `<ApplicationIcon>` is conditional on that path,
 so a clone without one builds exactly as before. The same file is what `installer.iss` gives to
 `SetupIconFile` for the installer's own icon.
+
+On Linux the menu entry's icon is named in `install.sh`, which looks for `assets/logo.png`. If
+yours has another name or another capital letter, change it there too, or the entry has no icon.
 
 An `.ico` holds several sizes; generate it from a **square** source, or whatever tool you use
 will squash a wide logo to fit.
@@ -692,6 +700,12 @@ Then, in order:
 Your testers add the game from Explore and install it. An update is the same flow: new version,
 new build. They get a delta — only what changed travels.
 
+### From a script or an AI
+
+`gldev` does all of this from a terminal, and lets an AI assistant do it within the limits you choose.
+Build it with your server's address and hand it to your developers:
+[Documentation/developer-tools.md](Documentation/developer-tools.md).
+
 ### What deleting means
 
 A deletion is armed and then confirmed, and the confirmation sentence says what actually goes.
@@ -812,6 +826,30 @@ Through the tunnel to <http://localhost:9090/admin>:
 - **Download analytics** — what was fetched, from which version, full or delta.
 - **Crash reports**, if your users opted in, grouped by what is actually the same bug rather than
   by message text.
+
+### Upgrading the server
+
+The server goes first and the launchers after it: a new launcher may ask an old server for routes
+it does not have, while the server keeps answering the launchers already out there.
+
+1. **Back up, off the machine, and restore the copy somewhere empty before you trust it.** The
+   database (`pg_dump -Fc`) and `/data/blobs`, `/data/media`, `/data/launcher`. Compare the row
+   counts; every file's name contains the SHA-256 of its content.
+2. **Keep the image that is running**: `docker tag custom-game-launcher-api:latest
+   custom-game-launcher-api:rollback`. The next build takes the `latest` name away from it.
+3. **Build the new image somewhere else** on a small server. Compiling it needs more memory and
+   disk than running it does; `docker save | ssh <server> docker load` moves the result.
+4. Check out the same commit on the server, then
+   `docker compose -f docker-compose.yml up -d --no-build --no-deps api`. Migrations run at start.
+5. Look at `/health/ready`, sign in, open a game, and open a launcher you have *not* updated.
+
+**Going back** means the old image and a schema it does not know, and it refuses to start on
+migrations it has never heard of. Tag the old image `latest` again and start it with
+`RUN_MIGRATIONS=false` in front of the same command. That works while the migrations only added
+things; read them first.
+
+Over `ssh <server> bash -s < script`, give every `docker compose exec` a `</dev/null`. Otherwise it
+reads the rest of the script as its own input, and the script ends there without an error.
 
 Two safety rules the console enforces, so you cannot lock yourself out: you cannot deactivate
 your own account, and the last active holder of the user-management permission is frozen.

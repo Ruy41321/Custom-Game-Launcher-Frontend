@@ -22,6 +22,33 @@ public sealed class LibVlcVideoPlayback(ILogger<LibVlcVideoPlayback> logger) : I
     private MediaPlayer? _player;
     private bool _initialised;
     private bool _disposed;
+    private int _volume = 80;
+
+    public event EventHandler? Changed;
+
+    public bool IsPaused => _player?.State == VLCState.Paused;
+
+    public bool HasEnded => _player?.State == VLCState.Ended;
+
+    public TimeSpan Position => TimeSpan.FromMilliseconds(Math.Max(0, _player?.Time ?? 0));
+
+    public TimeSpan Duration => TimeSpan.FromMilliseconds(Math.Max(0, _player?.Length ?? 0));
+
+    public int Volume
+    {
+        get => _volume;
+        set
+        {
+            _volume = Math.Clamp(value, 0, 100);
+
+            // VLC forgets a volume set before there is any sound, so whoever listens to Changed
+            // sets it again once there is.
+            if (_player is { } player && player.Volume != _volume)
+            {
+                player.Volume = _volume;
+            }
+        }
+    }
 
     public bool IsAvailable
     {
@@ -63,11 +90,25 @@ public sealed class LibVlcVideoPlayback(ILogger<LibVlcVideoPlayback> logger) : I
         }
     }
 
+    public void SetPaused(bool paused) => _player?.SetPause(paused);
+
+    public void Seek(TimeSpan position)
+    {
+        if (_player is { IsSeekable: true } player)
+        {
+            player.Time = (long)position.TotalMilliseconds;
+        }
+    }
+
+    /// <summary>
+    /// Asked of the state and not of <c>IsPlaying</c>, which is false while a video is loading: one
+    /// stopped too early went on to play over the next page.
+    /// </summary>
     public void StopPlayback()
     {
-        if (_player is { IsPlaying: true })
+        if (_player is { State: not (VLCState.NothingSpecial or VLCState.Stopped) } player)
         {
-            _player.Stop();
+            player.Stop();
         }
     }
 
@@ -85,6 +126,12 @@ public sealed class LibVlcVideoPlayback(ILogger<LibVlcVideoPlayback> logger) : I
         _libVlc = null;
     }
 
+    /// <summary>
+    /// On a thread of VLC's own, from which VLC must not be called: whoever listens moves to
+    /// theirs before doing anything.
+    /// </summary>
+    private void OnChanged(object? sender, EventArgs args) => Changed?.Invoke(this, EventArgs.Empty);
+
     private void Initialise()
     {
         if (_initialised || _disposed)
@@ -99,6 +146,11 @@ public sealed class LibVlcVideoPlayback(ILogger<LibVlcVideoPlayback> logger) : I
             LibVLCSharp.Shared.Core.Initialize();
             _libVlc = new LibVLC();
             _player = new MediaPlayer(_libVlc);
+            _player.Playing += OnChanged;
+            _player.Paused += OnChanged;
+            _player.EndReached += OnChanged;
+            _player.TimeChanged += OnChanged;
+            _player.LengthChanged += OnChanged;
         }
         catch (Exception exception)
         {

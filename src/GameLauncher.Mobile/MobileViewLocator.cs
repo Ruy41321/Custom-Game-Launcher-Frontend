@@ -17,5 +17,6 @@ public sealed class MobileViewLocator : ViewLocator
         Map<GameDetailViewModel, GameDetail>();
         Map<SettingsViewModel, Settings>();
         Map<ChangePasswordViewModel, ChangePassword>();
+        Map<LegalViewModel, Legal>();
     }
 }

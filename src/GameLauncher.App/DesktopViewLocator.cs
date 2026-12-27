@@ -19,5 +19,6 @@ public sealed class DesktopViewLocator : ViewLocator
         Map<DeveloperViewModel, Developer>();
         Map<SettingsViewModel, Settings>();
         Map<ChangePasswordViewModel, ChangePassword>();
+        Map<LegalViewModel, Legal>();
     }
 }

@@ -4,44 +4,54 @@
              xmlns:vm="clr-namespace:GameLauncher.UI.ViewModels;assembly=GameLauncher.UI"
              xmlns:controls="clr-namespace:GameLauncher.UI.Controls;assembly=GameLauncher.UI"
              x:Class="GameLauncher.Mobile.Views.Publishers"
+             x:Name="Page"
              x:DataType="vm:PublishersViewModel">
 
   <Panel>
     <ScrollViewer controls:InfiniteScroll.Command="{Binding LoadMoreCommand}"
                   controls:InfiniteScroll.Items="{Binding Items}">
-      <StackPanel Spacing="14" Margin="16,20">
+      <StackPanel Spacing="16" Margin="20,22,20,28">
         <TextBlock Classes="page" Text="{loc:Tr Nav.Publishers}" />
 
         <TextBox Text="{Binding SearchText}" PlaceholderText="{loc:Tr Publishers.SearchPlaceholder}"
-                 TextInputOptions.ReturnKeyType="Search"
-                 AutomationProperties.Name="{loc:Tr Publishers.SearchPlaceholder}">
+                 TextInputOptions.ReturnKeyType="Search" AutomationProperties.Name="{loc:Tr Publishers.SearchPlaceholder}">
           <TextBox.KeyBindings>
             <KeyBinding Gesture="Enter" Command="{Binding SearchCommand}" />
           </TextBox.KeyBindings>
+          <TextBox.InnerLeftContent>
+            <controls:Icon Kind="Search" Size="18" Margin="14,0,0,0" Foreground="{DynamicResource MutedBrush}" />
+          </TextBox.InnerLeftContent>
         </TextBox>
 
         <TextBlock Classes="error" Text="{Binding ErrorMessage}" IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
         <TextBlock Classes="note" Text="{loc:Tr Publishers.Empty}" IsVisible="{Binding IsEmpty}" />
 
-        <ItemsControl ItemsSource="{Binding Items}" Margin="0,6,0,0">
+        <ItemsControl ItemsSource="{Binding Items}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Spacing="12" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="vm:PublisherCardViewModel">
-              <Button Classes="bare" Margin="0,0,0,22" AutomationProperties.Name="{Binding DisplayName}"
-                      Command="{Binding $parent[ItemsControl].((vm:PublishersViewModel)DataContext).OpenPublisherCommand}" CommandParameter="{Binding}">
-                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
-                  <Border Classes="frame" Width="64" Height="64" CornerRadius="32" VerticalAlignment="Center">
+              <Button Classes="bare" AutomationProperties.Name="{Binding DisplayName}"
+                      Command="{Binding #Page.((vm:PublishersViewModel)DataContext).OpenPublisherCommand}" CommandParameter="{Binding}">
+                <Border Classes="card">
+                  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                  <Border Classes="avatar" Width="60" Height="60" CornerRadius="30" VerticalAlignment="Center">
                     <Panel>
-                      <TextBlock Classes="letter" Text="{Binding Initial}" IsVisible="{Binding !HasAvatar}" />
+                      <TextBlock Text="{Binding Initial}" FontSize="24" IsVisible="{Binding !HasAvatar}" />
                       <Image Source="{Binding Avatar}" Stretch="UniformToFill" IsVisible="{Binding HasAvatar}" />
                     </Panel>
                   </Border>
-                  <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                    <TextBlock Classes="name" Text="{Binding DisplayName}" />
-                    <TextBlock Text="{Binding Bio}" FontSize="14" Opacity="0.85" TextWrapping="Wrap" MaxLines="2"
-                               TextTrimming="CharacterEllipsis" IsVisible="{Binding Bio, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                    <TextBlock Classes="note" Text="{Binding Products}" />
-                  </StackPanel>
-                </Grid>
+                    <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
+                      <TextBlock Classes="name" Text="{Binding DisplayName}" />
+                      <TextBlock Classes="note" Text="{Binding Products}" />
+                      <TextBlock Classes="soft" Text="{Binding Bio}" FontSize="14" TextWrapping="Wrap" MaxLines="2"
+                                 TextTrimming="CharacterEllipsis" IsVisible="{Binding Bio, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
+                  </Grid>
+                </Border>
               </Button>
             </DataTemplate>
           </ItemsControl.ItemTemplate>

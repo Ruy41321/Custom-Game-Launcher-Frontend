@@ -134,6 +134,7 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
     private readonly IFolderPicker _folders;
     private readonly IUserSettingsStore _settings;
     private readonly IInstallConsent _permission;
+    private readonly ICurationApi _curation;
     private readonly TransferRateEstimator _rate;
 
     private CancellationTokenSource? _installCancellation;
@@ -175,6 +176,14 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
     /// <summary>Which screenshot is shown large. The first one, until somebody picks another.</summary>
     [ObservableProperty]
     private MediaCardViewModel? _selectedScreenshot;
+
+    /// <summary>The selected screenshot is over the whole page.</summary>
+    [ObservableProperty]
+    private bool _isViewingScreenshot;
+
+    /// <summary>Which of the page's tabs is open. Every game opens on the first.</summary>
+    [ObservableProperty]
+    private int _selectedTab;
 
     /// <summary>The video being played, or the last one that was. Null until somebody presses play.</summary>
     [ObservableProperty]
@@ -237,8 +246,19 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
         IFolderPicker folders,
         IUserSettingsStore settings,
         IInstallConsent permission,
+        ICurationApi curation,
         TimeProvider time)
     {
+        _curation = curation;
+        VideoControls = new VideoControlsViewModel(playback);
+        VideoControls.Ended += (_, _) => StopVideo();
+        VideoControls.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(VideoControlsViewModel.IsPaused))
+            {
+                OnPropertyChanged(nameof(IsVideoRunning));
+            }
+        };
         _images = images;
         _playback = playback;
         _files = files;
@@ -256,6 +276,8 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
         _games = games;
         _rate = new TransferRateEstimator(time);
 
+        _localization.LanguageChanged += (_, _) => OnPropertyChanged(nameof(TagNames));
+
         // The process exits on a thread that is not the UI's, and the page only has to know
         // that its own game stopped.
         _games.GameExited += (_, args) => OnUiThread(() =>
@@ -269,12 +291,53 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
 
     public event EventHandler? BackRequested;
 
+    /// <summary>The operator featured this game or took it down.</summary>
+    public event EventHandler? FeaturedChanged;
+
     /// <summary>Raised when somebody asks who published this.</summary>
     public event EventHandler<string>? PublisherSelected;
 
     /// <summary>Set by the shell: whether this server has publisher pages at all.</summary>
     [ObservableProperty]
     private bool _canOpenPublisher;
+
+    /// <summary>Set by the shell: whether this server has featured games.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanFeature))]
+    [NotifyPropertyChangedFor(nameof(CanUnfeature))]
+    private bool _serverFeaturesGames;
+
+    /// <summary>
+    /// The operator's alone, and only for a game everybody can see. Whoever published it has no
+    /// say: the server refuses them too.
+    /// </summary>
+    public bool CanFeature => MayFeature
+        && Detail?.Game is { Featured: false, Visibility: GameVisibility.Public };
+
+    public bool CanUnfeature => MayFeature && Detail?.Game.Featured == true;
+
+    private bool MayFeature =>
+        ServerFeaturesGames && _authentication.HasPermission(Permissions.AdminGamesManage);
+
+    /// <summary>What kind of game it is, in words.</summary>
+    public IReadOnlyList<string> TagNames =>
+        [.. (Detail?.Game.Tags ?? []).Select(tag => TagPickerViewModel.NameOf(_localization, tag))];
+
+    public bool HasTags => Detail?.Game.Tags.Count > 0;
+
+    /// <summary>The video in the frame, playing or not.</summary>
+    [ObservableProperty]
+    private MediaCardViewModel? _selectedVideo;
+
+    public bool HasManyVideos => Videos.Count > 1;
+
+    /// <summary>The button over the still frame.</summary>
+    public bool ShowStartVideo => !IsPlayingVideo && CanPlayVideo;
+
+    /// <summary>Playing and not paused, which is when the bar offers a pause.</summary>
+    public bool IsVideoRunning => IsPlayingVideo && !VideoControls.IsPaused;
+
+    public VideoControlsViewModel VideoControls { get; }
 
     public ObservableCollection<VersionCardViewModel> Versions { get; } = [];
 
@@ -293,14 +356,32 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
 
     public bool HasScreenshots => Screenshots.Count > 0;
 
+    public bool HasManyScreenshots => Screenshots.Count > 1;
+
+    /// <summary>The version here, or the newest one published while nothing is installed.</summary>
+    public string CurrentVersion => Installed?.VersionSemver
+        ?? Detail?.Versions.FirstOrDefault(version => version.Published)?.Semver
+        ?? string.Empty;
+
+    public bool HasCurrentVersion => CurrentVersion.Length > 0;
+
+    public string SizeOnDisk => Installed is { SizeBytes: > 0 } install
+        ? ByteSize.Format(install.SizeBytes, CultureInfo.CurrentCulture)
+        : string.Empty;
+
+    public bool HasSizeOnDisk => SizeOnDisk.Length > 0;
+
+    public bool ShowDownloadSize => Installed is null && HasInstallableBuild;
+
     public bool HasVideos => Videos.Count > 0;
 
     /// <summary>
     /// Whether this machine can play anything. False is ordinary rather than broken — there is
     /// no libvlc package for Linux, so a machine without VLC installed lands here — and the
-    /// page says so instead of offering a button that does nothing.
+    /// page says so instead of offering a button that does nothing. Not asked where there is no
+    /// video, because asking loads the library.
     /// </summary>
-    public bool CanPlayVideo => _playback.IsAvailable;
+    public bool CanPlayVideo => HasVideos && _playback.IsAvailable;
 
     /// <summary>
     /// What a <c>VideoView</c> binds to, and <b>null until something is playing</b> — which is
@@ -511,6 +592,8 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
         NeedsInstallPermission = false;
         Hero = null;
         SelectedScreenshot = null;
+        IsViewingScreenshot = false;
+        SelectedTab = 0;
         // Loading another game stops the previous one's trailer. Nothing else would: the page
         // object outlives the game it is showing.
         StopVideo();
@@ -520,6 +603,7 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
         Versions.Clear();
         Screenshots.Clear();
         Videos.Clear();
+        SelectedVideo = null;
         Devlog.Clear();
         RaiseDerived();
 
@@ -603,6 +687,8 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
             Videos.Add(new MediaCardViewModel(video));
         }
 
+        SelectedVideo = Videos.FirstOrDefault();
+
         SelectedScreenshot = Screenshots.FirstOrDefault();
         RaiseDerived();
 
@@ -675,6 +761,51 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
     }
 
     /// <summary>
+    /// One screenshot over the page. A trailer stops first: its surface is the system's own and
+    /// would be drawn on top of the picture.
+    /// </summary>
+    [RelayCommand]
+    private void OpenScreenshot(MediaCardViewModel? screenshot)
+    {
+        if (screenshot is null)
+        {
+            return;
+        }
+
+        StopVideo();
+        SelectedScreenshot = screenshot;
+        IsViewingScreenshot = true;
+    }
+
+    [RelayCommand]
+    private void CloseScreenshot() => IsViewingScreenshot = false;
+
+    [RelayCommand]
+    private void NextScreenshot() => StepScreenshot(1);
+
+    [RelayCommand]
+    private void PreviousScreenshot() => StepScreenshot(-1);
+
+    /// <summary>Round and round: after the last comes the first.</summary>
+    private void StepScreenshot(int step)
+    {
+        if (SelectedScreenshot is { } shown && Screenshots.Count > 0)
+        {
+            int at = Screenshots.IndexOf(shown) + step + Screenshots.Count;
+            SelectedScreenshot = Screenshots[at % Screenshots.Count];
+        }
+    }
+
+    /// <summary>Another tab takes the trailer off the screen, and the sound goes with it.</summary>
+    partial void OnSelectedTabChanged(int value)
+    {
+        if (IsPlayingVideo)
+        {
+            StopVideo();
+        }
+    }
+
+    /// <summary>
     /// Starts a trailer. Everything about this is a state machine except the picture itself,
     /// which is the one thing no test here can see — so what is pinned by tests is: nothing
     /// plays on a machine that cannot play, a refusal says so instead of failing silently, and
@@ -705,8 +836,63 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
             return;
         }
 
+        SelectedVideo = video;
         PlayingVideo = video;
+        VideoControls.Reset(isActive: true);
         RaiseVideoDerived();
+    }
+
+    /// <summary>The one button of the bar: it starts, pauses and goes on.</summary>
+    [RelayCommand]
+    private void ToggleVideo()
+    {
+        if (IsPlayingVideo)
+        {
+            VideoControls.TogglePause();
+        }
+        else
+        {
+            PlayVideo(SelectedVideo);
+        }
+    }
+
+    [RelayCommand]
+    private Task FeatureAsync(CancellationToken cancellationToken) =>
+        SetFeaturedAsync(true, cancellationToken);
+
+    [RelayCommand]
+    private Task UnfeatureAsync(CancellationToken cancellationToken) =>
+        SetFeaturedAsync(false, cancellationToken);
+
+    private async Task SetFeaturedAsync(bool featured, CancellationToken cancellationToken)
+    {
+        if (Detail is not { } detail)
+        {
+            return;
+        }
+
+        ErrorMessage = null;
+        StatusMessage = null;
+        try
+        {
+            await _curation
+                .SetFeaturedAsync(detail.Game.Id, featured, cancellationToken)
+                .ConfigureAwait(true);
+        }
+        catch (ApiException exception)
+        {
+            ErrorMessage = _errors.Describe(exception);
+            return;
+        }
+
+        FeaturedChanged?.Invoke(this, EventArgs.Empty);
+
+        // Another game may have been opened meanwhile.
+        if (Detail?.Game.Id == detail.Game.Id)
+        {
+            Detail = Detail with { Game = Detail.Game with { Featured = featured } };
+            StatusMessage = _localization.Translate(featured ? "Detail.Featured" : "Detail.Unfeatured");
+        }
     }
 
     /// <summary>
@@ -719,6 +905,7 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
     {
         _playback.StopPlayback();
         PlayingVideo = null;
+        VideoControls.Reset(isActive: false);
         RaiseVideoDerived();
     }
 
@@ -738,6 +925,7 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
         // Leaving the page stops the sound. A trailer still playing over the library is the
         // failure this line exists to prevent, and nothing else takes this page down.
         StopVideo();
+        IsViewingScreenshot = false;
         BackRequested?.Invoke(this, EventArgs.Empty);
     }
 
@@ -866,7 +1054,7 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
                     Build = build,
                     InstallRoot = root,
                 },
-                new Progress<DownloadProgress>(report => ReportInstall(gameId, report)),
+                new PacedProgress<DownloadProgress>(report => ReportInstall(gameId, report)),
                 cancellation.Token).ConfigureAwait(true);
 
             if (Detail?.Game.Id == gameId)
@@ -1154,11 +1342,20 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
     /// Every progress report funnels through the property, so the rate is fed from one place
     /// whether the report came from an install or from a test setting the state directly.
     /// </summary>
-    partial void OnProgressChanged(DownloadProgress? value)
+    partial void OnProgressChanged(DownloadProgress? oldValue, DownloadProgress? newValue)
     {
-        if (value is { Phase: InstallPhase.Downloading })
+        if (newValue is { Phase: InstallPhase.Downloading })
         {
-            _rate.Observe(value.TransferredBytes);
+            _rate.Observe(newValue.TransferredBytes);
+        }
+
+        // More bytes of the same step move the bar and its caption. Raising the rest would
+        // rebuild half the page several times a second.
+        if (oldValue is not null && oldValue.Phase == newValue?.Phase)
+        {
+            OnPropertyChanged(nameof(ProgressFraction));
+            OnPropertyChanged(nameof(ProgressDetail));
+            return;
         }
 
         RaiseDerived();
@@ -1167,9 +1364,11 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
     private void RaiseVideoDerived()
     {
         OnPropertyChanged(nameof(IsPlayingVideo));
+        OnPropertyChanged(nameof(IsVideoRunning));
         OnPropertyChanged(nameof(VideoPlayer));
         OnPropertyChanged(nameof(CanPlayVideo));
         OnPropertyChanged(nameof(ShowVideoUnavailable));
+        OnPropertyChanged(nameof(ShowStartVideo));
     }
 
     private void RaiseDevlogDerived()
@@ -1215,6 +1414,7 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
         Versions.Clear();
         Screenshots.Clear();
         Videos.Clear();
+        SelectedVideo = null;
         Devlog.Clear();
 
         RaiseDerived();
@@ -1226,7 +1426,19 @@ public sealed partial class GameDetailViewModel : ViewModelBase, IAccountScopedP
     {
         OnPropertyChanged(nameof(HasHero));
         OnPropertyChanged(nameof(HasScreenshots));
+        OnPropertyChanged(nameof(HasManyScreenshots));
+        OnPropertyChanged(nameof(CurrentVersion));
+        OnPropertyChanged(nameof(HasCurrentVersion));
+        OnPropertyChanged(nameof(SizeOnDisk));
+        OnPropertyChanged(nameof(HasSizeOnDisk));
+        OnPropertyChanged(nameof(ShowDownloadSize));
         OnPropertyChanged(nameof(HasVideos));
+        OnPropertyChanged(nameof(HasManyVideos));
+        OnPropertyChanged(nameof(ShowStartVideo));
+        OnPropertyChanged(nameof(CanFeature));
+        OnPropertyChanged(nameof(CanUnfeature));
+        OnPropertyChanged(nameof(TagNames));
+        OnPropertyChanged(nameof(HasTags));
         OnPropertyChanged(nameof(CanPlayVideo));
         OnPropertyChanged(nameof(ShowVideoUnavailable));
         OnPropertyChanged(nameof(Title));

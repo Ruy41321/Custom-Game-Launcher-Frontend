@@ -1,138 +1,113 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-  <Styles.Resources>
-    <!-- What reads on the accent. The application replaces both with the configured colour. -->
-    <SolidColorBrush x:Key="OnAccentBrush" Color="White" />
-    <SolidColorBrush x:Key="AccentFillBrush" Color="{DynamicResource SystemAccentColor}" />
-  </Styles.Resources>
-
   <!-- 48 is the smallest target Android's guidelines call comfortable for a thumb. -->
-  <Style Selector="Button">
+  <Style Selector="Button, ToggleButton">
     <Setter Property="MinHeight" Value="48" />
     <Setter Property="Padding" Value="18,8" />
     <Setter Property="FontSize" Value="15" />
-    <Setter Property="CornerRadius" Value="6" />
-    <Setter Property="HorizontalContentAlignment" Value="Center" />
-    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="CornerRadius" Value="8" />
   </Style>
   <Style Selector="Button.wide">
     <Setter Property="HorizontalAlignment" Value="Stretch" />
   </Style>
-  <Style Selector="Button.accent">
-    <Setter Property="FontWeight" Value="SemiBold" />
+  <Style Selector="Button.large">
+    <Setter Property="MinHeight" Value="52" />
+    <Setter Property="FontSize" Value="16" />
   </Style>
-  <Style Selector="Button.accent /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource AccentFillBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
+  <Style Selector="Button.icon">
+    <Setter Property="Width" Value="48" />
+    <Setter Property="Height" Value="48" />
+    <Setter Property="Padding" Value="0" />
   </Style>
-  <Style Selector="Button.accent:disabled">
-    <Setter Property="Opacity" Value="0.45" />
+  <Style Selector="Button.icon.tall">
+    <Setter Property="Width" Value="52" />
+    <Setter Property="Height" Value="52" />
   </Style>
   <Style Selector="Button.link">
     <Setter Property="Padding" Value="4,8" />
-    <Setter Property="Opacity" Value="0.85" />
-    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="MinHeight" Value="44" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
   </Style>
   <Style Selector="Button.bare">
     <Setter Property="MinHeight" Value="0" />
     <Setter Property="Padding" Value="0" />
-    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
   </Style>
 
-  <!-- Something that cannot be opened is still there to be read. -->
-  <Style Selector="Button.bare:disabled /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
-  </Style>
-
-  <!-- A filter that is on is filled, not only coloured. -->
-  <Style Selector="ToggleButton.chip">
-    <Setter Property="MinHeight" Value="44" />
-    <Setter Property="Padding" Value="16,6" />
-    <Setter Property="CornerRadius" Value="22" />
-    <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="FontSize" Value="14" />
-    <Setter Property="VerticalContentAlignment" Value="Center" />
-  </Style>
-  <Style Selector="ToggleButton.chip /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="Transparent" />
-    <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
-  </Style>
-  <Style Selector="ToggleButton.chip:checked /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource AccentFillBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource AccentFillBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
-  </Style>
-
-  <!-- The bar at the bottom. -->
-  <Style Selector="Button.nav">
-    <Setter Property="Background" Value="Transparent" />
-    <Setter Property="BorderThickness" Value="0" />
-    <Setter Property="HorizontalAlignment" Value="Stretch" />
-    <Setter Property="MinHeight" Value="56" />
-    <Setter Property="Padding" Value="2,6" />
-    <Setter Property="FontSize" Value="12" />
-    <Setter Property="Opacity" Value="0.7" />
-  </Style>
-  <Style Selector="Button.nav /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="Transparent" />
-  </Style>
-  <Style Selector="Button.nav.current">
-    <Setter Property="Opacity" Value="1" />
-    <Setter Property="FontWeight" Value="SemiBold" />
-    <Setter Property="Foreground" Value="{DynamicResource AccentFillBrush}" />
-  </Style>
-  <Style Selector="Button.nav.current /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Foreground" Value="{DynamicResource AccentFillBrush}" />
-  </Style>
-  <Style Selector="Button.nav Path">
-    <Setter Property="Stroke" Value="{Binding $parent[Button].Foreground}" />
-    <Setter Property="StrokeThickness" Value="2" />
-    <Setter Property="StrokeLineCap" Value="Round" />
-    <Setter Property="StrokeJoin" Value="Round" />
-    <Setter Property="Width" Value="24" />
-    <Setter Property="Height" Value="24" />
-    <Setter Property="HorizontalAlignment" Value="Center" />
-  </Style>
-
-  <!-- Over a picture, so it carries its own background. -->
-  <Style Selector="Button.back">
+  <!-- Alone at the top of a page, often over a picture, so it carries its own background. -->
+  <Style Selector="Button.round, ToggleButton.round">
     <Setter Property="Width" Value="48" />
     <Setter Property="Height" Value="48" />
     <Setter Property="Padding" Value="0" />
     <Setter Property="CornerRadius" Value="24" />
-    <Setter Property="HorizontalAlignment" Value="Left" />
-    <Setter Property="VerticalAlignment" Value="Top" />
   </Style>
-  <Style Selector="Button.back /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundAltHighBrush}" />
+  <Style Selector="Button.round /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.round /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
   </Style>
-  <Style Selector="Button.back Path">
-    <Setter Property="Data" Value="M15,5 L8,12 L15,19" />
-    <Setter Property="Stroke" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
-    <Setter Property="StrokeThickness" Value="2" />
-    <Setter Property="StrokeLineCap" Value="Round" />
-    <Setter Property="StrokeJoin" Value="Round" />
-    <Setter Property="Width" Value="24" />
-    <Setter Property="Height" Value="24" />
+  <Style Selector="ToggleButton.round:checked /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+  </Style>
+  <Style Selector="Button.round.quiet /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+
+  <!-- A filter that is on is filled, not only coloured. -->
+  <Style Selector="ToggleButton.chip, Button.chip">
+    <Setter Property="MinHeight" Value="44" />
+    <Setter Property="Padding" Value="16,6" />
+    <Setter Property="FontSize" Value="14" />
+  </Style>
+  <Style Selector="ToggleButton.chip /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+  </Style>
+  <Style Selector="ToggleButton.chip:checked /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource InverseBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource OnInverseBrush}" />
+  </Style>
+
+  <!-- Three words fit beside each other in every language the launcher speaks. -->
+  <Style Selector="TabControl.page > TabItem">
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="Margin" Value="0,0,20,0" />
+  </Style>
+
+  <!-- The bar at the bottom. -->
+  <Style Selector="Button.nav">
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="MinHeight" Value="68" />
+    <Setter Property="Padding" Value="2,8" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="CornerRadius" Value="0" />
+  </Style>
+  <Style Selector="Button.nav /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+  </Style>
+  <Style Selector="Button.nav.current /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
   </Style>
 
   <!-- 16 is the size below which a phone's text box is hard to edit. -->
   <Style Selector="TextBox">
-    <Setter Property="MinHeight" Value="48" />
+    <Setter Property="MinHeight" Value="50" />
     <Setter Property="FontSize" Value="16" />
     <Setter Property="Padding" Value="14,12" />
-    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="CornerRadius" Value="8" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
   </Style>
   <Style Selector="ComboBox">
-    <Setter Property="MinHeight" Value="48" />
+    <Setter Property="MinHeight" Value="50" />
     <Setter Property="FontSize" Value="16" />
-    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="CornerRadius" Value="8" />
     <Setter Property="HorizontalAlignment" Value="Stretch" />
   </Style>
-  <Style Selector="ComboBoxItem">
+  <Style Selector="ComboBoxItem, ListBox.menu ListBoxItem, MenuItem">
     <Setter Property="MinHeight" Value="48" />
+  </Style>
+  <Style Selector="ListBox.menu">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
   </Style>
   <!-- Top, because that is where the theme draws the box. -->
   <Style Selector="CheckBox">
@@ -143,36 +118,39 @@
   </Style>
 
   <Style Selector="TextBlock.page">
+    <Setter Property="FontFamily" Value="{DynamicResource DisplayFontFamily}" />
     <Setter Property="FontSize" Value="30" />
-    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="LetterSpacing" Value="-0.4" />
     <Setter Property="TextWrapping" Value="Wrap" />
   </Style>
   <Style Selector="TextBlock.section">
-    <Setter Property="FontSize" Value="17" />
-    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="FontFamily" Value="{DynamicResource DisplayFontFamily}" />
+    <Setter Property="FontSize" Value="19" />
+    <Setter Property="FontWeight" Value="Bold" />
+  </Style>
+  <Style Selector="TextBlock.label">
+    <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="Margin" Value="0,0,0,8" />
   </Style>
   <Style Selector="TextBlock.note">
     <Setter Property="FontSize" Value="13" />
-    <Setter Property="Opacity" Value="0.72" />
+    <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
     <Setter Property="TextWrapping" Value="Wrap" />
   </Style>
-  <Style Selector="TextBlock.name">
-    <Setter Property="FontSize" Value="16" />
-    <Setter Property="FontWeight" Value="SemiBold" />
+  <Style Selector="TextBlock.note.one">
+    <Setter Property="MaxLines" Value="1" />
+    <Setter Property="TextWrapping" Value="NoWrap" />
     <Setter Property="TextTrimming" Value="CharacterEllipsis" />
   </Style>
-
-  <!-- What a picture sits in while it is not there yet. -->
-  <Style Selector="Border.frame">
-    <Setter Property="Background" Value="{DynamicResource SystemChromeMediumColor}" />
-    <Setter Property="CornerRadius" Value="6" />
-    <Setter Property="ClipToBounds" Value="True" />
+  <Style Selector="TextBlock.note.pending">
+    <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
   </Style>
-  <Style Selector="Border.frame TextBlock.letter">
-    <Setter Property="FontSize" Value="30" />
-    <Setter Property="Opacity" Value="0.35" />
-    <Setter Property="HorizontalAlignment" Value="Center" />
-    <Setter Property="VerticalAlignment" Value="Center" />
+  <Style Selector="TextBlock.name">
+    <Setter Property="FontSize" Value="15" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
   </Style>
 
 </Styles>

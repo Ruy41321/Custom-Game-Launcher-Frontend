@@ -40,5 +40,14 @@ public abstract partial class GameCoverCardViewModel(Game game) : ViewModelBase
         IImageProvider images, CancellationToken cancellationToken = default) =>
         Cover = await images.GetAsync(Game.CoverUrl, cancellationToken).ConfigureAwait(true);
 
-    partial void OnCoverChanged(Bitmap? value) => OnPropertyChanged(nameof(HasCover));
+    /// <summary>For a card that shows the cover in a second place.</summary>
+    protected virtual void OnCoverLoaded()
+    {
+    }
+
+    partial void OnCoverChanged(Bitmap? value)
+    {
+        OnPropertyChanged(nameof(HasCover));
+        OnCoverLoaded();
+    }
 }

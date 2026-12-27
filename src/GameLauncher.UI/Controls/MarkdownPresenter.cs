@@ -72,13 +72,14 @@ public sealed class MarkdownPresenter : StackPanel
     /// A bullet and its text in two columns, so a wrapped item lines up under itself rather
     /// than under the dot.
     /// </summary>
-    private static StackPanel Bullet(MarkdownBlock block)
+    private static Grid Bullet(MarkdownBlock block)
     {
         TextBlock text = Body(block);
+        Grid.SetColumn(text, 1);
 
-        StackPanel row = new()
+        Grid row = new()
         {
-            Orientation = Orientation.Horizontal,
+            ColumnDefinitions = new ColumnDefinitions("Auto,*"),
             Margin = new Thickness(6, 0, 0, 0),
         };
 

@@ -70,6 +70,26 @@ public sealed class CapabilitiesApiClientTests
         Assert.Equal(expected, capabilities.Publishers.Supported);
     }
 
+    [Theory]
+    [InlineData("""{"apiVersion":"v1"}""", 0, 0, false)]
+    [InlineData(
+        """{"catalog":{"tags":["action","puzzle"],"maxTagsPerGame":10,"featured":true}}""",
+        2, 10, true)]
+    public async Task KindsAndFeaturedGamesExistOnlyWhereNamed(
+        string document, int tags, int maximum, bool featured)
+    {
+        var handler = StubHttpMessageHandler.RespondingWith(HttpStatusCode.OK, document);
+        var client = new CapabilitiesApiClient(
+            new HttpClient(handler) { BaseAddress = BaseAddress });
+
+        CatalogCapabilities catalog = (await client.GetAsync(
+            TestContext.Current.CancellationToken)).Catalog;
+
+        Assert.Equal(tags, catalog.Tags.Count);
+        Assert.Equal(maximum, catalog.MaxTagsPerGame);
+        Assert.Equal(featured, catalog.Featured);
+    }
+
     // The one capability whose fallback is *true*: a server too old to carry the key does send
     // mail, and reading its silence as "no mail" would hide the way back into an account on
     // every deployment that predates the field.

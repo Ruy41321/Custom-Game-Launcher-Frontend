@@ -1,0 +1,99 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:loc="clr-namespace:GameLauncher.UI.Localization;assembly=GameLauncher.UI"
+             xmlns:controls="clr-namespace:GameLauncher.UI.Controls;assembly=GameLauncher.UI"
+             xmlns:vm="clr-namespace:GameLauncher.App.ViewModels"
+             xmlns:shared="clr-namespace:GameLauncher.UI.ViewModels;assembly=GameLauncher.UI"
+             xmlns:models="clr-namespace:GameLauncher.Core.Models;assembly=GameLauncher.Core"
+             mc:Ignorable="d"
+             x:Class="GameLauncher.App.Views.ProductDevlog"
+             x:Name="Page"
+             x:DataType="vm:GameDevlogViewModel">
+
+  <Grid ColumnDefinitions="*,372" ColumnSpacing="28" Margin="0,22,0,0">
+    <StackPanel Spacing="14">
+      <!-- A deletion says what disappears before it happens, and nothing is sent until the second
+           button is pressed. -->
+      <Border Classes="card" IsVisible="{Binding PendingDeletion, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <StackPanel Spacing="14">
+          <TextBlock Text="{Binding PendingDeletion.Prompt}" TextWrapping="Wrap" />
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <Button Classes="strong" Height="40" Content="{loc:Tr Publish.KeepIt}"
+                    Command="{Binding CancelDeletionCommand}" />
+            <Button Classes="danger" Height="40" Content="{loc:Tr Publish.ConfirmDelete}"
+                    Command="{Binding ConfirmDeletionCommand}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+      <TextBlock Classes="muted" Text="{loc:Tr Publish.NoEntries}" IsVisible="{Binding !Entries.Count}" />
+      <ItemsControl ItemsSource="{Binding Entries}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="models:PatchNote">
+            <Border Classes="card" Margin="0,0,0,12">
+              <StackPanel Spacing="12">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <TextBlock Text="{Binding Title}" FontSize="17" FontWeight="SemiBold" />
+                  <Border Classes="badge" IsVisible="{Binding !Published}">
+                    <TextBlock Text="{loc:Tr Publish.Draft}" />
+                  </Border>
+                </StackPanel>
+                <TextBlock Classes="soft" Text="{Binding BodyMarkdown}" MaxLines="3"
+                           TextTrimming="CharacterEllipsis" TextWrapping="Wrap" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Button Height="36" Content="{loc:Tr Publish.EditEntry}" CommandParameter="{Binding}"
+                          Command="{Binding #Page.((vm:GameDevlogViewModel)DataContext).EditCommand}" />
+                  <Button Classes="strong" Height="36" Content="{loc:Tr Publish.PublishEntry}"
+                          IsVisible="{Binding !Published}" CommandParameter="{Binding}"
+                          Command="{Binding #Page.((vm:GameDevlogViewModel)DataContext).TogglePublishedCommand}" />
+                  <Button Height="36" Content="{loc:Tr Publish.WithdrawEntry}" IsVisible="{Binding Published}"
+                          CommandParameter="{Binding}" Command="{Binding #Page.((vm:GameDevlogViewModel)DataContext).TogglePublishedCommand}" />
+                  <Button Classes="quiet icon" Width="36" Height="36" ToolTip.Tip="{loc:Tr Publish.Delete}"
+                          AutomationProperties.Name="{loc:Tr Publish.Delete}" CommandParameter="{Binding}"
+                          Command="{Binding #Page.((vm:GameDevlogViewModel)DataContext).AskToDeleteCommand}">
+                    <controls:Icon Kind="Trash" Size="18" />
+                  </Button>
+                </StackPanel>
+              </StackPanel>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <Button Height="40" Content="{loc:Tr Publish.ShowOlder}" HorizontalAlignment="Center"
+              Command="{Binding LoadMoreCommand}" IsVisible="{Binding HasMore}" />
+    </StackPanel>
+
+    <Border Grid.Column="1" Classes="card" Padding="22" VerticalAlignment="Top">
+      <StackPanel Spacing="14">
+        <TextBlock Classes="section" FontSize="19" Text="{loc:Tr Publish.NewEntry}" IsVisible="{Binding !IsEditing}" />
+        <TextBlock Classes="section" FontSize="19" Text="{loc:Tr Publish.EditEntry}" IsVisible="{Binding IsEditing}" />
+        <TextBox PlaceholderText="{loc:Tr Publish.EntryTitle}" Text="{Binding EntryTitle}" />
+        <TextBox PlaceholderText="{loc:Tr Publish.EntryBody}" Text="{Binding EntryBody}" AcceptsReturn="True"
+                 Height="220" TextWrapping="Wrap" />
+        <StackPanel>
+          <TextBlock Classes="label" Text="{loc:Tr Publish.LinkedVersion}" />
+          <ComboBox ItemsSource="{Binding Versions}" SelectedItem="{Binding EntryVersion}"
+                    PlaceholderText="{loc:Tr Publish.NoVersion}">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="models:GameVersion">
+                <TextBlock Text="{Binding Semver}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+        </StackPanel>
+        <CheckBox Content="{loc:Tr Publish.PublishEntry}" IsChecked="{Binding PublishImmediately}" />
+        <TextBlock Classes="muted" Text="{loc:Tr Publish.RepublishKeepsTheDate}" FontSize="12" TextWrapping="Wrap" />
+        <TextBlock Classes="error" Text="{Binding ErrorMessage}"
+                   IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <TextBlock Classes="soft" Text="{Binding StatusMessage}" TextWrapping="Wrap"
+                   IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <Button Classes="accent" Height="46" HorizontalAlignment="Stretch" Content="{loc:Tr Publish.SaveEntry}"
+                Command="{Binding SaveCommand}" IsEnabled="{Binding CanSave}" />
+        <Button Height="40" HorizontalAlignment="Stretch" Content="{loc:Tr Publish.NewEntry}"
+                Command="{Binding NewEntryCommand}" IsVisible="{Binding IsEditing}" />
+      </StackPanel>
+    </Border>
+  </Grid>
+
+</UserControl>

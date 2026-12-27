@@ -220,8 +220,10 @@ null too**, so a cover the server does not have is not re-asked every time a gri
 it.
 
 A missing cover is not something the user can act on, and an error banner over a page that
-installs and plays perfectly well would train people to ignore banners. The card keeps its
-frame and shows the title's first letter, so **the grid does not reflow while covers arrive**.
+installs and plays perfectly well would train people to ignore banners. The card keeps
+its frame, so **the grid does not reflow while covers arrive**, and `GameArt` draws a backdrop of
+its own in it: hills and rings whose colours and shape come from the title, so the same game always
+has the same one and two games in a row do not look alike (D90).
 
 ### Decoding sits in the App layer (D37)
 
@@ -266,7 +268,9 @@ each is a decision rather than a detail.
 `MediaCardViewModel.IsVideo` is the switch, and `LoadAsync` returns early for one — in that one
 place rather than at every call site. The server stores the container and nothing else, so there
 is no thumbnail to fetch; asking `IImageProvider` for one would spend a download to be told no.
-A video card shows a frame and its description until somebody presses play.
+The frame is on the page from the start, with the game's banner and a button in the middle. The
+bar under it pauses, moves ten seconds or anywhere, and sets the volume (D93). Leaving the page
+stops the video.
 
 `GameDetail.Videos` is its own list beside `Screenshots`, sorted the same way (`SortOrder`, then
 `CreatedAt` as the tie-break) and for the same reason. `GameDetail.Artwork(kind)` answers `null`
@@ -321,6 +325,15 @@ account all silence it. The picture is checked by hand.
 
 ---
 
+## Kinds of game and featured games (D94, D95)
+
+The server lists the kinds in `/capabilities` and the client names them: `Tag.<key>` in the three
+`.resx` files. Explore sends the chosen ones as `tags`, and the server answers with games that have
+all of them. The library filters what it already has.
+
+Featured games are asked for with `featured=true` and shown first in Explore. An account with
+`admin.games.manage` finds the button on the page of any public game.
+
 ## The devlog (D38)
 
 `ICatalogApi.GetPatchNotesAsync` — its own paged route, newest first, default page size 10.
@@ -369,18 +382,14 @@ Two rules from this document apply there in reverse:
 
 Stated explicitly:
 
-- **No full-screen screenshot viewer.** The gallery is a hero image plus a thumbnail strip.
-- **No virtualisation.** Explore appends cards to a `WrapPanel` inside a `ScrollViewer`, so
+- **No virtualisation.** Explore appends cards to a `CardGrid` inside a `ScrollViewer`, so
   scrolling through a very large catalog keeps every card it has loaded alive. That is fine for
   the deployments this launcher targets and is the thing to change first if one grows.
 - **No Markdown rendering.** Devlog bodies are shown as text, on both the player's page and the
   publisher's — rendering remote markup is a decision this feature does not need.
 - **Offline, the *detail page* still does not work.** It needs the catalog. The library does,
   covers included.
-- **A video has no poster frame, no seek bar and no volume control.** The card shows a
-  description and a play button, and the player is LibVLC's surface with a Stop button under it.
-  Extracting a first frame server-side is a decoding job the server deliberately does not do, and
-  transport controls are a piece of UI, not a missing capability.
+- **A video has no poster frame of its own.** The frame shows the game's banner until it plays.
 - **Nothing plays without libvlc**, and on Linux that means the distribution's VLC. Stated in
   D75; the page says so rather than pretending.
 

@@ -68,4 +68,7 @@ public static class Permissions
     public const string GameDownload = "game.download";
     public const string GamePublish = "game.publish";
     public const string BuildUpload = "build.upload";
+
+    /// <summary>The operator's: what somebody else's game may have done to it.</summary>
+    public const string AdminGamesManage = "admin.games.manage";
 }

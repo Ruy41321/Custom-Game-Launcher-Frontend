@@ -14,7 +14,25 @@ internal sealed class PhoneVideoPlayback : IVideoPlayback
 {
     private VideoSurface? _surface;
 
+    /// <summary>Never: the controls over the picture are Android's and answer for themselves.</summary>
+    public event EventHandler? Changed
+    {
+        add { }
+        remove { }
+    }
+
     public bool IsAvailable => true;
+
+    public bool IsPaused => false;
+
+    public bool HasEnded => false;
+
+    public TimeSpan Position => TimeSpan.Zero;
+
+    public TimeSpan Duration => TimeSpan.Zero;
+
+    /// <summary>The phone's own keys set it.</summary>
+    public int Volume { get; set; } = 100;
 
     public object? Player => _surface;
 
@@ -23,6 +41,14 @@ internal sealed class PhoneVideoPlayback : IVideoPlayback
         StopPlayback();
         _surface = new VideoSurface(url);
         return true;
+    }
+
+    public void SetPaused(bool paused)
+    {
+    }
+
+    public void Seek(TimeSpan position)
+    {
     }
 
     public void StopPlayback()

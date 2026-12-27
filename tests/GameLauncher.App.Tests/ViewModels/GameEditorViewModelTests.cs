@@ -219,4 +219,27 @@ public sealed class GameEditorViewModelTests
             Arg.Is<GameChanges>(changes => changes!.ReleaseDate == new DateOnly(2026, 5, 4)),
             Arg.Any<CancellationToken>());
     }
+
+    [Fact]
+    public async Task KindsAreAChangeWhenTheyDifferAndNotWhenTheirOrderDoes()
+    {
+        GameEditorViewModel editor = CreateViewModel();
+        editor.Tags.Offer(["action", "puzzle", "space"], 10);
+        editor.Show(Existing() with { Tags = ["space", "action"] });
+        Assert.False(editor.HasChanges);
+
+        editor.Tags.Options.Single(option => option.Tag == "puzzle").IsSelected = true;
+        Assert.True(editor.HasChanges);
+
+        _publishing
+            .UpdateGameAsync("g1", Arg.Any<GameChanges>(), Arg.Any<CancellationToken>())
+            .Returns(Existing() with { Tags = ["action", "puzzle", "space"] });
+        await editor.SaveCommand.ExecuteAsync(null);
+
+        await _publishing.Received(1).UpdateGameAsync(
+            "g1",
+            Arg.Is<GameChanges>(changes => changes!.Tags!.Count == 3 && changes.Title == null),
+            Arg.Any<CancellationToken>());
+        Assert.False(editor.HasChanges);
+    }
 }

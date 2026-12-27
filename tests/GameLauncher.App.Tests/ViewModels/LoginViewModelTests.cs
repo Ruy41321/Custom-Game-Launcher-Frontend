@@ -208,12 +208,30 @@ public sealed class LoginViewModelTests
         Assert.True(model.SubmitCommand.CanExecute(null));
 
         model.IsRegistering = true;
+        model.AcceptsTerms = true;
 
         Assert.False(model.SubmitCommand.CanExecute(null));
 
         model.DisplayName = "Luigi";
 
         Assert.True(model.SubmitCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public void RegisteringNeedsTheConditionsAcceptedAndSigningInDoesNot()
+    {
+        LoginViewModel model = WithCredentials(CreateViewModel());
+        Assert.True(model.SubmitCommand.CanExecute(null));
+
+        model.IsRegistering = true;
+        model.DisplayName = "Luigi";
+        Assert.False(model.SubmitCommand.CanExecute(null));
+
+        model.AcceptsTerms = true;
+        Assert.True(model.SubmitCommand.CanExecute(null));
+
+        model.ResetForAccountChange();
+        Assert.False(model.AcceptsTerms);
     }
 
     [Fact]
@@ -296,6 +314,7 @@ public sealed class LoginViewModelTests
 
         LoginViewModel model = WithCredentials(CreateViewModel());
         model.IsRegistering = true;
+        model.AcceptsTerms = true;
         model.DisplayName = "Luigi";
 
         await model.SubmitCommand.ExecuteAsync(null);
@@ -321,6 +340,7 @@ public sealed class LoginViewModelTests
 
         LoginViewModel model = WithCredentials(CreateViewModel());
         model.IsRegistering = true;
+        model.AcceptsTerms = true;
         model.DisplayName = "Luigi";
 
         await model.SubmitCommand.ExecuteAsync(null);
@@ -345,6 +365,7 @@ public sealed class LoginViewModelTests
 
         LoginViewModel model = WithCredentials(CreateViewModel());
         model.IsRegistering = true;
+        model.AcceptsTerms = true;
         model.DisplayName = "Luigi";
 
         await model.SubmitCommand.ExecuteAsync(null);
@@ -362,6 +383,7 @@ public sealed class LoginViewModelTests
 
         LoginViewModel model = WithCredentials(CreateViewModel());
         model.IsRegistering = true;
+        model.AcceptsTerms = true;
         model.DisplayName = "Luigi";
 
         await model.SubmitCommand.ExecuteAsync(null);
@@ -549,6 +571,7 @@ public sealed class LoginViewModelTests
 
         LoginViewModel model = WithCredentials(CreateViewModel());
         model.IsRegistering = true;
+        model.AcceptsTerms = true;
         model.DisplayName = "Luigi";
 
         await model.SubmitCommand.ExecuteAsync(null);

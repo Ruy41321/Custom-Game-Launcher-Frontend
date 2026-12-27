@@ -68,9 +68,6 @@
   <data name="Nav.Settings" xml:space="preserve">
     <value>Settings</value>
   </data>
-  <data name="Common.Search" xml:space="preserve">
-    <value>Search</value>
-  </data>
   <data name="Common.Cancel" xml:space="preserve">
     <value>Cancel</value>
   </data>
@@ -326,20 +323,17 @@
   <data name="Explore.Empty" xml:space="preserve">
     <value>Nothing matches that search.</value>
   </data>
-  <data name="Explore.Details" xml:space="preserve">
-    <value>Details</value>
-  </data>
   <data name="Explore.AddToLibrary" xml:space="preserve">
     <value>Add to library</value>
-  </data>
-  <data name="Explore.EndOfResults" xml:space="preserve">
-    <value>That is everything</value>
   </data>
   <data name="Explore.LoadingMore" xml:space="preserve">
     <value>Loading more…</value>
   </data>
   <data name="Explore.Results" xml:space="preserve">
     <value>{0} of {1}</value>
+  </data>
+  <data name="Explore.Sort.Popular" xml:space="preserve">
+    <value>Most installed</value>
   </data>
   <data name="Explore.Sort.ReleaseDate" xml:space="preserve">
     <value>Release date</value>
@@ -364,9 +358,6 @@
   </data>
   <data name="Detail.DownloadSize" xml:space="preserve">
     <value>Download size</value>
-  </data>
-  <data name="Detail.Screenshots" xml:space="preserve">
-    <value>Screenshots</value>
   </data>
   <data name="Detail.Devlog" xml:space="preserve">
     <value>Devlog</value>
@@ -536,6 +527,45 @@
   <data name="Publish.NewVersion" xml:space="preserve">
     <value>New version</value>
   </data>
+  <data name="Publish.ExistingVersion" xml:space="preserve">
+    <value>Existing version</value>
+  </data>
+  <data name="Publish.YourBuild" xml:space="preserve">
+    <value>Your build</value>
+  </data>
+  <data name="Publish.MoreOptions" xml:space="preserve">
+    <value>More options</value>
+  </data>
+  <data name="Publish.VisibleWhenReady" xml:space="preserve">
+    <value>Players can see it as soon as it is uploaded</value>
+  </data>
+  <data name="Publish.PublishTo" xml:space="preserve">
+    <value>Publish version</value>
+  </data>
+  <data name="Publish.AddTo" xml:space="preserve">
+    <value>Add to version</value>
+  </data>
+  <data name="Publish.AddBuild" xml:space="preserve">
+    <value>Add a build</value>
+  </data>
+  <data name="Publish.NoBuildYet" xml:space="preserve">
+    <value>No build yet: there is nothing to download.</value>
+  </data>
+  <data name="Publish.Unfinished" xml:space="preserve">
+    <value>Upload not finished</value>
+  </data>
+  <data name="Publish.VersionTaken" xml:space="preserve">
+    <value>This version already exists. Choose "Existing version" to add a build to it.</value>
+  </data>
+  <data name="Publish.PlatformTaken" xml:space="preserve">
+    <value>This version already has a build for this platform. Make a new version, or delete that build first.</value>
+  </data>
+  <data name="Publish.VersionIsDraft" xml:space="preserve">
+    <value>Version {0} is ready but not published yet.</value>
+  </data>
+  <data name="Publish.DraftProduct" xml:space="preserve">
+    <value>This product is still a draft: players see its versions only once you change its visibility under Details.</value>
+  </data>
   <data name="Publish.Semver" xml:space="preserve">
     <value>Version number</value>
   </data>
@@ -544,9 +574,6 @@
   </data>
   <data name="Publish.ReleaseNotes" xml:space="preserve">
     <value>Release notes</value>
-  </data>
-  <data name="Publish.PublishNow" xml:space="preserve">
-    <value>Publish it now</value>
   </data>
   <data name="Publish.PublishVersion" xml:space="preserve">
     <value>Publish</value>
@@ -562,12 +589,6 @@
   </data>
   <data name="Publish.BuildName" xml:space="preserve">
     <value>Build name (optional)</value>
-  </data>
-  <data name="Publish.VersionCreated" xml:space="preserve">
-    <value>Created version {0}.</value>
-  </data>
-  <data name="Publish.Builds" xml:space="preserve">
-    <value>Builds</value>
   </data>
   <data name="Publish.NewBuild" xml:space="preserve">
     <value>Publish a build</value>
@@ -593,9 +614,6 @@
   <data name="Publish.Architecture" xml:space="preserve">
     <value>Architecture</value>
   </data>
-  <data name="Publish.Start" xml:space="preserve">
-    <value>Publish</value>
-  </data>
   <data name="Publish.BuildReady" xml:space="preserve">
     <value>Build published: {0} uploaded, {1} files the server already had.</value>
   </data>
@@ -604,9 +622,6 @@
   </data>
   <data name="Publish.SelectGame" xml:space="preserve">
     <value>Select a product to see its versions.</value>
-  </data>
-  <data name="Publish.SelectVersion" xml:space="preserve">
-    <value>A build belongs to a version, so choose one first.</value>
   </data>
   <data name="Publish.Packaging" xml:space="preserve">
     <value>Reading and hashing the build…</value>
@@ -751,9 +766,6 @@
   </data>
   <data name="Publish.MoveDown" xml:space="preserve">
     <value>Move later</value>
-  </data>
-  <data name="Publish.NoArtwork" xml:space="preserve">
-    <value>This game has no artwork yet.</value>
   </data>
   <data name="Publish.OpenGamePage" xml:space="preserve">
     <value>Open its page</value>
@@ -1100,9 +1112,6 @@
   <data name="Profile.OpenPage" xml:space="preserve">
     <value>See it as others do</value>
   </data>
-  <data name="Profile.Close" xml:space="preserve">
-    <value>Close</value>
-  </data>
   <data name="Error.Validation.BioTooLong" xml:space="preserve">
     <value>The description must be at most {0} characters.</value>
   </data>
@@ -1157,20 +1166,11 @@
   <data name="Detail.UninstallLosesSaves" xml:space="preserve">
     <value>Uninstalling also deletes the saves kept on this phone.</value>
   </data>
-  <data name="Detail.About" xml:space="preserve">
-    <value>Description</value>
-  </data>
   <data name="Explore.OnlyAndroid" xml:space="preserve">
     <value>Android only</value>
   </data>
   <data name="Explore.NotForAndroid" xml:space="preserve">
     <value>PC only</value>
-  </data>
-  <data name="Library.OnThisPhone" xml:space="preserve">
-    <value>On this phone</value>
-  </data>
-  <data name="Library.NotInstalled" xml:space="preserve">
-    <value>Not installed</value>
   </data>
   <data name="Notification.Channel" xml:space="preserve">
     <value>Downloads</value>
@@ -1194,6 +1194,588 @@
     <value>Light</value>
   </data>
   <data name="Settings.Theme.System" xml:space="preserve">
-    <value>Like the phone</value>
+    <value>Like the system</value>
+  </data>
+  <data name="Library.Elsewhere" xml:space="preserve">
+    <value>Not available for this device</value>
+  </data>
+  <data name="Library.NotHere" xml:space="preserve">
+    <value>Not installed</value>
+  </data>
+  <data name="Library.UpdateAvailable" xml:space="preserve">
+    <value>Update available</value>
+  </data>
+  <data name="Library.InstalledVersion" xml:space="preserve">
+    <value>Installed, {0}</value>
+  </data>
+  <data name="Library.OnThisPc" xml:space="preserve">
+    <value>On this PC</value>
+  </data>
+  <data name="Library.Yours" xml:space="preserve">
+    <value>Your library</value>
+  </data>
+  <data name="Library.Search" xml:space="preserve">
+    <value>Search your library</value>
+  </data>
+  <data name="Library.NoMatches" xml:space="preserve">
+    <value>No game in your library has that name.</value>
+  </data>
+  <data name="Library.GamePage" xml:space="preserve">
+    <value>Game page</value>
+  </data>
+  <data name="Library.MoreActions" xml:space="preserve">
+    <value>More actions</value>
+  </data>
+  <data name="Explore.AllCatalog" xml:space="preserve">
+    <value>The whole catalog</value>
+  </data>
+  <data name="Explore.OpenById" xml:space="preserve">
+    <value>Open with an ID</value>
+  </data>
+  <data name="Explore.InLibrary" xml:space="preserve">
+    <value>In your library</value>
+  </data>
+  <data name="Explore.SortBy" xml:space="preserve">
+    <value>Sort by</value>
+  </data>
+  <data name="Detail.Overview" xml:space="preserve">
+    <value>Overview</value>
+  </data>
+  <data name="Detail.Version" xml:space="preserve">
+    <value>Version</value>
+  </data>
+  <data name="Detail.SizeOnDisk" xml:space="preserve">
+    <value>Size on disk</value>
+  </data>
+  <data name="Detail.CloseImage" xml:space="preserve">
+    <value>Close the image</value>
+  </data>
+  <data name="Detail.NextImage" xml:space="preserve">
+    <value>Next image</value>
+  </data>
+  <data name="Detail.PreviousImage" xml:space="preserve">
+    <value>Previous image</value>
+  </data>
+  <data name="Publish.CopyIdentifier" xml:space="preserve">
+    <value>Copy the identifier</value>
+  </data>
+  <data name="Visibility.Draft" xml:space="preserve">
+    <value>Draft</value>
+  </data>
+  <data name="Visibility.Unlisted" xml:space="preserve">
+    <value>Unlisted</value>
+  </data>
+  <data name="Visibility.Public" xml:space="preserve">
+    <value>Public</value>
+  </data>
+  <data name="Platform.Windows" xml:space="preserve">
+    <value>Windows</value>
+  </data>
+  <data name="Platform.Linux" xml:space="preserve">
+    <value>Linux</value>
+  </data>
+  <data name="Platform.MacOs" xml:space="preserve">
+    <value>macOS</value>
+  </data>
+  <data name="Platform.Android" xml:space="preserve">
+    <value>Android</value>
+  </data>
+  <data name="Publish.IsPublished" xml:space="preserve">
+    <value>Published</value>
+  </data>
+  <data name="Publish.NotPublished" xml:space="preserve">
+    <value>Not published</value>
+  </data>
+  <data name="Publish.NewImageText" xml:space="preserve">
+    <value>Description of the next image</value>
+  </data>
+  <data name="Publish.NewImageTextHint" xml:space="preserve">
+    <value>Optional. It goes with the next file you add, and you can change it afterwards.</value>
+  </data>
+  <data name="Legal.PrivacyPolicy" xml:space="preserve">
+    <value>Privacy policy</value>
+  </data>
+  <data name="Legal.LicenseAgreement" xml:space="preserve">
+    <value>Licence agreement</value>
+  </data>
+  <data name="Legal.Section" xml:space="preserve">
+    <value>Privacy and conditions</value>
+  </data>
+  <data name="Legal.Accept" xml:space="preserve">
+    <value>I accept the licence agreement and I have read the privacy policy.</value>
+  </data>
+  <data name="Legal.OperatorUnnamed" xml:space="preserve">
+    <value>whoever distributes this launcher and runs its server</value>
+  </data>
+  <data name="Legal.ContactUnnamed" xml:space="preserve">
+    <value>whoever gave you this launcher</value>
+  </data>
+  <data name="Legal.Providers" xml:space="preserve">
+    <value>The companies that host the server and deliver its emails: {0}.</value>
+  </data>
+  <data name="Legal.ProvidersUnnamed" xml:space="preserve">
+    <value>The companies that host the server and deliver its emails. To know which ones, write to the contact above.</value>
+  </data>
+  <data name="Tag.action" xml:space="preserve">
+    <value>Action</value>
+  </data>
+  <data name="Tag.adventure" xml:space="preserve">
+    <value>Adventure</value>
+  </data>
+  <data name="Tag.rpg" xml:space="preserve">
+    <value>RPG</value>
+  </data>
+  <data name="Tag.strategy" xml:space="preserve">
+    <value>Strategy</value>
+  </data>
+  <data name="Tag.simulation" xml:space="preserve">
+    <value>Simulation</value>
+  </data>
+  <data name="Tag.puzzle" xml:space="preserve">
+    <value>Puzzle</value>
+  </data>
+  <data name="Tag.platformer" xml:space="preserve">
+    <value>Platformer</value>
+  </data>
+  <data name="Tag.shooter" xml:space="preserve">
+    <value>Shooter</value>
+  </data>
+  <data name="Tag.fighting" xml:space="preserve">
+    <value>Fighting</value>
+  </data>
+  <data name="Tag.racing" xml:space="preserve">
+    <value>Racing</value>
+  </data>
+  <data name="Tag.sports" xml:space="preserve">
+    <value>Sports</value>
+  </data>
+  <data name="Tag.survival" xml:space="preserve">
+    <value>Survival</value>
+  </data>
+  <data name="Tag.horror" xml:space="preserve">
+    <value>Horror</value>
+  </data>
+  <data name="Tag.arcade" xml:space="preserve">
+    <value>Arcade</value>
+  </data>
+  <data name="Tag.casual" xml:space="preserve">
+    <value>Casual</value>
+  </data>
+  <data name="Tag.party" xml:space="preserve">
+    <value>Party game</value>
+  </data>
+  <data name="Tag.music" xml:space="preserve">
+    <value>Music and rhythm</value>
+  </data>
+  <data name="Tag.card" xml:space="preserve">
+    <value>Card game</value>
+  </data>
+  <data name="Tag.board" xml:space="preserve">
+    <value>Board game</value>
+  </data>
+  <data name="Tag.educational" xml:space="preserve">
+    <value>Educational</value>
+  </data>
+  <data name="Tag.first-person-shooter" xml:space="preserve">
+    <value>First-person shooter</value>
+  </data>
+  <data name="Tag.hack-and-slash" xml:space="preserve">
+    <value>Hack and slash</value>
+  </data>
+  <data name="Tag.stealth" xml:space="preserve">
+    <value>Stealth</value>
+  </data>
+  <data name="Tag.roguelike" xml:space="preserve">
+    <value>Roguelike</value>
+  </data>
+  <data name="Tag.metroidvania" xml:space="preserve">
+    <value>Metroidvania</value>
+  </data>
+  <data name="Tag.souls-like" xml:space="preserve">
+    <value>Souls-like</value>
+  </data>
+  <data name="Tag.tower-defense" xml:space="preserve">
+    <value>Tower defense</value>
+  </data>
+  <data name="Tag.turn-based" xml:space="preserve">
+    <value>Turn-based</value>
+  </data>
+  <data name="Tag.real-time-strategy" xml:space="preserve">
+    <value>Real-time strategy</value>
+  </data>
+  <data name="Tag.battle-royale" xml:space="preserve">
+    <value>Battle royale</value>
+  </data>
+  <data name="Tag.moba" xml:space="preserve">
+    <value>MOBA</value>
+  </data>
+  <data name="Tag.mmo" xml:space="preserve">
+    <value>MMO</value>
+  </data>
+  <data name="Tag.sandbox" xml:space="preserve">
+    <value>Sandbox</value>
+  </data>
+  <data name="Tag.open-world" xml:space="preserve">
+    <value>Open world</value>
+  </data>
+  <data name="Tag.building" xml:space="preserve">
+    <value>Building</value>
+  </data>
+  <data name="Tag.crafting" xml:space="preserve">
+    <value>Crafting</value>
+  </data>
+  <data name="Tag.exploration" xml:space="preserve">
+    <value>Exploration</value>
+  </data>
+  <data name="Tag.management" xml:space="preserve">
+    <value>Management</value>
+  </data>
+  <data name="Tag.idle" xml:space="preserve">
+    <value>Idle</value>
+  </data>
+  <data name="Tag.visual-novel" xml:space="preserve">
+    <value>Visual novel</value>
+  </data>
+  <data name="Tag.point-and-click" xml:space="preserve">
+    <value>Point and click</value>
+  </data>
+  <data name="Tag.story-rich" xml:space="preserve">
+    <value>Story rich</value>
+  </data>
+  <data name="Tag.physics" xml:space="preserve">
+    <value>Physics</value>
+  </data>
+  <data name="Tag.singleplayer" xml:space="preserve">
+    <value>Single player</value>
+  </data>
+  <data name="Tag.multiplayer" xml:space="preserve">
+    <value>Multiplayer</value>
+  </data>
+  <data name="Tag.co-op" xml:space="preserve">
+    <value>Co-op</value>
+  </data>
+  <data name="Tag.local-multiplayer" xml:space="preserve">
+    <value>Local multiplayer</value>
+  </data>
+  <data name="Tag.competitive" xml:space="preserve">
+    <value>Competitive</value>
+  </data>
+  <data name="Tag.2d" xml:space="preserve">
+    <value>2D</value>
+  </data>
+  <data name="Tag.3d" xml:space="preserve">
+    <value>3D</value>
+  </data>
+  <data name="Tag.pixel-art" xml:space="preserve">
+    <value>Pixel art</value>
+  </data>
+  <data name="Tag.retro" xml:space="preserve">
+    <value>Retro</value>
+  </data>
+  <data name="Tag.anime" xml:space="preserve">
+    <value>Anime</value>
+  </data>
+  <data name="Tag.fantasy" xml:space="preserve">
+    <value>Fantasy</value>
+  </data>
+  <data name="Tag.medieval" xml:space="preserve">
+    <value>Medieval</value>
+  </data>
+  <data name="Tag.mythology" xml:space="preserve">
+    <value>Mythology</value>
+  </data>
+  <data name="Tag.sci-fi" xml:space="preserve">
+    <value>Sci-fi</value>
+  </data>
+  <data name="Tag.space" xml:space="preserve">
+    <value>Space</value>
+  </data>
+  <data name="Tag.zombies" xml:space="preserve">
+    <value>Zombies</value>
+  </data>
+  <data name="Tag.vr" xml:space="preserve">
+    <value>Virtual reality</value>
+  </data>
+  <data name="Tag.relaxing" xml:space="preserve">
+    <value>Relaxing</value>
+  </data>
+  <data name="Tag.difficult" xml:space="preserve">
+    <value>Difficult</value>
+  </data>
+  <data name="Tag.funny" xml:space="preserve">
+    <value>Funny</value>
+  </data>
+  <data name="Tag.family" xml:space="preserve">
+    <value>Family</value>
+  </data>
+  <data name="Tags.Label" xml:space="preserve">
+    <value>Categories</value>
+  </data>
+  <data name="Tags.LabelCount" xml:space="preserve">
+    <value>Categories ({0})</value>
+  </data>
+  <data name="Tags.Clear" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="Tags.Limit" xml:space="preserve">
+    <value>{0} of {1} chosen</value>
+  </data>
+  <data name="Tags.PublishHint" xml:space="preserve">
+    <value>They say what kind of game this is, and people filter Explore and their library by them.</value>
+  </data>
+  <data name="Explore.SeeGame" xml:space="preserve">
+    <value>See the game</value>
+  </data>
+  <data name="Explore.Featured" xml:space="preserve">
+    <value>Featured</value>
+  </data>
+  <data name="Detail.Feature" xml:space="preserve">
+    <value>Feature in Explore</value>
+  </data>
+  <data name="Detail.Unfeature" xml:space="preserve">
+    <value>Stop featuring</value>
+  </data>
+  <data name="Detail.Featured" xml:space="preserve">
+    <value>Now featured at the top of Explore, for everybody.</value>
+  </data>
+  <data name="Detail.Unfeatured" xml:space="preserve">
+    <value>No longer featured in Explore.</value>
+  </data>
+  <data name="Video.Pause" xml:space="preserve">
+    <value>Pause</value>
+  </data>
+  <data name="Video.Back" xml:space="preserve">
+    <value>Back 10 seconds</value>
+  </data>
+  <data name="Video.Forward" xml:space="preserve">
+    <value>Forward 10 seconds</value>
+  </data>
+  <data name="Video.Position" xml:space="preserve">
+    <value>Position</value>
+  </data>
+  <data name="Video.Volume" xml:space="preserve">
+    <value>Volume</value>
+  </data>
+  <data name="Video.Mute" xml:space="preserve">
+    <value>Mute</value>
+  </data>
+  <data name="Video.Unmute" xml:space="preserve">
+    <value>Unmute</value>
+  </data>
+  <data name="Token.Title" xml:space="preserve">
+    <value>Developer tokens</value>
+  </data>
+  <data name="Token.Explain" xml:space="preserve">
+    <value>A token lets a program publish for you without your password: a script, or the AI you work with. It can do only what you choose here, and you can take it back at any time.</value>
+  </data>
+  <data name="Token.ToolTitle" xml:space="preserve">
+    <value>Publish with your AI</value>
+  </data>
+  <data name="Token.ToolExplain" xml:space="preserve">
+    <value>gldev is a free program that uploads builds and looks after your games' pages from a terminal, or for the AI you work with. Download it, create a token here, and give it to gldev.</value>
+  </data>
+  <data name="Token.ToolDownload" xml:space="preserve">
+    <value>Download gldev</value>
+  </data>
+  <data name="Token.GuideOpen" xml:space="preserve">
+    <value>Read the guide</value>
+  </data>
+  <data name="Token.GuideAsk" xml:space="preserve">
+    <value>Write this to your AI and it will guide you</value>
+  </data>
+  <data name="Token.GuideCopy" xml:space="preserve">
+    <value>Copy the message for your AI</value>
+  </data>
+  <data name="Token.GuideRequest" xml:space="preserve">
+    <value>Read {0} and guide me step by step to publish my game.</value>
+  </data>
+  <data name="Token.New" xml:space="preserve">
+    <value>New token</value>
+  </data>
+  <data name="Token.Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Token.NameHint" xml:space="preserve">
+    <value>Where it will be used, to recognise it later</value>
+  </data>
+  <data name="Token.Permissions" xml:space="preserve">
+    <value>What it may do</value>
+  </data>
+  <data name="Token.Games" xml:space="preserve">
+    <value>On which games</value>
+  </data>
+  <data name="Token.ChosenGames" xml:space="preserve">
+    <value>Only these</value>
+  </data>
+  <data name="Token.AllGames" xml:space="preserve">
+    <value>All my games</value>
+  </data>
+  <data name="Token.AllGamesHint" xml:space="preserve">
+    <value>Also the ones you will add later.</value>
+  </data>
+  <data name="Token.OwnGamesOnly" xml:space="preserve">
+    <value>Only the games it creates</value>
+  </data>
+  <data name="Token.Lifetime" xml:space="preserve">
+    <value>Valid for</value>
+  </data>
+  <data name="Token.Days" xml:space="preserve">
+    <value>{0} days</value>
+  </data>
+  <data name="Token.Create" xml:space="preserve">
+    <value>Create token</value>
+  </data>
+  <data name="Token.SecretTitle" xml:space="preserve">
+    <value>Your new token</value>
+  </data>
+  <data name="Token.SecretExplain" xml:space="preserve">
+    <value>Copy it now: it will not be shown again. Whoever has it can do what you allowed, so do not paste it into a chat, a file of the project or a message.</value>
+  </data>
+  <data name="Token.SecretNext" xml:space="preserve">
+    <value>Then run gldev login in a terminal and paste it there.</value>
+  </data>
+  <data name="Token.SecretSaved" xml:space="preserve">
+    <value>I have saved it</value>
+  </data>
+  <data name="Token.Copy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="Token.Existing" xml:space="preserve">
+    <value>Your tokens</value>
+  </data>
+  <data name="Token.LastUsed" xml:space="preserve">
+    <value>Last used {0}</value>
+  </data>
+  <data name="Token.NeverUsed" xml:space="preserve">
+    <value>Never used</value>
+  </data>
+  <data name="Token.Expires" xml:space="preserve">
+    <value>expires {0}</value>
+  </data>
+  <data name="Token.IsExpired" xml:space="preserve">
+    <value>expired {0}</value>
+  </data>
+  <data name="Token.IsRevoked" xml:space="preserve">
+    <value>revoked</value>
+  </data>
+  <data name="Token.Revoke" xml:space="preserve">
+    <value>Revoke</value>
+  </data>
+  <data name="Token.ConfirmRevoke" xml:space="preserve">
+    <value>The program that uses it stops working at once, and this token cannot be turned back on. What it has already published stays.</value>
+  </data>
+  <data name="Token.Revoked" xml:space="preserve">
+    <value>The token {0} no longer works.</value>
+  </data>
+  <data name="TokenPreset.Drafts" xml:space="preserve">
+    <value>Drafts only</value>
+  </data>
+  <data name="TokenPreset.Drafts.Hint" xml:space="preserve">
+    <value>It uploads builds that nobody else sees. You publish them yourself, here.</value>
+  </data>
+  <data name="TokenPreset.PublishBuilds" xml:space="preserve">
+    <value>Publish builds</value>
+  </data>
+  <data name="TokenPreset.PublishBuilds.Hint" xml:space="preserve">
+    <value>It can also put a version out to players, and take it back.</value>
+  </data>
+  <data name="TokenPreset.PageContents" xml:space="preserve">
+    <value>Page contents</value>
+  </data>
+  <data name="TokenPreset.PageContents.Hint" xml:space="preserve">
+    <value>Texts, pictures and devlog of a game, and no builds.</value>
+  </data>
+  <data name="TokenPreset.Everything" xml:space="preserve">
+    <value>Everything</value>
+  </data>
+  <data name="TokenPreset.Everything.Hint" xml:space="preserve">
+    <value>Everything you can do in this section, deleting included.</value>
+  </data>
+  <data name="TokenPreset.Custom" xml:space="preserve">
+    <value>My own choice</value>
+  </data>
+  <data name="TokenPreset.Custom.Hint" xml:space="preserve">
+    <value>Exactly the permissions ticked below.</value>
+  </data>
+  <data name="TokenScope.read" xml:space="preserve">
+    <value>See my games</value>
+  </data>
+  <data name="TokenScope.read.Hint" xml:space="preserve">
+    <value>Drafts, versions, builds and space used. Always included.</value>
+  </data>
+  <data name="TokenScope.builds.upload" xml:space="preserve">
+    <value>Upload builds</value>
+  </data>
+  <data name="TokenScope.builds.upload.Hint" xml:space="preserve">
+    <value>Into draft versions, which only you see.</value>
+  </data>
+  <data name="TokenScope.versions.publish" xml:space="preserve">
+    <value>Publish versions</value>
+  </data>
+  <data name="TokenScope.versions.publish.Hint" xml:space="preserve">
+    <value>Put them out to players, withdraw them, change published ones.</value>
+  </data>
+  <data name="TokenScope.games.create" xml:space="preserve">
+    <value>Create games</value>
+  </data>
+  <data name="TokenScope.games.create.Hint" xml:space="preserve">
+    <value>As drafts. It can then work on the ones it created.</value>
+  </data>
+  <data name="TokenScope.games.edit" xml:space="preserve">
+    <value>Edit details</value>
+  </data>
+  <data name="TokenScope.games.edit.Hint" xml:space="preserve">
+    <value>Title, texts, tags, category and date.</value>
+  </data>
+  <data name="TokenScope.games.visibility" xml:space="preserve">
+    <value>Change visibility</value>
+  </data>
+  <data name="TokenScope.games.visibility.Hint" xml:space="preserve">
+    <value>Make a game public, unlisted or a draft.</value>
+  </data>
+  <data name="TokenScope.media" xml:space="preserve">
+    <value>Pictures and videos</value>
+  </data>
+  <data name="TokenScope.media.Hint" xml:space="preserve">
+    <value>Add, change and delete them.</value>
+  </data>
+  <data name="TokenScope.devlog" xml:space="preserve">
+    <value>Devlog</value>
+  </data>
+  <data name="TokenScope.devlog.Hint" xml:space="preserve">
+    <value>Write, publish and delete notes.</value>
+  </data>
+  <data name="TokenScope.profile" xml:space="preserve">
+    <value>My public page</value>
+  </data>
+  <data name="TokenScope.profile.Hint" xml:space="preserve">
+    <value>Your description and picture.</value>
+  </data>
+  <data name="TokenScope.delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="TokenScope.delete.Hint" xml:space="preserve">
+    <value>Builds, versions and whole games, for good.</value>
+  </data>
+  <data name="Publish.Replace" xml:space="preserve">
+    <value>Replace the build already there</value>
+  </data>
+  <data name="Publish.ReplaceHint" xml:space="preserve">
+    <value>The new one takes its place once it is fully uploaded. Until then nothing changes for players.</value>
+  </data>
+  <data name="Publish.ReplaceBuild" xml:space="preserve">
+    <value>Replace this build</value>
+  </data>
+  <data name="Publish.ReplaceIn" xml:space="preserve">
+    <value>Replace in version</value>
+  </data>
+  <data name="Publish.UnfinishedReplacement" xml:space="preserve">
+    <value>Replacement not finished</value>
+  </data>
+  <data name="Error.Validation.TokenNameRequired" xml:space="preserve">
+    <value>Give the token a name.</value>
+  </data>
+  <data name="Error.Validation.TokenNameTooLong" xml:space="preserve">
+    <value>The token's name must be at most {0} characters.</value>
   </data>
 </root>

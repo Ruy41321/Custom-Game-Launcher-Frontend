@@ -804,14 +804,14 @@ public sealed class LibraryViewModelTests
         _installs.GetAllAsync(Arg.Any<CancellationToken>()).Returns([]);
         await model.LoadAsync(TestContext.Current.CancellationToken);
         Assert.False(model.HasGamesHere);
-        Assert.True(model.NotOnThisDevice[0].ShowInstall);
+        Assert.True(model.Games[0].ShowInstall);
 
         _installs.GetAllAsync(Arg.Any<CancellationToken>())
             .Returns([new InstalledGame { GameId = "orbit", BuildId = "b1" }]);
         await model.RefreshInstallsAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal("orbit", Assert.Single(model.OnThisDevice).Title);
-        Assert.Equal("deep", Assert.Single(model.NotOnThisDevice).Title);
+        Assert.Equal("deep", Assert.Single(model.Games, card => card.Install is null).Title);
         await _library.Received(1).GetLibraryAsync(Arg.Any<CancellationToken>());
     }
 
@@ -832,5 +832,122 @@ public sealed class LibraryViewModelTests
         Assert.True(card.IsElsewhere);
         Assert.False(card.ShowInstall);
         Assert.False(asked);
+    }
+
+    [Fact]
+    public async Task TheSearchNarrowsWhatIsShownAndAsksNobody()
+    {
+        Returns("Orbital Drift", "Deep Cut");
+        Installed();
+        LibraryViewModel model = CreateViewModel();
+        await model.LoadAsync(TestContext.Current.CancellationToken);
+
+        model.SearchText = " orbit ";
+        Assert.Equal("Orbital Drift", Assert.Single(model.Shown).Title);
+        Assert.False(model.HasNoMatches);
+
+        model.SearchText = "nothing like it";
+        Assert.True(model.HasNoMatches);
+        Assert.False(model.IsEmpty);
+        Assert.Equal(2, model.Games.Count);
+        await _library.Received(1).GetLibraryAsync(Arg.Any<CancellationToken>());
+    }
+
+    // A box that closed over its text would leave a short library and nothing saying why.
+    [Fact]
+    public async Task ClosingThePhonesSearchShowsEverythingAgain()
+    {
+        Returns("Orbital Drift", "Deep Cut");
+        Installed();
+        LibraryViewModel model = CreateViewModel();
+        await model.LoadAsync(TestContext.Current.CancellationToken);
+
+        model.IsSearching = true;
+        model.SearchText = "orbit";
+        Assert.False(model.ShowFeatured);
+
+        model.IsSearching = false;
+        Assert.Equal(2, model.Shown.Count);
+        Assert.True(model.ShowFeatured);
+    }
+
+    [Fact]
+    public async Task TheLibraryOpensOnTheGamePlayedLast()
+    {
+        Returns("never", "old", "recent");
+        Installed(
+            new InstalledGame { GameId = "old", BuildId = "b1", LastPlayedAt = DateTimeOffset.UnixEpoch },
+            new InstalledGame
+            {
+                GameId = "recent",
+                BuildId = "b1",
+                LastPlayedAt = DateTimeOffset.UnixEpoch.AddDays(1),
+            });
+        LibraryViewModel model = CreateViewModel();
+
+        await model.LoadAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal("recent", model.Featured?.Title);
+    }
+
+    [Theory]
+    [InlineData("b1", "Installed, 1.2.0", false)]
+    [InlineData("b0", "Update available", true)]
+    public async Task ACardSaysWhereItsGameStands(string build, string expected, bool pending)
+    {
+        Returns("orbit");
+        Installed(new InstalledGame
+        {
+            GameId = "orbit",
+            BuildId = build,
+            VersionSemver = "1.2.0",
+            State = InstallState.Installed,
+        });
+        LibraryViewModel model = CreateViewModel();
+
+        await model.LoadAsync(TestContext.Current.CancellationToken);
+
+        GameCardViewModel card = Assert.Single(model.Games);
+        Assert.Equal(expected, card.StateLine);
+        Assert.Equal(pending, card.NeedsAttention);
+    }
+
+    [Fact]
+    public async Task OnlyTheGameWhosePageIsOpenIsMarked()
+    {
+        Returns("orbit", "deep");
+        Installed();
+        LibraryViewModel model = CreateViewModel();
+        await model.LoadAsync(TestContext.Current.CancellationToken);
+
+        model.MarkOpen("deep");
+        Assert.Equal("deep", Assert.Single(model.Games, card => card.IsOpen).Title);
+
+        model.MarkOpen(null);
+        Assert.DoesNotContain(model.Games, card => card.IsOpen);
+    }
+
+    /// <summary>In memory, so it works offline; and only the kinds these games have are offered.</summary>
+    [Fact]
+    public async Task TheLibraryIsFilteredByTheKindsItHas()
+    {
+        _library.GetLibraryAsync(Arg.Any<CancellationToken>()).Returns(
+        [
+            new Game { Id = "a", Title = "A", Tags = ["action", "co-op"] },
+            new Game { Id = "b", Title = "B", Tags = ["action"] },
+            new Game { Id = "c", Title = "C" },
+        ]);
+        LibraryViewModel model = CreateViewModel();
+        await model.LoadAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(2, model.Tags.Options.Count);
+
+        model.Tags.Options.Single(option => option.Tag == "action").IsSelected = true;
+        Assert.Equal(2, model.Shown.Count);
+
+        model.Tags.Options.Single(option => option.Tag == "co-op").IsSelected = true;
+        Assert.Equal("a", Assert.Single(model.Shown).Game.Id);
+
+        model.ResetForAccountChange();
+        Assert.False(model.Tags.HasOptions);
     }
 }

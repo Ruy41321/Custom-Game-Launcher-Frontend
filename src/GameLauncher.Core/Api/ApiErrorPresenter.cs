@@ -128,6 +128,8 @@ public sealed class ApiErrorPresenter(
         "display_name_too_long" => "Error.Validation.DisplayNameTooLong",
         "display_name_invalid" => "Error.Validation.DisplayNameInvalid",
         "erasure_reason_too_long" => "Error.Validation.ErasureReasonTooLong",
+        "token_name_required" => "Error.Validation.TokenNameRequired",
+        "token_name_too_long" => "Error.Validation.TokenNameTooLong",
         "title_required" => "Error.Validation.TitleRequired",
         "title_too_long" => "Error.Validation.TitleTooLong",
         "summary_too_long" => "Error.Validation.SummaryTooLong",

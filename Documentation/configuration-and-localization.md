@@ -42,6 +42,8 @@ has to be out of reach.
   "serviceRegistry": { "url": null, "serviceKey": "game-launcher-api", "environment": "production" },
   "theme": { "variant": "dark", "accentColor": "#7C5CFF" },
   "branding": { "logoPath": "assets/logo.png", "windowIconPath": null },
+  "legal": { "operator": "Example Studio", "contact": "privacy@example.com", "providers": "Example Hosting" },
+  "developerTools": { "windowsUrl": null, "linuxUrl": null, "guideUrl": null },
   "localization": { "defaultLanguage": null, "supportedLanguages": ["en", "it", "fr"] },
   "updates": { "channel": "stable" },
   "defaultInstallDirectory": null
@@ -54,9 +56,13 @@ has to be out of reach.
 | `apiBaseUrl` | `http://localhost:8080/api/v1/`. With a registry configured this becomes the **fallback** — see [service-discovery.md](service-discovery.md) |
 | `serviceRegistry.url` | no registry: the address above is used as it always was |
 | `theme.variant` | `dark` — the product default. `light` and `system` are the alternatives |
-| `theme.accentColor` | the Android launcher. **On the desktop it is read and not applied** — see below |
+| `theme.accentColor` | `#7C5CFF`. A value that is not a colour leaves the theme's own accent |
 | `branding.logoPath` | no logo beside the app name. The path is relative to the application directory and is **case-sensitive on Linux** |
 | `branding.windowIconPath` | the toolkit's default window icon. A PNG is fine here, unlike the executable's own icon |
+| `legal.operator`, `legal.contact` | the privacy policy and the licence agreement say "whoever distributes this launcher". **Fill both in before giving the launcher to anybody**: the GDPR requires the policy to name who is responsible and how to reach them |
+| `legal.providers` | the policy says to ask the contact which companies host the server and deliver its mail |
+| `developerTools.windowsUrl`, `developerTools.linuxUrl` | the token page does not mention `gldev`. Set them to where you host it; the page offers the one for the system it runs on |
+| `developerTools.guideUrl` | no guide button and no message for an AI. The address has to be public, because the developer's AI reads it |
 | `localization.defaultLanguage` | **follow the operating system's UI language** |
 | `updates.channel` | `stable`. `beta` is the other one, and anything unrecognised is read as `stable` |
 | `defaultInstallDirectory` | decide from the platform — the right answer on a machine the packager knows nothing about |
@@ -219,6 +225,11 @@ same guarantee, obtained for free.
 product default; `light` and `system` are supported. The accent colour is a `#RRGGBB` or
 `#AARRGGBB` string from the shipped configuration — a fork's brand colour, not a user setting.
 
+**Any accent stays readable.** `AccentPalette` works out from that one colour what is written on it
+(a dark ink on yellow, white on violet) and the lighter or darker version used when the accent *is*
+the writing, on the dark page and on the light one, up to the contrast WCAG asks of ordinary text.
+A fork picks its brand colour and nothing else (D89).
+
 ---
 
 ## What a fork actually has to do
@@ -257,15 +268,6 @@ the tree. That is the property this whole document exists to keep true.
 
 ## What is not implemented
 
-- **`theme.accentColor` is applied on Android only; on the desktop it is read and applied to
-  nothing.** It is deserialized, it is validated,
-  and no code consults it: `ApplyTheme` reads `variant` alone, and the four views that use an
-  accent bind to `SystemAccentColor`, which is the toolkit's — the operating system's — and not
-  this file's. Setting it changes nothing on screen. It is documented here rather than quietly
-  removed because the field has shipped since milestone 1 and forks have it in their files
-  already; wiring it up means overriding that resource and its Fluent variants at start-up, and
-  answering a malformed colour with the default rather than a failed launch. Until then, the
-  honest entry is this one. (`theme.variant` **is** applied, and always has been.)
 - **No settings sync.** Preferences are per machine.
 - **No configuration reload at run time.** `launcher.config.json` is read once at start-up and
   cached for the process; changing it needs a restart.

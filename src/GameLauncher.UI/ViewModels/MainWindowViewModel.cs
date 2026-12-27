@@ -1,3 +1,5 @@
+using System.Globalization;
+using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GameLauncher.Core.Api;
@@ -5,6 +7,7 @@ using GameLauncher.Core.Authentication;
 using GameLauncher.Core.Configuration;
 using GameLauncher.Core.Diagnostics;
 using GameLauncher.Core.Downloads;
+using GameLauncher.Core.Legal;
 using GameLauncher.Core.Localization;
 using GameLauncher.Core.Models;
 using GameLauncher.Core.Updates;
@@ -44,6 +47,10 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     private readonly IApplicationShutdown _shutdown;
     private readonly IApiErrorPresenter _errors;
     private readonly IServerCapabilityProvider _capabilities;
+    private readonly IPublisherApi _publisherApi;
+    private readonly IImageProvider _images;
+
+    private ViewModelBase _documentOpenedFrom;
 
     /// <summary>
     /// Whose data is on the pages. Compared rather than the event trusted: the session changes
@@ -53,6 +60,9 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     private string? _accountId;
 
     private bool _hasStarted;
+
+    /// <summary>Whose picture was asked for already, so that every page change does not ask again.</summary>
+    private string? _avatarAccountId;
 
     /// <summary>The verified release the banner is about; null when there is nothing to offer.</summary>
     private UpdateCheckResult? _availableUpdate;
@@ -75,14 +85,27 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(CanPublish))]
     [NotifyPropertyChangedFor(nameof(MustChangePassword))]
     [NotifyPropertyChangedFor(nameof(CanNavigate))]
+    [NotifyPropertyChangedFor(nameof(ShowSidebar))]
     [NotifyPropertyChangedFor(nameof(CanBrowsePublishers))]
     private ViewModelBase _currentPage;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowProducts))]
     private ShellSection _section;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(AccountInitial))]
     private string _accountName = string.Empty;
+
+    /// <summary>
+    /// The picture of the account's publisher profile. Null for an account that publishes nothing
+    /// or chose none, and the initial takes its place.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasAccountAvatar))]
+    private Bitmap? _accountAvatar;
+
+    public bool HasAccountAvatar => AccountAvatar is not null;
 
     /// <summary>
     /// In the launcher with no session, because the server could not be reached and somebody
@@ -91,6 +114,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     /// offered, because there is nobody to offer them to.
     /// </summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowSidebar))]
     private bool _isOfflineGuest;
 
     /// <summary>
@@ -129,6 +153,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         IApplicationShutdown shutdown,
         IApiErrorPresenter errors,
         IServerCapabilityProvider capabilities,
+        IPublisherApi publisherApi,
+        IImageProvider images,
         LoginViewModel login,
         ExploreViewModel explore,
         PublishersViewModel publishers,
@@ -137,6 +163,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         GameDetailViewModel gameDetail,
         SettingsViewModel settings,
         ChangePasswordViewModel changePassword,
+        LegalViewModel legal,
         PublisherDashboard? developer = null)
     {
         _localization = localization;
@@ -150,6 +177,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         _shutdown = shutdown;
         _errors = errors;
         _capabilities = capabilities;
+        _publisherApi = publisherApi;
+        _images = images;
 
         Login = login;
         Explore = explore;
@@ -160,7 +189,9 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         Developer = developer;
         Settings = settings;
         ChangePassword = changePassword;
+        Legal = legal;
         _currentPage = login;
+        _documentOpenedFrom = login;
 
         AppName = configuration.AppName;
         Languages = localization.AvailableLanguages;
@@ -175,7 +206,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         Pages =
         [
             Login, Explore, Publishers, PublisherPage, Library, GameDetail, Settings,
-            ChangePassword,
+            ChangePassword, Legal,
             .. Developer is null ? Array.Empty<IAccountScopedPage>() : [Developer],
         ];
 
@@ -190,6 +221,11 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         // forced, and then the library is where somebody was on their way to anyway.
         ChangePassword.Changed += (_, _) => ShowLibraryCommand.Execute(null);
         ChangePassword.Cancelled += (_, _) => ShowLibraryCommand.Execute(null);
+
+        Login.DocumentRequested += (_, kind) => ShowDocument(kind, Login);
+        Settings.DocumentRequested += (_, kind) => ShowDocument(kind, Settings);
+        Legal.BackRequested += (_, _) => CurrentPage = _documentOpenedFrom;
+
         Explore.GameSelected += async (_, idOrSlug) => await ShowGameAsync(idOrSlug).ConfigureAwait(true);
         Library.GameSelected += async (_, idOrSlug) => await ShowGameAsync(idOrSlug).ConfigureAwait(true);
 
@@ -210,8 +246,12 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         if (Developer is not null)
         {
             Developer.GameSelected += async (_, idOrSlug) => await ShowGameAsync(idOrSlug).ConfigureAwait(true);
+            Developer.OwnAvatarChanged += (_, avatar) => AccountAvatar = avatar;
             Developer.PublicPageRequested += async (_, id) => await ShowPublisherAsync(id).ConfigureAwait(true);
         }
+
+        GameDetail.FeaturedChanged +=
+            async (_, _) => await Explore.LoadFeaturedAsync().ConfigureAwait(true);
 
         GameDetail.BackRequested += async (_, _) => await GoBackAsync().ConfigureAwait(true);
         PublisherPage.BackRequested += async (_, _) => await GoBackAsync().ConfigureAwait(true);
@@ -263,6 +303,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase
 
     public ChangePasswordViewModel ChangePassword { get; }
 
+    public LegalViewModel Legal { get; }
+
     public bool IsSignedIn => _authentication.IsAuthenticated;
 
     /// <summary>
@@ -271,6 +313,19 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     /// exists to remove, and hiding it is the same answer D61 gives about a button.
     /// </summary>
     public bool CanNavigate => IsSignedIn && !MustChangePassword;
+
+    /// <summary>
+    /// The column beside the pages. Not on the screens that only exist to be got past, where it
+    /// would be a menu of things that are not available.
+    /// </summary>
+    public bool ShowSidebar => CanNavigate || IsOfflineGuest;
+
+    /// <summary>While publishing, the list beside the pages is the publisher's products.</summary>
+    public bool ShowProducts => Section == ShellSection.Developer && Developer is not null;
+
+    public string AccountInitial => AccountName.Length > 0
+        ? AccountName[..1].ToUpper(CultureInfo.CurrentCulture)
+        : string.Empty;
 
     /// <summary>
     /// The section exists only on a server that has publisher pages: on an older one every request
@@ -413,15 +468,26 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         CanDownloadUpdate = false;
         SetUpdateStatus(() => _localization.Translate("Update.Downloading", 0));
 
+        // A paced report can arrive after the transfer, over what the line says by then.
+        bool transferring = true;
+
         try
         {
             string archive = await _updateDownloader
                 .DownloadAsync(
                     release,
                     _availableUpdate.ArtifactUrl,
-                    new Progress<long>(OnUpdateTransferred),
+                    new PacedProgress<long>(transferred =>
+                    {
+                        if (transferring)
+                        {
+                            OnUpdateTransferred(transferred);
+                        }
+                    }),
                     cancellationToken)
                 .ConfigureAwait(true);
+
+            transferring = false;
 
             SetUpdateStatus(() => _localization.Translate(
                 "Update.Restarting", release.Version.ToString(), AppName));
@@ -439,6 +505,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
             // wrong bytes and an archive refused for the names inside it are all worth one more
             // press, and every one of those refusals happens again identically. A phone's user
             // can also decline the system's confirmation, which arrives here as a cancellation.
+            transferring = false;
             SetUpdateStatus(() => _errors.Describe(exception));
             CanDownloadUpdate = true;
         }
@@ -534,7 +601,10 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     private async Task ShowExploreAsync(CancellationToken cancellationToken)
     {
         ShowList(Explore, ShellSection.Explore);
+        MarkOwnedGames();
         await Explore.LoadAsync(cancellationToken).ConfigureAwait(true);
+        await Explore.LoadFeaturedAsync(cancellationToken).ConfigureAwait(true);
+        await Explore.LoadRecentAsync(cancellationToken).ConfigureAwait(true);
         await RefreshPublisherPagesAsync(cancellationToken).ConfigureAwait(true);
     }
 
@@ -572,6 +642,17 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         Section = ShellSection.Settings;
         CurrentPage = Settings;
         await Settings.LoadAsync(cancellationToken).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// A document over the page that asked for it. Going back shows that page as it was, because
+    /// somebody half-way through registering has a form filled in.
+    /// </summary>
+    private void ShowDocument(LegalDocumentKind kind, ViewModelBase from)
+    {
+        _documentOpenedFrom = from;
+        Legal.Show(kind);
+        CurrentPage = Legal;
     }
 
     [RelayCommand]
@@ -627,6 +708,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     private async Task ReturnToGameAsync(string idOrSlug)
     {
         CurrentPage = GameDetail;
+        Library.MarkOpen(idOrSlug);
         if (_shownGame != idOrSlug)
         {
             _shownGame = idOrSlug;
@@ -655,6 +737,11 @@ public sealed partial class MainWindowViewModel : ViewModelBase
             Section = section;
             CurrentPage = page;
 
+            if (page == Explore)
+            {
+                MarkOwnedGames();
+            }
+
             // The game behind may have been installed or removed on the way.
             return page == Library ? Library.RefreshInstallsAsync() : Task.CompletedTask;
         };
@@ -676,6 +763,10 @@ public sealed partial class MainWindowViewModel : ViewModelBase
                 GameDetail.StopVideoCommand.Execute(null);
                 return true;
 
+            case GameDetailViewModel { IsViewingScreenshot: true }:
+                GameDetail.CloseScreenshotCommand.Execute(null);
+                return true;
+
             case GameDetailViewModel:
                 GameDetail.BackCommand.Execute(null);
                 return true;
@@ -686,6 +777,10 @@ public sealed partial class MainWindowViewModel : ViewModelBase
 
             case ChangePasswordViewModel when ChangePassword.CanCancel:
                 ChangePassword.CancelCommand.Execute(null);
+                return true;
+
+            case LegalViewModel:
+                Legal.BackCommand.Execute(null);
                 return true;
 
             case ExploreViewModel or PublishersViewModel or SettingsViewModel:
@@ -725,6 +820,40 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         }
     }
 
+    private void MarkOwnedGames()
+    {
+        HashSet<string> owned = [.. Library.Games.Select(card => card.Game.Id)];
+        Explore.MarkOwned(owned.Contains);
+    }
+
+    /// <summary>
+    /// The launcher is behind something else. On a phone that is the same as leaving the page, and
+    /// a trailer must not go on under another application.
+    /// </summary>
+    public void Suspend() => StopVideo();
+
+    /// <summary>
+    /// Every way of leaving the game's page ends here, the menu included, which the page itself
+    /// never hears of.
+    /// </summary>
+    partial void OnCurrentPageChanged(ViewModelBase value)
+    {
+        if (value != GameDetail)
+        {
+            StopVideo();
+        }
+
+        Library.MarkOpen(value == GameDetail ? _shownGame : null);
+    }
+
+    private void StopVideo()
+    {
+        if (GameDetail.IsPlayingVideo)
+        {
+            GameDetail.StopVideoCommand.Execute(null);
+        }
+    }
+
     private Task GoBackAsync()
     {
         if (!_back.TryPop(out Func<Task>? previous))
@@ -751,6 +880,44 @@ public sealed partial class MainWindowViewModel : ViewModelBase
 
         HasPublisherPages = server.Publishers.Supported;
         GameDetail.CanOpenPublisher = HasPublisherPages;
+        GameDetail.ServerFeaturesGames = server.Catalog.Featured;
+
+        if (HasPublisherPages && _authentication.HasPermission(Permissions.GamePublish))
+        {
+            await LoadAccountAvatarAsync(cancellationToken).ConfigureAwait(true);
+        }
+    }
+
+    private async Task LoadAccountAvatarAsync(CancellationToken cancellationToken)
+    {
+        string? accountId = _authentication.CurrentSession?.User.Id;
+        if (accountId is null || accountId == _avatarAccountId)
+        {
+            return;
+        }
+
+        _avatarAccountId = accountId;
+        try
+        {
+            PublisherProfile profile = await _publisherApi
+                .GetOwnAsync(cancellationToken)
+                .ConfigureAwait(true);
+
+            Bitmap? avatar = await _images
+                .GetAsync(profile.AvatarUrl, cancellationToken)
+                .ConfigureAwait(true);
+
+            // Somebody else may have signed in while it was on its way.
+            if (_avatarAccountId == accountId)
+            {
+                AccountAvatar = avatar;
+            }
+        }
+        catch (Exception exception) when (exception is ApiException or OperationCanceledException)
+        {
+            // The initial stays, and the next page asks again.
+            _avatarAccountId = null;
+        }
     }
 
     /// <summary>
@@ -777,6 +944,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         OnPropertyChanged(nameof(CanPublish));
         OnPropertyChanged(nameof(MustChangePassword));
         OnPropertyChanged(nameof(CanNavigate));
+        OnPropertyChanged(nameof(ShowSidebar));
         OnPropertyChanged(nameof(CanBrowsePublishers));
 
         // The pages live as long as the window and keep what they were shown, which is right
@@ -787,6 +955,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         if (!string.Equals(accountId, _accountId, StringComparison.Ordinal))
         {
             _accountId = accountId;
+            _avatarAccountId = null;
+            AccountAvatar = null;
             ForgetHistory();
             _shownGame = null;
             _shownPublisher = null;
@@ -806,6 +976,14 @@ public sealed partial class MainWindowViewModel : ViewModelBase
 
     partial void OnSelectedLanguageChanged(LanguageOption value)
     {
+        // A box that is leaving the screen loses its list first and writes null here.
+        if (value is null)
+        {
+            SelectedLanguage = Languages.First(
+                language => language.CultureName == _localization.CurrentCulture.TwoLetterISOLanguageName);
+            return;
+        }
+
         if (value.CultureName != _localization.CurrentCulture.TwoLetterISOLanguageName)
         {
             ChangeLanguageCommand.Execute(value);

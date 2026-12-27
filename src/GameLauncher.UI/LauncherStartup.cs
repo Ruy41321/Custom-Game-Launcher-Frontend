@@ -32,6 +32,7 @@ public static class LauncherStartup
         services.AddSingleton<GameDetailViewModel>();
         services.AddSingleton<SettingsViewModel>();
         services.AddSingleton<ChangePasswordViewModel>();
+        services.AddSingleton<LegalViewModel>();
         services.AddSingleton<MainWindowViewModel>();
 
         return services;

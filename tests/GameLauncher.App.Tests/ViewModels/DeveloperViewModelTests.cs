@@ -2,6 +2,7 @@ using GameLauncher.App.Services;
 using GameLauncher.App.ViewModels;
 using GameLauncher.Core.Android;
 using GameLauncher.Core.Api;
+using GameLauncher.Core.Configuration;
 using GameLauncher.Core.Localization;
 using GameLauncher.Core.Models;
 using GameLauncher.Core.Platform;
@@ -39,6 +40,11 @@ public sealed class DeveloperViewModelTests
         _catalog.GetPatchNotesAsync(
                 Arg.Any<string>(), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns(new PagedResult<PatchNote>());
+
+        _publishing.UpdateVersionAsync(
+                Arg.Any<string>(), Arg.Any<string>(), Arg.Any<VersionChanges>(),
+                Arg.Any<CancellationToken>())
+            .Returns(new GameVersion { Id = "v1", Published = true });
     }
 
     private DeveloperViewModel CreateViewModel()
@@ -65,10 +71,14 @@ public sealed class DeveloperViewModelTests
                 _catalog, _publishing, _capabilities, errors, _localization, _files, _images),
             new GameDevlogViewModel(_catalog, _publishing, errors, _localization),
             new ProfileEditorViewModel(
-                _publishers, _capabilities, errors, _localization, _files, _images));
+                _publishers, _capabilities, errors, _localization, _files, _images),
+            new DeveloperTokensViewModel(
+                _tokens, _capabilities, new LauncherConfiguration(), runtime, errors, _localization),
+            _images);
     }
 
     private readonly IPublisherApi _publishers = Substitute.For<IPublisherApi>();
+    private readonly IDeveloperTokenApi _tokens = Substitute.For<IDeveloperTokenApi>();
 
     /// <summary>Null is what an older server gets, which would ignore the field anyway.</summary>
     [Theory]
@@ -273,10 +283,8 @@ public sealed class DeveloperViewModelTests
         Assert.False(string.IsNullOrEmpty(model.ErrorMessage));
     }
 
-    // Note 18's second half: the version row says which builds are under it, because "0.3.0
-    // beta published" three times over says nothing about which is which.
     [Fact]
-    public async Task AVersionRowNamesItsBuilds()
+    public async Task AVersionCarriesItsOwnBuilds()
     {
         OwnsGames(GameNamed("Orbital Drift"));
         Detail(new GameDetail
@@ -299,28 +307,7 @@ public sealed class DeveloperViewModelTests
 
         DeveloperViewModel model = await SelectedGameWithVersions();
 
-        // A named build shows its name; an unnamed one falls back to what tells it apart
-        // anyway; and a build of another version is not this row's business.
-        Assert.Contains("Nightly", model.Versions[0].BuildsSummary);
-        Assert.Contains("Linux Arm64", model.Versions[0].BuildsSummary);
-        Assert.DoesNotContain("Not this one", model.Versions[0].BuildsSummary);
-        Assert.True(model.Versions[0].HasBuilds);
-    }
-
-    [Fact]
-    public async Task AVersionWithNoBuildsSummarisesToNothing()
-    {
-        OwnsGames(GameNamed("Orbital Drift"));
-        Detail(new GameDetail
-        {
-            Game = GameNamed("Orbital Drift"),
-            Versions = [new GameVersion { Id = "v1", Semver = "0.1.0" }],
-        });
-
-        DeveloperViewModel model = await SelectedGameWithVersions();
-
-        Assert.Equal(string.Empty, model.Versions[0].BuildsSummary);
-        Assert.False(model.Versions[0].HasBuilds);
+        Assert.Equal(["b1", "b2"], model.Versions[0].Builds.Select(build => build.Id));
     }
 
     /// <summary>Loads the page and selects the first game, awaiting the load the setter starts.</summary>
@@ -333,20 +320,249 @@ public sealed class DeveloperViewModelTests
         return model;
     }
 
-    // A build belongs to a version, so there is nothing to publish to until one is chosen.
     [Fact]
-    public void PublishingIsNotOfferedWithoutAVersionADirectoryAndAnExecutable()
+    public async Task PublishingAsksForAVersionADirectoryAndAnExecutable()
     {
-        DeveloperViewModel model = CreateViewModel();
-
+        DeveloperViewModel model = await WithSelectedGameAsync([], []);
         Assert.False(model.CanPublish);
 
         model.BuildDirectory = "/builds/orbital-drift";
+        Assert.False(model.CanPublish);
         model.Entrypoint = "Game.exe";
+        Assert.True(model.CanPublish);
+        Assert.Equal("0.1.0", model.TargetSemver);
+
+        model.NewVersionSemver = " ";
+        Assert.False(model.CanPublish);
+    }
+
+    private PublishRequest? _published;
+
+    private void Uploads(GameBuild build) =>
+        _publisher.PublishAsync(
+                Arg.Do<PublishRequest>(request => _published = request),
+                Arg.Any<IProgress<PublishProgress>>(),
+                Arg.Any<CancellationToken>())
+            .Returns(new PublishResult { Build = build });
+
+    private void Creates(GameVersion version) =>
+        _publishing.CreateVersionAsync(
+                Arg.Any<string>(), Arg.Any<CreateVersionRequest>(), Arg.Any<CancellationToken>())
+            .Returns(version);
+
+    private static void FillsIn(DeveloperViewModel model)
+    {
+        model.BuildDirectory = "/builds";
+        model.Entrypoint = "Game.exe";
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task OnePressMakesTheVersionUploadsTheBuildAndShowsIt(bool visible)
+    {
+        DeveloperViewModel model = await WithSelectedGameAsync([], []);
+        Creates(Version("v1", "0.1.0"));
+        Uploads(Build("b1", "v1"));
+        _publishing.UpdateVersionAsync(
+                Arg.Any<string>(), Arg.Any<string>(), Arg.Any<VersionChanges>(),
+                Arg.Any<CancellationToken>())
+            .Returns(Version("v1", "0.1.0") with { Published = true });
+        FillsIn(model);
+        model.PublishWhenReady = visible;
+
+        await model.PublishCommand.ExecuteAsync(null);
+
+        await _publishing.Received(1).CreateVersionAsync(
+            "Orbital Drift",
+            Arg.Is<CreateVersionRequest>(request => request!.Semver == "0.1.0" && !request.Publish),
+            Arg.Any<CancellationToken>());
+        Assert.Equal("v1", _published?.VersionId);
+        Assert.Equal(visible, Assert.Single(model.Versions).Published);
+        Assert.Single(model.Versions[0].Builds);
+
+        // The form is ready for the next release and cannot send the same files again.
+        Assert.True(model.IsNewVersion);
+        Assert.Equal("0.1.1", model.TargetSemver);
+        Assert.False(model.CanPublish);
+    }
+
+    [Theory]
+    [InlineData("0.3.0", "0.3.1")]
+    [InlineData("1.2", "1.3")]
+    [InlineData("4", "5")]
+    public async Task TheNumberAfterTheNewestIsSuggested(string newest, string expected)
+    {
+        DeveloperViewModel model = await WithSelectedGameAsync(
+            [Version("v1", newest)], [Build("b1", "v1")]);
+
+        Assert.True(model.IsNewVersion);
+        Assert.Equal(expected, model.TargetSemver);
+    }
+
+    [Fact]
+    public async Task ANumberAlreadyUsedIsPointedOutBeforeTheUpload()
+    {
+        DeveloperViewModel model = await WithSelectedGameAsync(
+            [Version("v1", "0.3.0")], [Build("b1", "v1")]);
+        FillsIn(model);
+
+        model.NewVersionSemver = "0.3.0";
+
+        Assert.True(model.IsVersionTaken);
+        Assert.False(model.CanPublish);
+    }
+
+    private void ServerReplacesBuilds() =>
+        _capabilities.GetAsync(Arg.Any<CancellationToken>()).Returns(new ServerCapabilities
+        {
+            Builds = new BuildCapabilities { Replace = true },
+        });
+
+    [Fact]
+    public async Task ReplacingIsSaidOnPurposeAndTakesTheOldRowAway()
+    {
+        ServerReplacesBuilds();
+        DeveloperViewModel model = await WithSelectedGameAsync(
+            [Version("v1", "0.3.0")],
+            [Build("old", "v1"), Build("half", "v1") with { Status = BuildStatus.Uploading, ReplacesBuildId = "old" }]);
+        FillsIn(model);
+        Uploads(Build("new", "v1"));
+
+        model.AddBuildToCommand.Execute(model.Versions[0]);
+        Assert.True(model.CanReplaceHere);
         Assert.False(model.CanPublish);
 
-        model.SelectedVersion = new VersionRowViewModel(
-            new GameVersion { Id = "v1", Semver = "0.1.0" }, []);
+        model.StartReplacingCommand.Execute(model.Builds[0]);
+        Assert.True(model.CanPublish);
+        await model.PublishCommand.ExecuteAsync(null);
+
+        Assert.True(_published!.Replace);
+        Assert.Null(_published.UnfinishedBuildId);
+        Assert.Equal(["new"], model.Versions[0].Builds.Select(build => build.Id));
+        Assert.False(model.ReplaceBuild);
+    }
+
+    /// <summary>A yes to replacing one build is not a yes to replacing another.</summary>
+    [Fact]
+    public async Task ChangingTheTargetTakesTheReplacementBack()
+    {
+        ServerReplacesBuilds();
+        DeveloperViewModel model = await WithSelectedGameAsync(
+            [Version("v1", "0.3.0")], [Build("b1", "v1"), Build("b2", "v1", GamePlatform.Linux)]);
+        FillsIn(model);
+
+        model.StartReplacingCommand.Execute(model.Builds[0]);
+        model.BuildPlatform = GamePlatform.Linux;
+
+        Assert.True(model.CanReplaceHere);
+        Assert.False(model.IsReplacing);
+        Assert.False(model.CanPublish);
+    }
+
+    [Fact]
+    public async Task TheTokensGiveWayToTheGameAndTakeTheirSecretWithThem()
+    {
+        OwnsGames(GameNamed("Orbital Drift"));
+        _tokens.ListAsync(Arg.Any<CancellationToken>()).Returns([]);
+        DeveloperViewModel model = CreateViewModel();
+        await model.LoadAsync(TestContext.Current.CancellationToken);
+
+        await model.OpenTokensCommand.ExecuteAsync(null);
+        Assert.True(model.IsTokensOpen);
+        Assert.False(model.ShowSelectGame);
+        model.Tokens.Secret = "gldev_x";
+
+        model.SelectedGame = model.Games[0];
+        Assert.False(model.IsTokensOpen);
+        Assert.Null(model.Tokens.Secret);
+    }
+
+    [Fact]
+    public async Task AnotherAccountSeesNothingOfTheTokens()
+    {
+        OwnsGames(GameNamed("Orbital Drift"));
+        _tokens.ListAsync(Arg.Any<CancellationToken>()).Returns([new DeveloperToken { Name = "script" }]);
+        DeveloperViewModel model = CreateViewModel();
+        await model.LoadAsync(TestContext.Current.CancellationToken);
+        await model.OpenTokensCommand.ExecuteAsync(null);
+        model.Tokens.Secret = "gldev_x";
+
+        model.ResetForAccountChange();
+
+        Assert.False(model.IsTokensOpen);
+        Assert.Null(model.Tokens.Secret);
+        Assert.Empty(model.Tokens.Tokens);
+        Assert.Empty(model.Tokens.Games);
+    }
+
+    [Fact]
+    public async Task AVersionTakesOneBuildForEachPlatform()
+    {
+        DeveloperViewModel model = await WithSelectedGameAsync(
+            [Version("v1", "0.3.0")], [Build("b1", "v1")]);
+        FillsIn(model);
+
+        model.AddBuildToCommand.Execute(model.Versions[0]);
+        Assert.True(model.IsPlatformTaken);
+        Assert.False(model.CanPublish);
+
+        model.BuildPlatform = GamePlatform.Linux;
+        Assert.False(model.IsPlatformTaken);
+        Assert.True(model.CanPublish);
+    }
+
+    // The server keeps the build of an upload that stopped and refuses a second one, so trying
+    // again has to go on with it instead of making another.
+    [Fact]
+    public async Task AnUploadThatStoppedIsTakenUpAgainOnTheSameVersion()
+    {
+        DeveloperViewModel model = await WithSelectedGameAsync([], []);
+        Creates(Version("v1", "0.1.0"));
+        FillsIn(model);
+        _publisher.PublishAsync(
+                Arg.Any<PublishRequest>(),
+                Arg.Any<IProgress<PublishProgress>>(),
+                Arg.Any<CancellationToken>())
+            .ThrowsAsync(new ApiException(ApiErrorCode.Network, "gone"));
+        Detail(new GameDetail
+        {
+            Game = GameNamed("Orbital Drift"),
+            Versions = [Version("v1", "0.1.0")],
+            Builds = [Build("b1", "v1") with { Status = BuildStatus.Uploading }],
+        });
+
+        await model.PublishCommand.ExecuteAsync(null);
+        Assert.NotNull(model.ErrorMessage);
+        Assert.False(model.Versions[0].Published);
+        Assert.False(model.Versions[0].HasReadyBuild);
+        Assert.True(model.CanPublish);
+
+        Uploads(Build("b1", "v1"));
+        model.PublishWhenReady = false;
+        await model.PublishCommand.ExecuteAsync(null);
+
+        Assert.Equal("b1", _published?.UnfinishedBuildId);
+        Assert.Equal(BuildStatus.Ready, Assert.Single(model.Versions[0].Builds).Status);
+        await _publishing.Received(1).CreateVersionAsync(
+            Arg.Any<string>(), Arg.Any<CreateVersionRequest>(), Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData("1.2.0", false, "1.2.0")]
+    [InlineData("1.1.0", true, "1.2.0")]
+    public async Task AnApkChoosesItsOwnVersion(string existing, bool isNew, string target)
+    {
+        Picks("/out/game.apk");
+        _apks.InspectAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(Apk());
+        DeveloperViewModel model = await WithSelectedGameAsync(
+            [Version("v1", existing)], [Build("b1", "v1")]);
+        model.BuildPlatform = GamePlatform.Android;
+
+        await model.ChooseApkCommand.ExecuteAsync(null);
+
+        Assert.Equal(isNew, model.IsNewVersion);
+        Assert.Equal(target, model.TargetSemver);
         Assert.True(model.CanPublish);
     }
 
@@ -368,6 +584,25 @@ public sealed class DeveloperViewModelTests
         await model.ChooseDirectoryCommand.ExecuteAsync(null);
 
         Assert.Equal(directory.Path, model.BuildDirectory);
+        Assert.Equal("Game.exe", model.Entrypoint);
+    }
+
+    [Fact]
+    public async Task WhatAnEnginePutsBesideTheGameIsNotTheGame()
+    {
+        using var directory = new TemporaryDirectory();
+        foreach (string name in new[] { "Game.exe", "UnityCrashHandler64.exe" })
+        {
+            await File.WriteAllTextAsync(
+                Path.Combine(directory.Path, name), "a", TestContext.Current.CancellationToken);
+        }
+
+        _folders.PickAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(directory.Path);
+        DeveloperViewModel model = CreateViewModel();
+        model.Entrypoint = "FromAnotherFolder.exe";
+        await model.ChooseDirectoryCommand.ExecuteAsync(null);
+
         Assert.Equal("Game.exe", model.Entrypoint);
     }
 
@@ -460,8 +695,8 @@ public sealed class DeveloperViewModelTests
         // last label is how two builds end up called the same thing by accident.
         Assert.Equal(string.Empty, model.BuildName);
 
-        // And the version row above has just gained a build, without the list being rebuilt.
-        Assert.Contains("Nightly", model.Versions[0].BuildsSummary);
+        // And the version above has just gained a build, without the list being rebuilt.
+        Assert.Single(model.Versions[0].Builds);
     }
 
     // A packaging failure is local and specific, and saying which rule was broken is the
@@ -1024,5 +1259,50 @@ public sealed class DeveloperViewModelTests
 
         Assert.Contains(expected, model.ErrorMessage, StringComparison.Ordinal);
         Assert.False(model.CanPublish);
+    }
+
+    [Fact]
+    public async Task TheListBesideThePageFollowsTheSelection()
+    {
+        OwnsGames(GameNamed("Orbital Drift"), GameNamed("Deep Cut"));
+        Detail(new GameDetail());
+        DeveloperViewModel model = CreateViewModel();
+        await model.LoadAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(2, model.Products.Count);
+
+        model.StartGameCommand.Execute(null);
+        Assert.True(model.IsCreatingGame);
+        Assert.False(model.ShowGame);
+
+        model.SelectProductCommand.Execute(model.Products[1]);
+
+        Assert.False(model.IsCreatingGame);
+        Assert.Equal("Deep Cut", model.SelectedGame?.Title);
+        Assert.Equal("Deep Cut", Assert.Single(model.Products, product => product.IsSelected).Title);
+        Assert.Same(model.Products[1], model.SelectedProduct);
+    }
+
+    [Fact]
+    public async Task ANewCoverReachesTheListWithoutReloadingIt()
+    {
+        DeveloperViewModel model = await WithSelectedGameAsync([], []);
+        Detail(new GameDetail
+        {
+            Game = model.SelectedGame!,
+            Media = [new GameMedia { Id = "m1", Kind = MediaKind.Cover, Url = "https://f/new.png" }],
+        });
+        _publishing
+            .UploadMediaAsync(
+                Arg.Any<string>(), Arg.Any<MediaUpload>(), Arg.Any<CancellationToken>())
+            .Returns(new GameMedia { Id = "m1", Kind = MediaKind.Cover, Url = "https://f/new.png" });
+        _files.PickAsync(
+                Arg.Any<string>(), Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>())
+            .Returns(new PickedFile(
+                "c.png", [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0]));
+
+        await model.Artwork.UploadAsCommand.ExecuteAsync(MediaKind.Cover);
+
+        Assert.Equal("https://f/new.png", Assert.Single(model.Products).Game.CoverUrl);
+        Assert.Equal("https://f/new.png", model.SelectedGame?.CoverUrl);
     }
 }

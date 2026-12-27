@@ -65,7 +65,13 @@ public sealed partial class GameEditorViewModel : ViewModelBase
         _publishing = publishing;
         _errors = errors;
         _localization = localization;
+
+        Tags = new TagPickerViewModel(localization);
+        Tags.Changed += (_, _) => RaiseDerived();
     }
+
+    /// <summary>What kind of game it is. The dashboard says what there is to choose from.</summary>
+    public TagPickerViewModel Tags { get; }
 
     /// <summary>Raised when a save changed the game, so the list above can refresh its row.</summary>
     public event EventHandler<Game>? GameUpdated;
@@ -86,7 +92,12 @@ public sealed partial class GameEditorViewModel : ViewModelBase
             || !string.Equals(Description.Trim(), original.Description, StringComparison.Ordinal)
             || DateOnlyOrNull() != original.ReleaseDate
             || Visibility != original.Visibility
-            || Category != original.Category);
+            || Category != original.Category
+            || HasOtherTags(original));
+
+    /// <summary>The order they come in means nothing.</summary>
+    private bool HasOtherTags(Game original) =>
+        !Tags.Selected.ToHashSet(StringComparer.Ordinal).SetEquals(original.Tags);
 
     private GameCategory Category => IsOther ? GameCategory.Other : GameCategory.Game;
 
@@ -105,6 +116,7 @@ public sealed partial class GameEditorViewModel : ViewModelBase
             : null;
         Visibility = game?.Visibility ?? GameVisibility.Draft;
         IsOther = game?.Category == GameCategory.Other;
+        Tags.Select(game?.Tags ?? []);
 
         RaiseDerived();
     }
@@ -157,6 +169,7 @@ public sealed partial class GameEditorViewModel : ViewModelBase
         ReleaseDate = DateOnlyOrNull() != original.ReleaseDate ? DateOnlyOrNull() : null,
         Visibility = Visibility != original.Visibility ? Visibility : null,
         Category = Category != original.Category ? Category : null,
+        Tags = HasOtherTags(original) ? Tags.Selected : null,
     };
 
     private static string? Different(string edited, string original) =>

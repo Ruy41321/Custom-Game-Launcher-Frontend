@@ -4,6 +4,7 @@ using GameLauncher.Core.Api;
 using GameLauncher.Core.Authentication;
 using GameLauncher.Core.Configuration;
 using GameLauncher.Core.Installs;
+using GameLauncher.Core.Legal;
 using GameLauncher.Core.Localization;
 using GameLauncher.Core.Models;
 using GameLauncher.Core.Platform;
@@ -114,6 +115,12 @@ public sealed partial class SettingsViewModel : ViewModelBase, IAccountScopedPag
             RefreshInstalledNotice();
         };
     }
+
+    /// <summary>Raised to read one of the two documents. The shell does the navigating (D17).</summary>
+    public event EventHandler<LegalDocumentKind>? DocumentRequested;
+
+    [RelayCommand]
+    private void ReadDocument(LegalDocumentKind kind) => DocumentRequested?.Invoke(this, kind);
 
     public IReadOnlyList<string> Themes { get; } = ["dark", "light", "system"];
 

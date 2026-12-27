@@ -92,6 +92,20 @@ public sealed class BuildPublisherTests : IDisposable
         Assert.Equal(2, _api.Submitted.Files.Count);
     }
 
+    // The server keeps one build for each platform of a version and refuses a second.
+    [Fact]
+    public async Task AnUnfinishedBuildIsGoneOnWithInsteadOfMakingAnother()
+    {
+        Write("Game.exe", "the executable");
+
+        PublishResult result = await _publisher.PublishAsync(
+            Request with { UnfinishedBuildId = "b1" },
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Null(_api.CreatedBuild);
+        Assert.Equal(BuildStatus.Ready, result.Build.Status);
+    }
+
     // This is the whole point of negotiating before transferring: a second build of the same
     // game re-uploads only what changed.
     [Fact]

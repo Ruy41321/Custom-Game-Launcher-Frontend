@@ -25,6 +25,10 @@ public sealed record LauncherConfiguration
 
     public BrandingConfiguration Branding { get; init; } = new();
 
+    public LegalConfiguration Legal { get; init; } = new();
+
+    public DeveloperToolsConfiguration DeveloperTools { get; init; } = new();
+
     public LocalizationConfiguration Localization { get; init; } = new();
 
     public UpdateConfiguration Updates { get; init; } = new();
@@ -155,6 +159,46 @@ public sealed record BrandingConfiguration
     public string? LogoPath { get; init; }
 
     public string? WindowIconPath { get; init; }
+}
+
+/// <summary>
+/// Who answers for this launcher and its server, as the privacy policy and the licence agreement
+/// name them. Whoever distributes the launcher to other people has to fill the first two in.
+/// </summary>
+public sealed record LegalConfiguration
+{
+    /// <summary>The person or organisation responsible for the data.</summary>
+    public string? Operator { get; init; }
+
+    /// <summary>Where somebody writes about their data, usually an email address.</summary>
+    public string? Contact { get; init; }
+
+    /// <summary>The companies that host the server and deliver its mail.</summary>
+    public string? Providers { get; init; }
+}
+
+/// <summary>
+/// Where a developer gets <c>gldev</c>, which publishes from a terminal or for an AI. Whoever
+/// distributes the launcher hosts these files; the page of the tokens offers only what is set.
+/// </summary>
+public sealed record DeveloperToolsConfiguration
+{
+    public string? WindowsUrl { get; init; }
+
+    public string? LinuxUrl { get; init; }
+
+    /// <summary>A guide written for the developer's AI, which it can read from this address.</summary>
+    public string? GuideUrl { get; init; }
+
+    /// <summary>
+    /// An address that can be opened in a browser, or null. Anything else in the file hides the
+    /// button instead of keeping the launcher from opening.
+    /// </summary>
+    public static Uri? Link(string? address) =>
+        Uri.TryCreate(address, UriKind.Absolute, out Uri? uri)
+        && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp)
+            ? uri
+            : null;
 }
 
 public sealed record UpdateConfiguration

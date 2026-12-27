@@ -8,6 +8,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- With its licence, which the SIL Open Font License asks to travel with the font. -->
+    <AvaloniaResource Include="Assets/Fonts/*;Assets/DisplayFonts/*" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="GameLauncher.App.Tests" />
   </ItemGroup>
 

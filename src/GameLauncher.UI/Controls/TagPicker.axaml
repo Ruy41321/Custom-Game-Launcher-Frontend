@@ -1,0 +1,31 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:GameLauncher.UI.ViewModels"
+             x:Class="GameLauncher.UI.Controls.TagPicker"
+             x:DataType="vm:TagPickerViewModel">
+
+  <!-- On a flyout or a card a chip that is off would have the colour of what is behind it. -->
+  <UserControl.Styles>
+    <Style Selector="ToggleButton.chip:not(:checked) /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource ButtonBackground}" />
+    </Style>
+    <Style Selector="ToggleButton.chip:not(:checked):pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource ButtonBackgroundPointerOver}" />
+    </Style>
+  </UserControl.Styles>
+
+  <ItemsControl ItemsSource="{Binding Options}">
+    <ItemsControl.ItemsPanel>
+      <ItemsPanelTemplate>
+        <WrapPanel ItemSpacing="8" LineSpacing="8" />
+      </ItemsPanelTemplate>
+    </ItemsControl.ItemsPanel>
+    <ItemsControl.ItemTemplate>
+      <DataTemplate x:DataType="vm:TagOptionViewModel">
+        <ToggleButton Classes="chip" Content="{Binding Name}" IsChecked="{Binding IsSelected}"
+                      IsEnabled="{Binding IsEnabled}" />
+      </DataTemplate>
+    </ItemsControl.ItemTemplate>
+  </ItemsControl>
+
+</UserControl>

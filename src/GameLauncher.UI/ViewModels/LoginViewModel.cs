@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using GameLauncher.Core.Api;
 using GameLauncher.Core.Authentication;
 using GameLauncher.Core.Installs;
+using GameLauncher.Core.Legal;
 using GameLauncher.Core.Localization;
 using GameLauncher.Core.Models;
 
@@ -58,6 +59,11 @@ public sealed partial class LoginViewModel : ViewModelBase, IAccountScopedPage
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SubmitCommand))]
     private bool _isRegistering;
+
+    /// <summary>Asked for when registering and never when signing in.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SubmitCommand))]
+    private bool _acceptsTerms;
 
     [ObservableProperty]
     private bool _isBusy;
@@ -207,6 +213,12 @@ public sealed partial class LoginViewModel : ViewModelBase, IAccountScopedPage
         await LoadAsync(cancellationToken).ConfigureAwait(true);
     }
 
+    /// <summary>Raised to read one of the two documents. The shell does the navigating (D17).</summary>
+    public event EventHandler<LegalDocumentKind>? DocumentRequested;
+
+    [RelayCommand]
+    private void ReadDocument(LegalDocumentKind kind) => DocumentRequested?.Invoke(this, kind);
+
     /// <summary>Raised once a session exists, so the shell can leave this screen.</summary>
     public event EventHandler? SignedIn;
 
@@ -224,7 +236,7 @@ public sealed partial class LoginViewModel : ViewModelBase, IAccountScopedPage
         !IsBusy
         && HasAddress
         && Password.Length > 0
-        && (!IsRegistering || DisplayName.Trim().Length > 0);
+        && (!IsRegistering || (DisplayName.Trim().Length > 0 && AcceptsTerms));
 
     private bool HasAddress => Email.Contains('@', StringComparison.Ordinal);
 
@@ -264,6 +276,7 @@ public sealed partial class LoginViewModel : ViewModelBase, IAccountScopedPage
         DisplayName = string.Empty;
         ShowPassword = false;
         IsRegistering = false;
+        AcceptsTerms = false;
         IsBusy = false;
         ErrorMessage = null;
         InfoMessage = null;

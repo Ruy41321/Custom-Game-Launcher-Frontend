@@ -637,11 +637,11 @@ public sealed class ExploreViewModelTests
             _platform,
             _clock);
 
-        Assert.Equal("Release date", model.SortOptions[0].Name);
+        Assert.Equal("Most installed", model.SortOptions[0].Name);
 
         localization.TrySetLanguage("it");
 
-        Assert.Equal("Data di uscita", model.SortOptions[0].Name);
+        Assert.Equal("Più installati", model.SortOptions[0].Name);
     }
 
     [Fact]
@@ -680,5 +680,149 @@ public sealed class ExploreViewModelTests
 
         Assert.Equal(elsewhere, new StoreCardViewModel(game, GamePlatform.Android).IsElsewhere);
         Assert.False(new StoreCardViewModel(game).IsElsewhere);
+    }
+
+    [Fact]
+    public async Task TheBandShowsTheNewestAndTheTwoBeforeItUntilSomebodySearches()
+    {
+        Returns(PageOf(3, 3, 0, "first", "second", "third"));
+        ExploreViewModel model = CreateViewModel();
+
+        await model.LoadRecentAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal("first", model.Newest?.Title);
+        Assert.Equal(2, model.AlsoRecent.Count);
+        Assert.True(model.ShowRecent);
+
+        model.SearchText = "x";
+        Assert.False(model.ShowRecent);
+    }
+
+    // The list below asks the same server and says it.
+    [Fact]
+    public async Task ABandThatCannotBeLoadedIsMissingAndNothingElse()
+    {
+        _catalog.ExploreAsync(Arg.Any<GameQuery>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(new ApiException(ApiErrorCode.Network, "down"));
+        ExploreViewModel model = CreateViewModel();
+
+        await model.LoadRecentAsync(TestContext.Current.CancellationToken);
+
+        Assert.False(model.ShowRecent);
+        Assert.Null(model.ErrorMessage);
+    }
+
+    [Fact]
+    public async Task TheBandOfThePreviousAccountNeverArrivesForTheNextOne()
+    {
+        TaskCompletionSource<PagedResult<Game>> answer = new();
+        _catalog.ExploreAsync(Arg.Any<GameQuery>(), Arg.Any<CancellationToken>()).Returns(answer.Task);
+        ExploreViewModel model = CreateViewModel();
+        Task loading = model.LoadRecentAsync(TestContext.Current.CancellationToken);
+
+        model.ResetForAccountChange();
+        answer.SetResult(PageOf(1, 3, 0, "theirs"));
+        await loading;
+
+        Assert.Null(model.Newest);
+    }
+
+    [Fact]
+    public async Task AGameAlreadyOwnedIsMarkedOnCardsBeforeAndAfterTheShellSaysSo()
+    {
+        Returns(PageOf(2, 20, 0, "mine", "other"));
+        ExploreViewModel model = CreateViewModel();
+        await model.LoadAsync(TestContext.Current.CancellationToken);
+
+        model.MarkOwned(id => id == "mine");
+        Assert.Equal("mine", Assert.Single(model.Games, card => card.IsInLibrary).Title);
+
+        await model.LoadAsync(TestContext.Current.CancellationToken);
+        Assert.Equal("mine", Assert.Single(model.Games, card => card.IsInLibrary).Title);
+    }
+
+    // --- kinds of game -------------------------------------------------------------------------
+
+    [Fact]
+    public async Task ChoosingAKindAsksTheServerForIt()
+    {
+        Returns(PageOf(0, 20, 0));
+        ServerSays(new ServerCapabilities
+        {
+            Catalog = new CatalogCapabilities { Tags = ["action", "puzzle"], MaxTagsPerGame = 10 },
+        });
+        ExploreViewModel model = CreateViewModel();
+        await model.LoadAsync(TestContext.Current.CancellationToken);
+        Assert.True(model.Tags.HasOptions);
+
+        model.Tags.Options.Single(option => option.Tag == "puzzle").IsSelected = true;
+
+        await _catalog.Received(1).ExploreAsync(
+            Arg.Is<GameQuery>(query => query!.Tags.Count == 1 && query.Tags[0] == "puzzle"),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task AServerWithoutKindsOffersNoFilter()
+    {
+        Returns(PageOf(1, 20, 0, "Orbital Drift"));
+        ExploreViewModel model = CreateViewModel();
+
+        await model.LoadAsync(TestContext.Current.CancellationToken);
+
+        Assert.False(model.Tags.HasOptions);
+    }
+
+    // --- featured ------------------------------------------------------------------------------
+
+    private static readonly ServerCapabilities Features = new()
+    {
+        Catalog = new CatalogCapabilities { Featured = true },
+    };
+
+    /// <summary>Whatever the page is narrowed to: being always there is the point.</summary>
+    [Fact]
+    public async Task FeaturedGamesComeFirstWhateverTheirPlatformAndCategory()
+    {
+        ServerSays(Features);
+        Returns(PageOf(2, 6, 0, "Makhia", "Deep Cut"));
+        _catalog.GetGameAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(new GameDetail
+            {
+                Media = [new GameMedia { Kind = MediaKind.Banner, Url = "https://f/wide.png" }],
+            });
+        ExploreViewModel model = CreateViewModel();
+
+        await model.LoadFeaturedAsync(TestContext.Current.CancellationToken);
+
+        Assert.True(model.ShowFeatured);
+        Assert.Equal("Makhia", model.Featured?.Title);
+        Assert.True(model.Featured?.IsShown);
+        await _catalog.Received(1).ExploreAsync(
+            Arg.Is<GameQuery>(query => query!.OnlyFeatured
+                && query.Category == CategoryFilter.All
+                && query.Platform == null),
+            Arg.Any<CancellationToken>());
+        await _images.Received().GetAsync("https://f/wide.png", Arg.Any<CancellationToken>());
+
+        model.ShowFeaturedGameCommand.Execute(model.FeaturedGames[1]);
+        Assert.Equal("Deep Cut", model.Featured?.Title);
+        Assert.False(model.FeaturedGames[0].IsShown);
+
+        model.ResetForAccountChange();
+        Assert.False(model.ShowFeatured);
+    }
+
+    /// <summary>An older server would ignore the parameter and answer with every game it has.</summary>
+    [Fact]
+    public async Task AServerThatCannotFeatureIsNotAsked()
+    {
+        ExploreViewModel model = CreateViewModel();
+
+        await model.LoadFeaturedAsync(TestContext.Current.CancellationToken);
+
+        Assert.False(model.ShowFeatured);
+        await _catalog.DidNotReceive()
+            .ExploreAsync(Arg.Any<GameQuery>(), Arg.Any<CancellationToken>());
     }
 }
